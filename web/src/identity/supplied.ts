@@ -117,11 +117,14 @@ const SERIE_A_PROVENANCE =
   "Made by the site's owner with an AI image tool (ChatGPT), building on TableTalk's first Serie A drawing for the club, and chosen on 28 Nov 2026 as the club's full crest. Not an official or licensed file.";
 const SERIE_A_CHANGES =
   "Faint haze and stray specks outside the crest cleared (alpha below 48 of 255, or not joined to the crest), cropped to the crest, centred on a transparent square without stretching, downscaled with premultiplied alpha so no dark fringe forms, and saved as a 240 px WebP at quality 75. Used above 24 px; the club's own small SVG crest is used at 24 px and below.";
+const LIGUE_1_PROVENANCE =
+  "Made by the site's owner with an AI image tool (ChatGPT), building on TableTalk's first Ligue 1 drawing for the club, and chosen on 29 Nov 2026 as the club's full crest. Not an official or licensed file.";
+const LIGUE_1_CHANGES = SERIE_A_CHANGES;
 const CREST_CHANGES =
   "Faint edge haze cleared, cropped to the crest, centred on a transparent square without stretching and saved as a 240 px WebP. Used above 24 px; the club's own small SVG crest is used at 24 px and below.";
 
 /** The supplied full crests in use, by club slug: seven Bundesliga clubs,
- *  then seven Serie A clubs (28 Nov 2026). */
+ *  seven Serie A clubs (28 Nov 2026), then six Ligue 1 clubs (29 Nov 2026). */
 export const SUPPLIED_CRESTS: Readonly<Record<string, SuppliedCrest>> = {
   "bayer-leverkusen": {
     label: SUPPLIED_CREST_LABEL,
@@ -247,6 +250,60 @@ export const SUPPLIED_CRESTS: Readonly<Record<string, SuppliedCrest>> = {
     resemblance: {
       level: "high",
       note: `Very close: a gold eagle with spread wings perched on a small sky-blue shield lettered LAZIO on a white band is the official badge's arrangement and style. ${CAUTION}`,
+    },
+  },
+  lille: {
+    label: SUPPLIED_CREST_LABEL,
+    provenance: LIGUE_1_PROVENANCE,
+    changes: LIGUE_1_CHANGES,
+    resemblance: {
+      level: "high",
+      note: `Very close: a white mastiff's head in profile on navy and red over a red base lettered LOSC with a fleur-de-lis, in a navy-edged pentagon, is the official badge's arrangement and style. ${CAUTION}`,
+    },
+  },
+  lyon: {
+    label: SUPPLIED_CREST_LABEL,
+    provenance: LIGUE_1_PROVENANCE,
+    changes: LIGUE_1_CHANGES,
+    resemblance: {
+      level: "high",
+      note: `Very close: OLYMPIQUE LYONNAIS on a red chief over blue, with an O formed by a white ring round a gold lion rampant beside a white L, in a gold-edged shield, is the official badge's arrangement and style. ${CAUTION}`,
+    },
+  },
+  nice: {
+    label: SUPPLIED_CREST_LABEL,
+    provenance: LIGUE_1_PROVENANCE,
+    changes: LIGUE_1_CHANGES,
+    resemblance: {
+      level: "high",
+      note: `Very close: a gold crowned eagle with its wings round a black and red striped shield lettered OGC NICE is the official badge's arrangement and style; the banner of the official badge is left out. ${CAUTION}`,
+    },
+  },
+  "le-havre": {
+    label: SUPPLIED_CREST_LABEL,
+    provenance: LIGUE_1_PROVENANCE,
+    changes: LIGUE_1_CHANGES,
+    resemblance: {
+      level: "high",
+      note: `Close: HAC over sky and navy halves with a crowned white salamander and 1872 follows the official badge; the salamander drawn as a winged dragon, the serif lettering and the fleur-de-lis at the point are the image's own. ${CAUTION}`,
+    },
+  },
+  "le-mans": {
+    label: SUPPLIED_CREST_LABEL,
+    provenance: LIGUE_1_PROVENANCE,
+    changes: LIGUE_1_CHANGES,
+    resemblance: {
+      level: "high",
+      note: `Very close: a horse's head drawn in gold lines on red under a black band lettered LE MANS FC is the official badge's arrangement and style. ${CAUTION}`,
+    },
+  },
+  rennes: {
+    label: SUPPLIED_CREST_LABEL,
+    provenance: LIGUE_1_PROVENANCE,
+    changes: LIGUE_1_CHANGES,
+    resemblance: {
+      level: "high",
+      note: `Very close: two white ermines rampant round a football in an octagon, over STADE RENNAIS FOOTBALL CLUB and 1901 on black and red halves in a gold-edged shield, is the official badge's arrangement and style. ${CAUTION}`,
     },
   },
 };

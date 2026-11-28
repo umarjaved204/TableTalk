@@ -358,6 +358,8 @@ export const LIGUE_1: readonly ClubIdentity[] = [
       note: "White HAC over sky and navy halves with a white crowned salamander and 1872, in a navy shield with a gold inner line, is the official badge's arrangement. The salamander is TableTalk's drawing. The halved roundel is the lower-resemblance alternative.",
     },
     composition: "monogram over a beast on halves",
+    reference:
+      "Custom club-inspired artwork — user supplied, AI-generated design reference (29 Nov 2026). The image itself is the full crest in use (supplied/crests, described in supplied.ts); this TableTalk drawing is kept as its alternative and is the small crest. Not official, not licensed.",
     looks: {
       full: "A navy pointed shield with a thin gold line inside its edge: large white HAC across the upper half over a curved gold line, the lower half sky blue on the left and navy on the right with a white crowned salamander walking left, and 1872 in white near the point.",
       small: "The navy shield with white HAC, the sky and navy lower halves and the white salamander.",
@@ -424,6 +426,8 @@ export const LIGUE_1: readonly ClubIdentity[] = [
       note: "A horse's head drawn in sweeping gold bands on red, under a black band with LE MANS FC, in a black-edged shield, is the official badge's idea. The head here is a solid silhouette with bands through it, not the official open line drawing. The halved shield is the lower-resemblance alternative.",
     },
     composition: "horse's head under a lettered band",
+    reference:
+      "Custom club-inspired artwork — user supplied, AI-generated design reference (29 Nov 2026). The image itself is the full crest in use (supplied/crests, described in supplied.ts); this TableTalk drawing is kept as its alternative and is the small crest. Not official, not licensed.",
     looks: {
       full: "A red pointed shield with a black edge under a black band lettered LE MANS FC in white; a gold horse's head facing right, with red bands sweeping through its neck and face.",
       small: "The black-edged red shield under a plain black band with the gold horse's head.",
@@ -577,9 +581,12 @@ export const LIGUE_1: readonly ClubIdentity[] = [
       note: "A white mastiff's head in profile on red over LOSC in a navy-edged pentagon is the official badge's arrangement. The head is TableTalk's drawing. The LOSC roundel is the lower-resemblance alternative.",
     },
     composition: "beast's head in a pentagon over lettering",
+    reference:
+      "Custom club-inspired artwork — user supplied, AI-generated design reference (29 Nov 2026). The image itself is the full crest in use (supplied/crests, described in supplied.ts); this TableTalk drawing is kept as its alternative and is the small crest. Not official, not licensed.",
     looks: {
       full: "A pentagon standing on its base with a point at the top, a wide navy edge and a thin white line inside it, filled red: a white mastiff's head in profile facing right with navy contour lines, a white chevron line below, a small white fleur-de-lis and LOSC in white capitals.",
-      small: "The navy-edged red pentagon with the white mastiff's head.",
+      small:
+        "The navy pentagon with a red wedge at the upper left and a red base, and the white mastiff's head, matching the supplied full crest's colours.",
     },
     full: (k) => [
       k.shield("pentagon", { rim: LIL.navy, field: WHITE, rimWidth: 7 }),
@@ -590,8 +597,10 @@ export const LIGUE_1: readonly ClubIdentity[] = [
       text("LOSC", { x: 60, baseline: 105, cap: 14, fill: WHITE, maxWidth: 58, tracking: 0.08 }),
     ],
     small: (k) => [
-      k.shield("pentagon", { rim: LIL.navy, field: LIL.red, rimWidth: 9 }),
-      k.symbol("mastiff", { x: 62, y: 60, size: 74 }, { main: WHITE, accent: WHITE, ground: LIL.navy }),
+      k.shield("pentagon", { rim: LIL.navy, field: LIL.navy, rimWidth: 9 }),
+      cut("M0 0H60L24 80H0Z", LIL.red, k.clip),
+      cut("M0 94L60 80L120 94V120H0Z", LIL.red, k.clip),
+      k.symbol("mastiff", { x: 62, y: 56, size: 70 }, { main: WHITE, accent: WHITE, ground: LIL.navy }),
     ],
     alternatives: [
       {
@@ -715,6 +724,8 @@ export const LIGUE_1: readonly ClubIdentity[] = [
       note: "OLYMPIQUE LYONNAIS on a red chief over blue, with an O formed by a white disc holding the gold lion beside a white L, in a gold-edged shield, is the official badge's arrangement. The lion is TableTalk's drawing. The lion roundel is the lower-resemblance alternative.",
     },
     composition: "lettered chief over a monogram",
+    reference:
+      "Custom club-inspired artwork — user supplied, AI-generated design reference (29 Nov 2026). The image itself is the full crest in use (supplied/crests, described in supplied.ts); this TableTalk drawing is kept as its alternative and is the small crest. Not official, not licensed.",
     looks: {
       full: "A pointed shield with a gold edge and a white inner line: a red chief lettered OLYMPIQUE and LYONNAIS in white, and on blue below, a white disc with a gold lion rampant facing left, beside a large white L.",
       small: "The gold-edged shield with a plain red chief, the white disc and gold lion, and the white L.",
@@ -991,6 +1002,8 @@ export const LIGUE_1: readonly ClubIdentity[] = [
       note: "A gold crowned eagle with its wings round a black and red striped shield lettered OGC NICE is the official badge's arrangement. The eagle is TableTalk's drawing, and the DESPÌ 1904 banner is left off. The striped shield with the eagle's head is the lower-resemblance alternative.",
     },
     composition: "eagle round a striped shield",
+    reference:
+      "Custom club-inspired artwork — user supplied, AI-generated design reference (29 Nov 2026). The image itself is the full crest in use (supplied/crests, described in supplied.ts); this TableTalk drawing is kept as its alternative and is the small crest. Not official, not licensed.",
     looks: {
       full: "A gold eagle with a small crown, head to the left, its wings spread wide on both sides of a small pointed shield: black at the top with OGC and NICE in white, red and black vertical stripes below.",
       small: "The gold eagle's wings round the small striped shield.",
@@ -1214,6 +1227,8 @@ export const LIGUE_1: readonly ClubIdentity[] = [
       note: "Two white ermines rampant with a ball in a black and red octagon, over STADE RENNAIS FOOTBALL CLUB and 1901 on black and red halves in a gold-edged shield, is the official badge's arrangement. The ermines are TableTalk's drawing. The SRFC shield is the lower-resemblance alternative.",
     },
     composition: "beasts in an octagon over lettering",
+    reference:
+      "Custom club-inspired artwork — user supplied, AI-generated design reference (29 Nov 2026). The image itself is the full crest in use (supplied/crests, described in supplied.ts); this TableTalk drawing is kept as its alternative and is the small crest. Not official, not licensed.",
     looks: {
       full: "A shield with raised top corners and a gold edge, black on the left and red on the right: a white-edged octagon, red on the left and black on the right, holding two white ermines rampant facing each other with a white ball between their heads; below, STADE RENNAIS and FOOTBALL CLUB in white and 1901 in gold.",
       small: "The gold-edged black and red shield with the octagon and the two white ermines.",

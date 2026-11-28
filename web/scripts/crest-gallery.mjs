@@ -212,7 +212,7 @@ const CLASHES = [
   {
     title: "Blue shields",
     slugs: ["auxerre", "troyes", "le-havre", "strasbourg"],
-    note: "Auxerre: a square-shouldered blue shield with a white chief and the white notched cross. Troyes: a round-shouldered blue shield with a gold edge, ESTAC and a ringed 10. Le Havre: a navy shield with HAC over sky and navy halves. Strasbourg: a roundel, not a shield, with a white ring and a small shield of the city's bend.",
+    note: "Auxerre: a square-shouldered blue shield with a white chief and the white notched cross. Troyes: a round-shouldered blue shield with a gold edge, ESTAC and a ringed 10. Le Havre: a navy shield with HAC over sky and navy halves. Strasbourg: a roundel, not a shield, lettered RC STRASBOURG and ALSACE round a red band, a white stork and the cathedral spire.",
   },
   {
     title: "Sky blue",
