@@ -285,7 +285,7 @@ export const SUPPLIED_CRESTS: Readonly<Record<string, SuppliedCrest>> = {
     changes: LIGUE_1_CHANGES,
     resemblance: {
       level: "high",
-      note: `Close: HAC over sky and navy halves with a crowned white salamander and 1872 follows the official badge; the salamander drawn as a winged dragon, the serif lettering and the fleur-de-lis at the point are the image's own. ${CAUTION}`,
+      note: `Very close: bold white HAC over sky and navy halves with a horizontal, wingless, crowned white salamander and 1872, in a navy shield with a thin gold inner border, is the official badge's arrangement and style. ${CAUTION}`,
     },
   },
   "le-mans": {
