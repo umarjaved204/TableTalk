@@ -14,6 +14,7 @@ import { BUNDESLIGA_SYMBOLS } from "./symbols-bundesliga.ts";
 import { DETAIL_SYMBOLS } from "./symbols-detail.ts";
 import { REFINED } from "./symbols-refined.ts";
 import { LALIGA_SYMBOLS } from "./symbols-laliga.ts";
+import { LIGUE_1_SYMBOLS } from "./symbols-ligue-1.ts";
 import { SERIE_A_SYMBOLS } from "./symbols-serie-a.ts";
 import { SILHOUETTES } from "./symbols-silhouettes.ts";
 
@@ -302,6 +303,7 @@ export const SYMBOLS = {
   ...BUNDESLIGA_SYMBOLS,
   ...DETAIL_SYMBOLS,
   ...SERIE_A_SYMBOLS,
+  ...LIGUE_1_SYMBOLS,
 };
 
 export type SymbolName = keyof typeof SYMBOLS;

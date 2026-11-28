@@ -626,6 +626,150 @@
   --band-edge: color-mix(in srgb, #f58a4b 45%, transparent);
 }
 
+[data-club="angers"] {
+  --club-1: #161616;
+  --club-2: #b8976a;
+  --club-ink: #fff;
+  --club-muted: #eadfce;
+  --band-edge: color-mix(in srgb, #b8976a 45%, transparent);
+}
+
+[data-club="auxerre"] {
+  --club-1: #173f7e;
+  --club-2: #9cbdf0;
+  --club-ink: #fff;
+  --club-muted: #e1e9f6;
+  --band-edge: color-mix(in srgb, #9cbdf0 45%, transparent);
+}
+
+[data-club="brest"] {
+  --club-1: #b5140e;
+  --club-2: #ffb3ae;
+  --club-ink: #fff;
+  --club-muted: #ffe3e1;
+  --band-edge: color-mix(in srgb, #ffb3ae 45%, transparent);
+}
+
+[data-club="le-havre"] {
+  --club-1: #1b2b4d;
+  --club-2: #84bde8;
+  --club-ink: #fff;
+  --club-muted: #dfeaf6;
+  --band-edge: color-mix(in srgb, #84bde8 45%, transparent);
+}
+
+[data-club="le-mans"] {
+  --club-1: #a5121a;
+  --club-2: #f7c31a;
+  --club-ink: #fff;
+  --club-muted: #fde7c4;
+  --band-edge: color-mix(in srgb, #f7c31a 45%, transparent);
+}
+
+[data-club="lens"] {
+  --club-1: #a61b12;
+  --club-2: #fbd200;
+  --club-ink: #fff;
+  --club-muted: #fff0c2;
+  --band-edge: color-mix(in srgb, #fbd200 45%, transparent);
+}
+
+[data-club="lille"] {
+  --club-1: #26226b;
+  --club-2: #ff8a84;
+  --club-ink: #fff;
+  --club-muted: #e5e4f7;
+  --band-edge: color-mix(in srgb, #ff8a84 45%, transparent);
+}
+
+[data-club="lorient"] {
+  --club-1: #151515;
+  --club-2: #f26a1b;
+  --club-ink: #fff;
+  --club-muted: #ffe2cc;
+  --band-edge: color-mix(in srgb, #f26a1b 45%, transparent);
+}
+
+[data-club="lyon"] {
+  --club-1: #162f7a;
+  --club-2: #ff958d;
+  --club-ink: #fff;
+  --club-muted: #e1e7f8;
+  --band-edge: color-mix(in srgb, #ff958d 45%, transparent);
+}
+
+[data-club="marseille"] {
+  --club-1: #075a80;
+  --club-2: #9fdcf5;
+  --club-ink: #fff;
+  --club-muted: #e0f3fb;
+  --band-edge: color-mix(in srgb, #9fdcf5 45%, transparent);
+}
+
+[data-club="monaco"] {
+  --club-1: #b0141b;
+  --club-2: #ffb4b7;
+  --club-ink: #fff;
+  --club-muted: #ffe2e3;
+  --band-edge: color-mix(in srgb, #ffb4b7 45%, transparent);
+}
+
+[data-club="nice"] {
+  --club-1: #151515;
+  --club-2: #ff7a8c;
+  --club-ink: #fff;
+  --club-muted: #f3e8d6;
+  --band-edge: color-mix(in srgb, #ff7a8c 45%, transparent);
+}
+
+[data-club="paris-fc"] {
+  --club-1: #0d1f4c;
+  --club-2: #3f9fdc;
+  --club-ink: #fff;
+  --club-muted: #dcebf8;
+  --band-edge: color-mix(in srgb, #3f9fdc 45%, transparent);
+}
+
+[data-club="paris-saint-germain"] {
+  --club-1: #0b2f57;
+  --club-2: #ff8f85;
+  --club-ink: #fff;
+  --club-muted: #e0e8f3;
+  --band-edge: color-mix(in srgb, #ff8f85 45%, transparent);
+}
+
+[data-club="rennes"] {
+  --club-1: #151515;
+  --club-2: #e5b53b;
+  --club-ink: #fff;
+  --club-muted: #fbe9c8;
+  --band-edge: color-mix(in srgb, #e5b53b 45%, transparent);
+}
+
+[data-club="strasbourg"] {
+  --club-1: #00587f;
+  --club-2: #9fdcf7;
+  --club-ink: #fff;
+  --club-muted: #e8f6fd;
+  --band-edge: color-mix(in srgb, #9fdcf7 45%, transparent);
+}
+
+[data-club="toulouse"] {
+  --club-1: #4b2a85;
+  --club-2: #c8b2f2;
+  --club-ink: #fff;
+  --club-muted: #ece4fa;
+  --band-edge: color-mix(in srgb, #c8b2f2 45%, transparent);
+}
+
+[data-club="troyes"] {
+  --club-1: #005a94;
+  --club-2: #ffd47a;
+  --club-ink: #fff;
+  --club-muted: #dceefa;
+  --band-edge: color-mix(in srgb, #ffd47a 45%, transparent);
+}
+
 [data-league="premier-league"] {
   --club-1: #2b1442;
   --club-2: #ff6b81;

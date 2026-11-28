@@ -56,7 +56,11 @@ export type ShapeName =
   | "escutcheon"
   | "broad-oval"
   | "compact"
-  | "milan-oval";
+  | "milan-oval"
+  | "kite"
+  | "pentagon"
+  | "rounded-heater"
+  | "held";
 
 const r1 = (v: number) => String(Math.round(v * 10) / 10);
 const pts = (list: [number, number][]) => list.map(([x, y]) => `${r1(x)} ${r1(y)}`).join("L");
@@ -393,6 +397,52 @@ export const SHAPES: Readonly<Record<ShapeName, (i: number) => string>> = {
     const rx = 48.5 - i;
     const ry = 57 - i;
     return `M${r1(C - rx)} 60A${r1(rx)} ${r1(ry)} 0 1 1 ${r1(C + rx)} 60A${r1(rx)} ${r1(ry)} 0 1 1 ${r1(C - rx)} 60Z`;
+  },
+  // A tall diamond with a flat top and cut shoulders, widest a third of the
+  // way down, tapering to a long point: Angers's outline.
+  kite(i) {
+    return `M${pts([
+      [30 + i * 0.6, 4 + i],
+      [90 - i * 0.6, 4 + i],
+      [114 - i * 1.2, 44],
+      [60, 118 - i * 1.6],
+      [6 + i * 1.2, 44],
+    ])}Z`;
+  },
+  // A pentagon standing on a flat base with its point at the top: Lille's outline.
+  pentagon(i) {
+    return `M${pts([
+      [60, 4 + i * 1.3],
+      [115 - i * 1.2, 42 + i * 0.3],
+      [97 - i * 0.8, 114 - i],
+      [23 + i * 0.8, 114 - i],
+      [5 + i * 1.2, 42 + i * 0.3],
+    ])}Z`;
+  },
+  // A heater with rounded top corners and a gently pointed base: Troyes's outline.
+  "rounded-heater"(i) {
+    const l = 12 + i;
+    const r = BOX - l;
+    const top = 5 + i;
+    const q = Math.max(4, 14 - i);
+    const tip = 116 - i * 1.5;
+    return (
+      `M${r1(l + q)} ${r1(top)}L${r1(r - q)} ${r1(top)}Q${r1(r)} ${r1(top)} ${r1(r)} ${r1(top + q)}L${r1(r)} 62` +
+      `C${r1(r)} 88 ${r1(C + 26)} 104 60 ${r1(tip)}C${r1(C - 26)} 104 ${r1(l)} 88 ${r1(l)} 62` +
+      `L${r1(l)} ${r1(top + q)}Q${r1(l)} ${r1(top)} ${r1(l + q)} ${r1(top)}Z`
+    );
+  },
+  // A small heater held in the middle of the box, for supporters round it
+  // (Nice's eagle).
+  held(i) {
+    const l = 36 + i;
+    const r = BOX - l;
+    const top = 38 + i;
+    const tip = 100 - i * 1.4;
+    return (
+      `M${r1(l)} ${r1(top)}L${r1(r)} ${r1(top)}L${r1(r)} 72` +
+      `C${r1(r)} 86 ${r1(C + 12)} 94 60 ${r1(tip)}C${r1(C - 12)} 94 ${r1(l)} 86 ${r1(l)} 72Z`
+    );
   },
   // A rounded rectangle, a little taller than wide.
   tablet(i) {
