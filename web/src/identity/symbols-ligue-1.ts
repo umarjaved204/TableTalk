@@ -401,8 +401,112 @@ function ermines({ main, ground }: Ink): string {
   );
 }
 
+// --- Monaco: the princely crown --------------------------------------------
+
+function princelyCrown({ main, accent, ground }: Ink): string {
+  // A red cap under three arches, a jewelled band, fleurons on the rim,
+  // and an orb with a cross on top.
+  const fleuron = (x: number) =>
+    path(`M${x} 56L${x + 4} 62L${x} 68L${x - 4} 62Z`, main) + circle(x, 54, 2.6, main);
+  return (
+    path("M16 66Q20 34 50 30Q80 34 84 66Z", accent) +
+    line("M18 66Q22 38 50 31M82 66Q78 38 50 31M50 66V31", main, 4) +
+    [30, 40, 60, 70]
+      .map((x) => circle(x, x < 50 ? 44 - (x - 30) * 0.4 : 44 - (70 - x) * 0.4, 2.2, main))
+      .join("") +
+    [18, 34, 50, 66, 82].map(fleuron).join("") +
+    path("M12 68H88V84H12Z", main) +
+    circle(26, 76, 3, accent) +
+    path("M47 72H53V80H47Z", ground) +
+    circle(74, 76, 3, accent) +
+    circle(50, 25, 6, main) +
+    path("M48 6H52V19H48ZM44 10H56V14H44Z", main)
+  );
+}
+
+// --- Strasbourg: the stork and the cathedral's spire --------------------------
+
+function stork({ main, accent, ground }: Ink): string {
+  // Facing right: the body low on the left, the neck in an S, the long beak.
+  const neck = limb([
+    [38, 70, 13],
+    [33, 54, 10],
+    [38, 38, 9],
+    [50, 27, 8],
+    [60, 22, 7],
+  ]);
+  const head: OutlinePoint[] = [
+    [52, 18],
+    [60, 12],
+    [68, 15],
+    [71, 21],
+    [64, 27],
+    [55, 25],
+  ];
+  const body: OutlinePoint[] = [
+    [32, 60],
+    [50, 60],
+    [60, 72],
+    [56, 88],
+    [42, 98, 1],
+    [30, 95],
+    [16, 86],
+    [8, 72, 1],
+    [20, 74],
+    [26, 66],
+  ];
+  return (
+    shape(body, main) +
+    path(neck, main) +
+    shape(head, main) +
+    path("M68 17L99 42L66 25Z", accent) +
+    // The dark flight feathers along the wing, and the eye.
+    line("M16 80Q30 78 46 66M22 88Q36 86 50 74M30 94Q42 92 54 82", ground, 2.4) +
+    path("M60 17Q63 15 66 17Q63 19 60 17Z", ground)
+  );
+}
+
+function cathedralSpire({ main, ground }: Ink): string {
+  return (
+    // A single tall spire over a tower and a gothic front.
+    path("M50 1L54 24H46Z", main) +
+    path("M42 24H58V50H42Z", main) +
+    path("M26 50H74V98H26Z", main) +
+    path("M40 24L42 16L44 24ZM56 24L58 16L60 24Z", main) +
+    path(
+      "M47 30H53V44H47ZM32 62Q35 56 38 62V80H32ZM62 62Q65 56 68 62V80H62ZM44 66Q50 56 56 66V98H44Z",
+      ground,
+    ) +
+    circle(50, 56, 4, ground)
+  );
+}
+
+// --- Toulouse: a tower of the city's arms --------------------------------------
+
+function cityTower({ main, ground }: Ink): string {
+  return path("M28 98V46H36V32L50 14L64 32V46H72V98Z", main) + path("M44 98V82Q50 72 56 82V98Z", ground);
+}
+
+/** A compact fleur-de-lis for placements under about 12 units, where the
+ *  full drawing's curves are below a pixel: one short path. */
+function fleurSimple({ main }: Ink): string {
+  return path(
+    "M50 4L58 28L55 52H45L42 28ZM55 50C60 30 82 26 90 42C82 38 70 40 60 58ZM45 50C40 30 18 26 10 42C18 38 30 40 40 58ZM28 56H72V64H28ZM44 64L50 86L56 64Z",
+    main,
+  );
+}
+
 export const LIGUE_1_SYMBOLS = {
   "fleur-de-lis": fleurDeLis,
+  "fleur-simple": fleurSimple,
+  /** Strasbourg's stork, facing right, with its long beak. */
+  stork,
+  /** The single spire of Strasbourg's cathedral over its gothic front. */
+  "cathedral-spire": cathedralSpire,
+  /** A tower of Toulouse's arms. */
+  "city-tower": cityTower,
+  /** Monaco's princely crown: arches over a red cap, a jewelled band, orb and cross. */
+  "princely-crown": princelyCrown,
   /** Brittany's ermine spot. */
   ermine,
   /** Auxerre's white cross with notched arms. */

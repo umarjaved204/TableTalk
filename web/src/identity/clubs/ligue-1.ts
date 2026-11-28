@@ -89,17 +89,56 @@ const NIC = { red: "#c8102e", gold: "#b8975a", brown: "#6b5426" };
 const PFC = { navy: "#0d1f4c", sky: "#3f9fdc" };
 const PSG = { navy: "#0b3a6b", red: "#da291c" };
 const REN = { red: "#e13327", gold: "#e5b53b" };
-const RCS = { blue: "#0095da" };
-const TFC = { violet: "#4b2a85", gold: "#f2c230" };
+const RCS = { blue: "#1477cc", navy: "#0b55a8", red: "#e11d2b" };
+const TFC = {
+  violet: "#4b2a85",
+  deep: "#38205f",
+  gold: "#ecc15a",
+  red: "#a8243a",
+  blue: "#30476f",
+  cream: "#f4e3bf",
+};
 const TRO = { blue: "#0072bc", gold: "#e4a91a" };
 
-// Marseille's OM: an O ring and an M side by side, the ring in front of
-// the M's first leg, cut free of it by a white gap.
-const OM_O = "M14 64A28 28 0 1 1 70 64A28 28 0 1 1 14 64ZM27 64A15 15 0 1 0 57 64A15 15 0 1 0 27 64Z";
-// Strasbourg: a heater inside the roundel for the city's bend.
+// Marseille's OM: an O ring and an M interlocked, the M's first leg
+// running through the ring, over it at the bottom and under it at the top.
+const OM_O = "M12 64A29 29 0 1 1 70 64A29 29 0 1 1 12 64ZM26 64A15 15 0 1 0 56 64A15 15 0 1 0 26 64Z";
+// Monaco: diagonal stripes, `w` wide, drawn upright and turned to the bend.
+const MONACO_BENDS = (w: number) => {
+  let d = "";
+  for (let x = -60; x < 180; x += 2 * w) d += `M${x} -60H${x + w}V200H${x}Z`;
+  return d;
+};
+
+// Toulouse's arms on a small shield in the roundel: a blue chief of gold
+// fleurs-de-lis over red, the gold Occitan cross between two towers. Scaled
+// up (with the towers and fleurs left out) for the small crest.
+const TOULOUSE_ARMS = (k: Kit, scale: number, small = false): string[] => {
+  const outer = "M42 36H78V62C78 74 70 80 60 85C50 80 42 74 42 62Z";
+  const inner = "M44 38H76V62C76 72.5 69 78 60 82.5C51 78 44 72.5 44 62Z";
+  const ink = (main: string) => ({ main, accent: main, ground: TFC.red });
+  const parts = [
+    `<defs><clipPath id="${k.clip}-t"><path d="${inner}"/></clipPath></defs>`,
+    `<path d="${outer}" fill="${WHITE}"/>`,
+    `<path d="${inner}" fill="${TFC.red}"/>`,
+    `<path d="M40 30H80V50H40Z" fill="${TFC.blue}" clip-path="url(#${k.clip}-t)"/>`,
+    ...(small
+      ? []
+      : [
+          ...[50, 60, 70].map((x) => k.symbol("fleur-simple", { x, y: 44, size: 8 }, ink(TFC.gold))),
+          k.symbol("city-tower", { x: 49.5, y: 66, size: 14 }, ink(TFC.cream)),
+          k.symbol("city-tower", { x: 70.5, y: 66, size: 14 }, ink(TFC.cream)),
+        ]),
+    k.symbol("occitan-cross", { x: 60, y: 66, size: small ? 22 : 17 }, ink(TFC.gold)),
+  ];
+  return [`<g transform="translate(60 60) scale(${scale}) translate(-60 -60)">${parts.join("")}</g>`];
+};
+
+// Strasbourg (first gallery, now an alternative): a heater inside the
+// roundel for the city's bend.
 const SMALL_SHIELD = "M42 36H78V60C78 72 70 80 60 84C50 80 42 72 42 60Z";
 const BIG_SHIELD = "M32 24H88V60C88 80 76 92 60 98C44 92 32 80 32 60Z";
-const OM_M = "M54 40H66L80 64L94 40H106V90H95V60L80 84L65 60V90H54Z";
+const OM_M = "M63 38H74L88 62L102 38H113V90H102V58L88 82L74 58V90H63Z";
 
 export const LIGUE_1: readonly ClubIdentity[] = [
   {
@@ -752,25 +791,48 @@ export const LIGUE_1: readonly ClubIdentity[] = [
       "Olympique de Marseille's monogram: the O and M in the club's sky blue, the gold star of the 1993 European Cup above, and the motto DROIT AU BUT, straight to the goal, beneath. Drawn without a reference image.",
     resemblance: {
       level: "high",
-      note: "A sky-blue OM monogram with a star above and DROIT AU BUT beneath is the club's identity. The letters here are a ring and a straight-legged M, the ring in front with a white gap. Drawn from the club's well-known identity, not from a reference image. The striped roundel is the lower-resemblance alternative.",
+      note: "A sky-blue OM monogram with a star above and DROIT AU BUT beneath is the club's identity. The letters here are a ring and a straight-legged M interlocked over and under with white gaps. Drawn from the club's well-known identity, not from a reference image. The striped roundel is the lower-resemblance alternative.",
     },
     composition: "standalone monogram with a star",
     looks: {
-      full: "No shield: a sky-blue O ring and a sky-blue M side by side, the ring passing in front of the M's first leg with a white gap round it, a gold star above and DROIT AU BUT in small sky-blue capitals beneath. A white outline keeps it visible on dark themes.",
-      small: "The sky-blue O and M with the gold star, outlined in white.",
+      full: "No shield: a sky-blue O ring and a sky-blue M interlocked, the M's first leg running through the ring, the ring passing in front of the leg at the top and behind it at the bottom, each crossing cut by a white gap; a gold star above and DROIT AU BUT in small sky-blue capitals beneath. A white outline keeps it visible on dark themes.",
+      small: "The interlocked sky-blue O and M with the gold star, outlined in white.",
     },
     full: (k) => [
+      `<defs><clipPath id="${k.clip}-b"><path d="M56 66H84V100H56Z"/></clipPath></defs>`,
       keylined(OM_M, OM.sky),
       `<path d="${OM_O}" fill-rule="evenodd" fill="${OM.sky}" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/>`,
-      k.star(60, 14, 10, OM.gold),
-      text("DROIT AU BUT", { x: 60, baseline: 110, cap: 7, fill: OM.sky, maxWidth: 80, tracking: 0.14 }),
+      `<path d="${OM_M}" fill="${OM.sky}" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke" clip-path="url(#${k.clip}-b)"/>`,
+      k.star(62, 14, 10, OM.gold),
+      text("DROIT AU BUT", { x: 60, baseline: 111, cap: 7, fill: OM.sky, maxWidth: 80, tracking: 0.14 }),
     ],
     small: (k) => [
+      `<defs><clipPath id="${k.clip}-b"><path d="M56 66H84V100H56Z"/></clipPath></defs>`,
       keylined(OM_M, OM.sky),
       `<path d="${OM_O}" fill-rule="evenodd" fill="${OM.sky}" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/>`,
-      k.star(60, 16, 13, OM.gold),
+      `<path d="${OM_M}" fill="${OM.sky}" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke" clip-path="url(#${k.clip}-b)"/>`,
+      k.star(62, 16, 13, OM.gold),
     ],
     alternatives: [
+      {
+        title: "First-gallery design",
+        note: "The monogram from the first gallery, kept for comparison: the O and M side by side, the ring only in front of the M, which read as two adjacent letters.",
+        looks: {
+          full: "No shield: a sky-blue O ring and a sky-blue M side by side, the ring passing in front of the M's first leg with a white gap round it, a gold star above and DROIT AU BUT in small sky-blue capitals beneath. A white outline keeps it visible on dark themes.",
+          small: "The sky-blue O and M with the gold star, outlined in white.",
+        },
+        full: (k) => [
+          keylined(OM_M, OM.sky),
+          `<path d="${OM_O}" fill-rule="evenodd" fill="${OM.sky}" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/>`,
+          k.star(60, 14, 10, OM.gold),
+          text("DROIT AU BUT", { x: 60, baseline: 110, cap: 7, fill: OM.sky, maxWidth: 80, tracking: 0.14 }),
+        ],
+        small: (k) => [
+          keylined(OM_M, OM.sky),
+          `<path d="${OM_O}" fill-rule="evenodd" fill="${OM.sky}" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/>`,
+          k.star(60, 16, 13, OM.gold),
+        ],
+      },
       {
         title: "White and sky roundel",
         note: "A white roundel with a sky-blue ring lettered MARSEILLE and the gold star: the colours and the star without the monogram.",
@@ -805,42 +867,74 @@ export const LIGUE_1: readonly ClubIdentity[] = [
     ],
     band: { bg: "#b0141b", ink: WHITE, muted: "#ffe2e3", accent: "#ffb4b7" },
     inspiration:
-      "The principality's red and white, divided slantwise on a broad shield under the princely crown, with the club's initials ASM. Drawn without a reference image.",
+      "The principality's red and white in diagonal stripes on a broad shield under the princely crown, with the club's initials ASM. Drawn without a reference image.",
     resemblance: {
       level: "high",
-      note: "A crowned shield divided red and white with ASM is the club's identity. The division, lettering and crown are TableTalk's own. Drawn from the club's well-known identity, not from a reference image. The lozenge shield is the lower-resemblance alternative.",
+      note: "A crowned shield in red and white diagonals with ASM is the club's identity. The stripes, the ASM disc and the crown are TableTalk's own drawing. Drawn from the club's well-known identity, not from a reference image. The lozenge shield is the lower-resemblance alternative.",
     },
     composition: "crowned shield with a monogram",
     looks: {
-      full: "A broad shield tapering to a point, red above a slanting line and white below it, edged in red, with ASM in large white capitals on the red and MONACO in small red capitals on the white; a gold crown above it, outlined in white.",
-      small: "The red and white divided shield under the gold crown, with ASM.",
+      full: "A broad shield tapering to a point, edged in red, with diagonal red and white stripes rising from lower left to upper right; in the middle a white disc with a red ring and red ASM; above it the princely crown in gold, its arches over a red cap, a jewelled band, an orb and a cross, outlined in white.",
+      small: "The red-edged shield with wide diagonal red and white stripes under the gold princely crown.",
     },
     full: (k) => [
       k.shield("tapered", { rim: ASM.red, field: WHITE }),
-      cut("M0 0H120V58L0 92Z", ASM.red, k.clip),
+      `<g clip-path="url(#${k.clip})"><path d="${MONACO_BENDS(12)}" fill="${ASM.red}" transform="rotate(-38 60 74)"/></g>`,
+      k.disc(60, 72, 22, WHITE, [ASM.red, 2.5]),
+      text("ASM", { x: 60, baseline: 78, cap: 13, fill: ASM.red, tracking: 0.08 }),
       haloed(
         k,
-        "royal-crown",
-        { x: 60, y: 16, size: 32 },
-        { main: ASM.gold, accent: ASM.red, ground: ASM.gold },
+        "princely-crown",
+        { x: 60, y: 17, size: 34 },
+        { main: ASM.gold, accent: ASM.red, ground: ASM.red },
         3,
       ),
-      text("ASM", { x: 60, baseline: 64, cap: 20, fill: WHITE, tracking: 0.08 }),
-      text("MONACO", { x: 66, baseline: 95, cap: 7, fill: ASM.red, maxWidth: 34, tracking: 0.12 }),
     ],
     small: (k) => [
       k.shield("tapered", { rim: ASM.red, field: WHITE, rimWidth: 7 }),
-      cut("M0 0H120V58L0 92Z", ASM.red, k.clip),
+      `<g clip-path="url(#${k.clip})"><path d="${MONACO_BENDS(16)}" fill="${ASM.red}" transform="rotate(-38 60 74)"/></g>`,
       outlinedSmall(
         k,
-        "royal-crown",
-        { x: 60, y: 16, size: 36 },
-        { main: ASM.gold, accent: ASM.gold, ground: ASM.gold },
+        "princely-crown",
+        { x: 60, y: 17, size: 38 },
+        { main: ASM.gold, accent: ASM.red, ground: ASM.red },
         4,
       ),
-      text("ASM", { x: 60, baseline: 70, cap: 26, fill: WHITE, maxWidth: 80, tracking: 0 }),
     ],
     alternatives: [
+      {
+        title: "First-gallery design",
+        note: "The first-gallery design, kept for comparison: two plain fields, red above a slanting line and white below, under a domed crown.",
+        looks: {
+          full: "A broad shield tapering to a point, red above a slanting line and white below it, edged in red, with ASM in large white capitals on the red and MONACO in small red capitals on the white; a gold crown above it, outlined in white.",
+          small: "The red and white divided shield under the gold crown, with ASM.",
+        },
+        full: (k) => [
+          k.shield("tapered", { rim: ASM.red, field: WHITE }),
+          cut("M0 0H120V58L0 92Z", ASM.red, k.clip),
+          haloed(
+            k,
+            "royal-crown",
+            { x: 60, y: 16, size: 32 },
+            { main: ASM.gold, accent: ASM.red, ground: ASM.gold },
+            3,
+          ),
+          text("ASM", { x: 60, baseline: 64, cap: 20, fill: WHITE, tracking: 0.08 }),
+          text("MONACO", { x: 66, baseline: 95, cap: 7, fill: ASM.red, maxWidth: 34, tracking: 0.12 }),
+        ],
+        small: (k) => [
+          k.shield("tapered", { rim: ASM.red, field: WHITE, rimWidth: 7 }),
+          cut("M0 0H120V58L0 92Z", ASM.red, k.clip),
+          outlinedSmall(
+            k,
+            "royal-crown",
+            { x: 60, y: 16, size: 36 },
+            { main: ASM.gold, accent: ASM.gold, ground: ASM.gold },
+            4,
+          ),
+          text("ASM", { x: 60, baseline: 70, cap: 26, fill: WHITE, maxWidth: 80, tracking: 0 }),
+        ],
+      },
       {
         title: "Lozenge shield",
         note: "The Grimaldi lozenges in red and white on a pointed shield under the crown: the princely arms without the divided shield or the initials.",
@@ -1030,29 +1124,55 @@ export const LIGUE_1: readonly ClubIdentity[] = [
       "Paris's Eiffel Tower and Saint-Germain-en-Laye's fleur-de-lis (birthplace of Louis XIV) in a navy roundel with the city's red, PARIS large over the top. Drawn without a reference image.",
     resemblance: {
       level: "high",
-      note: "The Eiffel Tower in a navy roundel with PARIS over the top, SAINT-GERMAIN below and a fleur-de-lis is the club's identity. Here the tower is white on a red disc rather than red on navy. Drawn from the club's well-known identity, not from a reference image. The Hechter stripe shield is the lower-resemblance alternative.",
+      note: "The Eiffel Tower in a navy roundel with PARIS over the top, SAINT-GERMAIN below and a fleur-de-lis is the club's identity. The tower, fleur-de-lis and lettering are TableTalk's own drawing in the same arrangement, so the resemblance is close. Drawn from the club's well-known identity, not from a reference image. The Hechter stripe shield is the lower-resemblance alternative.",
     },
     composition: "tower in a lettered roundel",
     looks: {
-      full: "A navy roundel with PARIS in large white capitals over the top and SAINT-GERMAIN in small white capitals under it; inside a thin white ring, a red disc with a white Eiffel Tower and a small white fleur-de-lis at its foot.",
-      small: "The navy roundel with the red disc and the white Eiffel Tower.",
+      full: "A navy roundel with PARIS in widely spaced white capitals over the top and SAINT-GERMAIN in small white capitals under it; inside a thin red ring and a thin white ring, a navy field with a red Eiffel Tower and a small white fleur-de-lis beneath it.",
+      small: "The navy roundel with a white ring and a large red Eiffel Tower.",
     },
     full: (k) => [
       k.shield("roundel", { rim: PSG.navy, field: PSG.navy, rimWidth: 3 }),
-      arc("PARIS", { r: 44, cap: 12, side: "top", fill: WHITE, maxSweep: 90 }),
-      arc("SAINT-GERMAIN", { r: 45, cap: 7, side: "bottom", fill: WHITE, maxSweep: 130 }),
-      k.disc(60, 60, 33, WHITE),
-      k.disc(60, 60, 31, PSG.red),
-      k.symbol("eiffel", { x: 60, y: 56, size: 46 }, { main: WHITE, accent: WHITE, ground: PSG.red }),
-      k.symbol("fleur-de-lis", { x: 60, y: 83, size: 11 }, { main: WHITE, accent: WHITE, ground: PSG.red }),
+      arc("PARIS", { r: 45.5, cap: 11, side: "top", fill: WHITE, maxSweep: 80, tracking: 0.24 }),
+      arc("SAINT-GERMAIN", { r: 45.5, cap: 6.5, side: "bottom", fill: WHITE, maxSweep: 120, tracking: 0.14 }),
+      k.ring(37, 1.6, PSG.red),
+      k.ring(34.5, 1.6, WHITE),
+      k.symbol("eiffel", { x: 60, y: 56, size: 48 }, { main: PSG.red, accent: PSG.red, ground: PSG.navy }),
+      k.symbol("fleur-de-lis", { x: 60, y: 85, size: 10 }, { main: WHITE, accent: WHITE, ground: PSG.navy }),
     ],
     small: (k) => [
       k.shield("roundel", { rim: PSG.navy, field: PSG.navy, rimWidth: 3 }),
-      k.disc(60, 60, 40, WHITE),
-      k.disc(60, 60, 37, PSG.red),
-      k.symbol("eiffel", { x: 60, y: 58, size: 70 }, { main: WHITE, accent: WHITE, ground: PSG.red }),
+      k.ring(46, 4, WHITE),
+      k.symbol("eiffel", { x: 60, y: 58, size: 76 }, { main: PSG.red, accent: PSG.red, ground: PSG.navy }),
     ],
     alternatives: [
+      {
+        title: "First-gallery design",
+        note: "The first-gallery design, kept for comparison: a white Eiffel Tower on a red disc inside the navy ring, a lower-resemblance colouring of the same elements.",
+        looks: {
+          full: "A navy roundel with PARIS in large white capitals over the top and SAINT-GERMAIN in small white capitals under it; inside a thin white ring, a red disc with a white Eiffel Tower and a small white fleur-de-lis at its foot.",
+          small: "The navy roundel with the red disc and the white Eiffel Tower.",
+        },
+        full: (k) => [
+          k.shield("roundel", { rim: PSG.navy, field: PSG.navy, rimWidth: 3 }),
+          arc("PARIS", { r: 44, cap: 12, side: "top", fill: WHITE, maxSweep: 90 }),
+          arc("SAINT-GERMAIN", { r: 45, cap: 7, side: "bottom", fill: WHITE, maxSweep: 130 }),
+          k.disc(60, 60, 33, WHITE),
+          k.disc(60, 60, 31, PSG.red),
+          k.symbol("eiffel", { x: 60, y: 56, size: 46 }, { main: WHITE, accent: WHITE, ground: PSG.red }),
+          k.symbol(
+            "fleur-de-lis",
+            { x: 60, y: 83, size: 11 },
+            { main: WHITE, accent: WHITE, ground: PSG.red },
+          ),
+        ],
+        small: (k) => [
+          k.shield("roundel", { rim: PSG.navy, field: PSG.navy, rimWidth: 3 }),
+          k.disc(60, 60, 40, WHITE),
+          k.disc(60, 60, 37, PSG.red),
+          k.symbol("eiffel", { x: 60, y: 58, size: 70 }, { main: WHITE, accent: WHITE, ground: PSG.red }),
+        ],
+      },
       {
         title: "Hechter stripe shield",
         note: "The shirt Daniel Hechter designed in 1973, navy with a red stripe edged in white down the middle, as a shield with PSG: the club's most famous colours without the tower or the roundel.",
@@ -1152,30 +1272,66 @@ export const LIGUE_1: readonly ClubIdentity[] = [
     ],
     band: { bg: "#00587f", ink: WHITE, muted: "#e8f6fd", accent: "#9fdcf7" },
     inspiration:
-      "The bend of Strasbourg's arms, a band slanting across a shield, in the club's blue and white, in a roundel lettered RC STRASBOURG ALSACE. Drawn without a reference image.",
+      "Strasbourg and Alsace in one roundel: RC STRASBOURG and ALSACE round a blue disc crossed by a red band, with the white stork of Alsace, the single spire of Strasbourg's cathedral and the club's initials RCS.",
     resemblance: {
-      level: "medium",
-      note: "Strasbourg's bend on the club's blue is the heritage the official badge draws on, in a different composition here: a roundel with a lettered ring. Drawn from the club's colours and the city's arms, not from a reference image of the badge; a reference would let this be checked.",
+      level: "high",
+      note: "A blue roundel lettered RC STRASBOURG and ALSACE round a disc with a red band, a white stork, the cathedral spire and RCS is the reference badge's arrangement. The stork, spire and lettering are TableTalk's own drawings. The first-gallery shield roundel is the lower-resemblance alternative.",
     },
-    composition: "city bend in a lettered roundel",
+    composition: "stork and spire in a lettered roundel",
     looks: {
-      full: "A blue roundel with a white ring lettered RC STRASBOURG over the top and ALSACE under the bottom in blue, and inside it, on the blue disc, a small white shield crossed by a blue band from upper left to lower right: the city's bend in the club's colours.",
-      small: "The blue roundel with a large white shield crossed by the blue band.",
+      full: "A blue roundel with a thin white ring near its edge, RC STRASBOURG over the top and ALSACE under the bottom in white; inside a white ring, a lighter blue disc crossed by a red band from upper left to lower right, a white stork facing right with a long red beak, the white spire and gothic front of the cathedral on the right, and white RCS below the stork.",
+      small:
+        "The blue roundel with a white ring round the blue disc, the red band and the white stork with its red beak.",
     },
     full: (k) => [
-      k.shield("roundel", { rim: RCS.blue, field: RCS.blue, rimWidth: 3 }),
-      k.ring(46, 17, WHITE),
-      arc("RC STRASBOURG", { r: 46, cap: 8.5, side: "top", fill: RCS.blue, maxSweep: 150 }),
-      arc("ALSACE", { r: 46, cap: 8.5, side: "bottom", fill: RCS.blue, maxSweep: 80 }),
-      `<defs><clipPath id="${k.clip}-s"><path d="${SMALL_SHIELD}"/></clipPath></defs>`,
-      `<path d="${SMALL_SHIELD}" fill="${WHITE}"/>`,
-      `<path d="M28 30L36 26L94 84L86 92Z" fill="${RCS.blue}" clip-path="url(#${k.clip}-s)"/>`,
+      k.shield("roundel", { rim: RCS.navy, field: RCS.navy, rimWidth: 3 }),
+      k.ring(52.5, 1.8, WHITE),
+      arc("RC STRASBOURG", { r: 43.5, cap: 9.5, side: "top", fill: WHITE, maxSweep: 150 }),
+      arc("ALSACE", { r: 43.5, cap: 9.5, side: "bottom", fill: WHITE, maxSweep: 70 }),
+      k.disc(60, 60, 35, WHITE),
+      k.disc(60, 60, 33, RCS.blue),
+      `<defs><clipPath id="${k.clip}-d"><circle cx="60" cy="60" r="33"/></clipPath></defs>`,
+      `<path d="M20 30L30 22L102 94L92 102Z" fill="${RCS.red}" clip-path="url(#${k.clip}-d)"/>`,
+      k.symbol(
+        "cathedral-spire",
+        { x: 80, y: 58, size: 30 },
+        { main: WHITE, accent: WHITE, ground: RCS.blue },
+      ),
+      k.symbol("stork", { x: 48, y: 56, size: 46 }, { main: WHITE, accent: RCS.red, ground: RCS.navy }),
+      text("RCS", { x: 64, baseline: 86, cap: 11, fill: WHITE, tracking: 0.02 }),
     ],
     small: (k) => [
-      k.shield("roundel", { rim: RCS.blue, field: RCS.blue, rimWidth: 7 }),
-      `<defs><clipPath id="${k.clip}-s"><path d="${BIG_SHIELD}"/></clipPath></defs>`,
-      `<path d="${BIG_SHIELD}" fill="${WHITE}"/>`,
-      `<path d="M20 26L32 18L102 88L90 98Z" fill="${RCS.blue}" clip-path="url(#${k.clip}-s)"/>`,
+      k.shield("roundel", { rim: RCS.navy, field: RCS.navy, rimWidth: 3 }),
+      k.disc(60, 60, 47, WHITE),
+      k.disc(60, 60, 44, RCS.blue),
+      `<defs><clipPath id="${k.clip}-d"><circle cx="60" cy="60" r="44"/></clipPath></defs>`,
+      `<path d="M10 24L24 12L110 98L96 110Z" fill="${RCS.red}" clip-path="url(#${k.clip}-d)"/>`,
+      k.symbol("stork", { x: 56, y: 58, size: 74 }, { main: WHITE, accent: RCS.red, ground: RCS.navy }),
+    ],
+    alternatives: [
+      {
+        title: "Bend on a shield (first gallery)",
+        note: "The first-gallery design, drawn before the reference arrived and kept as the lower-resemblance option: the city's bend on a small white shield inside a lettered blue roundel, without the stork, the cathedral or RCS.",
+        looks: {
+          full: "A blue roundel with a white ring lettered RC STRASBOURG over the top and ALSACE under the bottom in blue, and inside it, on the blue disc, a small white shield crossed by a blue band from upper left to lower right: the city's bend in the club's colours.",
+          small: "The blue roundel with a large white shield crossed by the blue band.",
+        },
+        full: (k) => [
+          k.shield("roundel", { rim: RCS.blue, field: RCS.blue, rimWidth: 3 }),
+          k.ring(46, 17, WHITE),
+          arc("RC STRASBOURG", { r: 46, cap: 8.5, side: "top", fill: RCS.blue, maxSweep: 150 }),
+          arc("ALSACE", { r: 46, cap: 8.5, side: "bottom", fill: RCS.blue, maxSweep: 80 }),
+          `<defs><clipPath id="${k.clip}-s"><path d="${SMALL_SHIELD}"/></clipPath></defs>`,
+          `<path d="${SMALL_SHIELD}" fill="${WHITE}"/>`,
+          `<path d="M28 30L36 26L94 84L86 92Z" fill="${RCS.blue}" clip-path="url(#${k.clip}-s)"/>`,
+        ],
+        small: (k) => [
+          k.shield("roundel", { rim: RCS.blue, field: RCS.blue, rimWidth: 7 }),
+          `<defs><clipPath id="${k.clip}-s"><path d="${BIG_SHIELD}"/></clipPath></defs>`,
+          `<path d="${BIG_SHIELD}" fill="${WHITE}"/>`,
+          `<path d="M20 26L32 18L102 88L90 98Z" fill="${RCS.blue}" clip-path="url(#${k.clip}-s)"/>`,
+        ],
+      },
     ],
   },
   {
@@ -1191,34 +1347,62 @@ export const LIGUE_1: readonly ClubIdentity[] = [
     ],
     band: { bg: TFC.violet, ink: WHITE, muted: "#ece4fa", accent: "#c8b2f2" },
     inspiration:
-      "The Occitan cross of the Counts of Toulouse, in white on the club's violet, the colour of the city's violets, in a roundel lettered TOULOUSE FC. Drawn without a reference image.",
+      "Toulouse's arms in a violet roundel: under a blue chief of gold fleurs-de-lis, the gold Occitan cross of the Counts of Toulouse on red between two of the city's towers, ringed with TOULOUSE, FOOTBALL CLUB and the year 1937.",
     resemblance: {
-      level: "medium",
-      note: "The Occitan cross on violet is the city and club's heritage; the roundel composition here is TableTalk's own. Drawn from the club's colours and the region's cross, not from a reference image of the badge; a reference would let this be checked.",
+      level: "high",
+      note: "A violet roundel lettered TOULOUSE and FOOTBALL CLUB with 19 and 37 at the sides, round a darker disc holding the city's arms (a blue chief of fleurs-de-lis over a gold Occitan cross between towers on red), is the reference badge's arrangement. The arms are drawn new by TableTalk. The first-gallery cross roundel is the lower-resemblance alternative.",
     },
-    composition: "regional cross in a lettered roundel",
+    composition: "city arms in a lettered roundel",
     looks: {
-      full: "A violet roundel with a white ring lettered TOULOUSE over the top and FC under the bottom in violet, and a white Occitan cross, its arms ending in three balls each, in the middle.",
-      small: "The violet roundel with the large white Occitan cross.",
+      full: "A violet roundel with a thin white ring near its edge, TOULOUSE over the top and FOOTBALL CLUB under the bottom in white, 19 and 37 at the sides; inside a white ring, a deep violet disc holding a white-edged shield: a blue chief with three gold fleurs-de-lis, and on red a gold Occitan cross between two cream towers.",
+      small:
+        "The violet roundel with a white ring round the deep violet disc and a large shield: a blue chief over red with the gold Occitan cross.",
     },
     full: (k) => [
       k.shield("roundel", { rim: TFC.violet, field: TFC.violet, rimWidth: 3 }),
-      k.ring(46, 17, WHITE),
-      arc("TOULOUSE", { r: 46, cap: 9, side: "top", fill: TFC.violet, maxSweep: 120 }),
-      arc("FC", { r: 46, cap: 9, side: "bottom", fill: TFC.violet, maxSweep: 40 }),
-      k.symbol(
-        "occitan-cross",
-        { x: 60, y: 60, size: 56 },
-        { main: WHITE, accent: WHITE, ground: TFC.violet },
-      ),
+      k.ring(53, 1.6, WHITE),
+      arc("TOULOUSE", { r: 44, cap: 10, side: "top", fill: WHITE, maxSweep: 110, tracking: 0.2 }),
+      arc("FOOTBALL CLUB", { r: 44, cap: 7, side: "bottom", fill: WHITE, maxSweep: 120, tracking: 0.1 }),
+      text("19", { x: 16, baseline: 63.5, cap: 7, fill: WHITE, tracking: 0 }),
+      text("37", { x: 104, baseline: 63.5, cap: 7, fill: WHITE, tracking: 0 }),
+      k.disc(60, 60, 33, WHITE),
+      k.disc(60, 60, 31.4, TFC.deep),
+      ...TOULOUSE_ARMS(k, 1),
     ],
     small: (k) => [
-      k.shield("roundel", { rim: TFC.violet, field: TFC.violet, rimWidth: 7 }),
-      k.symbol(
-        "occitan-cross",
-        { x: 60, y: 60, size: 88 },
-        { main: WHITE, accent: WHITE, ground: TFC.violet },
-      ),
+      k.shield("roundel", { rim: TFC.violet, field: TFC.violet, rimWidth: 3 }),
+      k.disc(60, 60, 47, WHITE),
+      k.disc(60, 60, 44.5, TFC.deep),
+      ...TOULOUSE_ARMS(k, 1.45, true),
+    ],
+    alternatives: [
+      {
+        title: "Occitan cross roundel (first gallery)",
+        note: "The first-gallery design, drawn before the reference arrived and kept as the lower-resemblance option: a large white Occitan cross alone in a lettered violet roundel, without the city's arms on a shield.",
+        looks: {
+          full: "A violet roundel with a white ring lettered TOULOUSE over the top and FC under the bottom in violet, and a white Occitan cross, its arms ending in three balls each, in the middle.",
+          small: "The violet roundel with the large white Occitan cross.",
+        },
+        full: (k) => [
+          k.shield("roundel", { rim: TFC.violet, field: TFC.violet, rimWidth: 3 }),
+          k.ring(46, 17, WHITE),
+          arc("TOULOUSE", { r: 46, cap: 9, side: "top", fill: TFC.violet, maxSweep: 120 }),
+          arc("FC", { r: 46, cap: 9, side: "bottom", fill: TFC.violet, maxSweep: 40 }),
+          k.symbol(
+            "occitan-cross",
+            { x: 60, y: 60, size: 56 },
+            { main: WHITE, accent: WHITE, ground: TFC.violet },
+          ),
+        ],
+        small: (k) => [
+          k.shield("roundel", { rim: TFC.violet, field: TFC.violet, rimWidth: 7 }),
+          k.symbol(
+            "occitan-cross",
+            { x: 60, y: 60, size: 88 },
+            { main: WHITE, accent: WHITE, ground: TFC.violet },
+          ),
+        ],
+      },
     ],
   },
   {
