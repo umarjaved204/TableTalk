@@ -190,6 +190,36 @@ function fixtures(id, count = 6) {
 /** Groups of clubs whose crests could be confused, and what tells them apart. */
 const CLASHES = [
   {
+    title: "Two Eiffel Towers",
+    slugs: ["paris-fc", "paris-saint-germain"],
+    note: "Both Paris clubs carry the tower, as their badges do. Paris FC: a navy shield with a round arched top and a sky-blue edge, PARIS FC curving over a white tower. PSG: a navy roundel with PARIS and SAINT-GERMAIN round a red disc holding a white tower and a fleur-de-lis.",
+  },
+  {
+    title: "Brittany",
+    slugs: ["brest", "lorient", "rennes"],
+    note: "Three Breton clubs with Brittany's ermine. Brest: a red heater with a white ermine spot over SB and 29. Lorient: Brittany's black and white flag over FC LORIENT and a hake on orange. Rennes: a black and red shield with two white ermines rampant in an octagon.",
+  },
+  {
+    title: "Sang et or",
+    slugs: ["lens", "le-mans"],
+    note: "Both red and gold. Lens: a white chief with the name, white RCL on red beside a black tower on gold. Le Mans: a black band with LE MANS FC over red with a gold horse's head.",
+  },
+  {
+    title: "Red and black",
+    slugs: ["nice", "rennes", "brest"],
+    note: "Nice: a gold eagle's wings round a small black and red striped shield. Rennes: a gold-edged shield halved black and red with the octagon and ermines. Brest: a red shield with a black edge, the ermine and SB.",
+  },
+  {
+    title: "Blue shields",
+    slugs: ["auxerre", "troyes", "le-havre", "strasbourg"],
+    note: "Auxerre: a square-shouldered blue shield with a white chief and the white notched cross. Troyes: a round-shouldered blue shield with a gold edge, ESTAC and a ringed 10. Le Havre: a navy shield with HAC over sky and navy halves. Strasbourg: a roundel, not a shield, with a white ring and a small shield of the city's bend.",
+  },
+  {
+    title: "Sky blue",
+    slugs: ["marseille", "le-havre", "paris-fc"],
+    note: "Marseille: a standalone sky-blue OM with a gold star, no shield. Le Havre: navy with HAC and a sky-blue lower half. Paris FC: navy with a sky-blue edge and the tower.",
+  },
+  {
     title: "City crosses with stripes",
     slugs: ["ac-milan", "bologna", "genoa", "parma"],
     note: "Four clubs carry their city's red or black cross beside their colours, as their traditional badges do. Milan: a broad oval, a black band with ACM, red and black stripes beside the red cross. Bologna: a tall grey-edged oval, a navy cap with BFC, red and navy stripes beside the red cross. Genoa: a gold-edged heater, the cross in a white chief over red and navy halves with a gold griffin. Parma: a blue-edged heater, a yellow chief with PARMA over a black cross beside yellow and blue stripes.",
