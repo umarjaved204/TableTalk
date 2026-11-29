@@ -121,8 +121,6 @@ export interface SuppliedCrest {
   resemblance: { level: Resemblance; note: string };
 }
 
-const CREST_PROVENANCE =
-  "Made by the site's owner with an AI image tool (ChatGPT), building on TableTalk's refined crest, and chosen on 28 Nov 2026 as the club's full crest. Not an official or licensed file.";
 const SERIE_A_PROVENANCE =
   "Made by the site's owner with an AI image tool (ChatGPT), building on TableTalk's first Serie A drawing for the club, and chosen on 28 Nov 2026 as the club's full crest. Not an official or licensed file.";
 const SERIE_A_CHANGES =
@@ -139,6 +137,21 @@ const LA_LIGA_PROVENANCE =
   "AI-generated using ChatGPT image generation; owner-selected custom interpretations based on club identities. Supplied on 29 Nov 2026 for all 20 La Liga clubs, as the club's crest at every size in place of TableTalk's drawing (kept as the public fallback). Not an official or licensed file.";
 const LA_LIGA_CHANGES =
   "Prepared exactly as the Premier League crests: faint haze cleared (alpha below 48 of 255), stray specks removed (separate shapes under 400 source pixels; every intentional separate part kept), cropped to the crest, centred on a transparent square without stretching and downscaled with premultiplied alpha. For Villarreal, Athletic Club and Celta, whose first files carried a soft glow or halo outside the crest, partly transparent pixels more than 1.5 source pixels outside the solid crest were also cleared; nothing inside a crest was changed. Saved twice from the same image, nothing redrawn or recoloured: a 240 px WebP at quality 75 above 24 px and a 48 px WebP at quality 80 (<slug>-small) at 24 px and below, so the club looks the same at every size.";
+
+const BUNDESLIGA_PROVENANCE =
+  "AI-generated using ChatGPT image generation; owner-selected custom interpretations based on club identities. Supplied on 29 Nov 2026 for all 18 Bundesliga clubs, as the club's crest at every size in place of TableTalk's drawing (kept as the public fallback) and of the seven supplied full crests chosen on 28 Nov 2026 (kept in the owner's private archive). Not an official or licensed file.";
+const BUNDESLIGA_CHANGES =
+  "Prepared exactly as the Premier League and La Liga crests: faint haze cleared (alpha below 48 of 255), stray specks removed (separate shapes under 400 source pixels; every intentional separate part kept), cropped to the crest, centred on a transparent square without stretching and downscaled with premultiplied alpha. For Hamburger SV, Paderborn, Stuttgart and Union Berlin, whose files carried a dark shadow-glow outside the white outer outline, everything more than 1.5 source pixels outside that outline was cleared and the outline's anti-aliased rim kept as white at its own coverage; nothing inside a crest was changed. Saved twice from the same image, nothing redrawn or recoloured: a 240 px WebP at quality 75 above 24 px and a 48 px WebP at quality 80 (<slug>-small) at 24 px and below, so the club looks the same at every size.";
+
+/** A Bundesliga supplied crest: every one is used at every size, like the Premier League's and La Liga's. */
+function bundesliga(note: string): SuppliedCrest {
+  return {
+    label: SUPPLIED_CREST_LABEL,
+    provenance: BUNDESLIGA_PROVENANCE,
+    changes: BUNDESLIGA_CHANGES,
+    resemblance: { level: "high", note: `${note} ${CAUTION}` },
+  };
+}
 
 /** A La Liga supplied crest: every one is used at every size, like the Premier League's. */
 function laLiga(note: string): SuppliedCrest {
@@ -159,84 +172,73 @@ function premierLeague(note: string): SuppliedCrest {
     resemblance: { level: "high", note: `${note} ${CAUTION}` },
   };
 }
-const CREST_CHANGES =
-  "Faint edge haze cleared, cropped to the crest, centred on a transparent square without stretching and saved as a 240 px WebP. Used above 24 px; the club's own small SVG crest is used at 24 px and below.";
-
 /** Leagues revised to one supplied identity at every size: every club has a
  *  supplied record, and where its private full file is present its small
  *  file (<slug>-small.webp) must be too. Only these leagues may have small
  *  files. A league joins when its revised artwork is installed. */
-export const EVERY_SIZE_LEAGUES: readonly string[] = ["premier_league", "la_liga"];
+export const EVERY_SIZE_LEAGUES: readonly string[] = ["premier_league", "la_liga", "bundesliga"];
 
-/** The supplied crests in use, by club slug: seven Bundesliga clubs and
- *  seven Serie A clubs (28 Nov 2026), six Ligue 1 clubs, then all 20 Premier
- *  League clubs and all 20 La Liga clubs (29 Nov 2026). The Premier League
- *  and La Liga clubs also have a supplied small file (<slug>-small.webp),
- *  see EVERY_SIZE_LEAGUES; the others use TableTalk's small SVG. */
+/** The supplied crests in use, by club slug: seven Serie A clubs
+ *  (28 Nov 2026), six Ligue 1 clubs, then all 20 Premier League clubs, all
+ *  20 La Liga clubs and all 18 Bundesliga clubs (29 Nov 2026; the Bundesliga
+ *  set replaces seven full crests chosen on 28 Nov 2026). Those three leagues'
+ *  clubs also have a supplied small file (<slug>-small.webp), see
+ *  EVERY_SIZE_LEAGUES; the others use TableTalk's small SVG. */
 export const SUPPLIED_CRESTS: Readonly<Record<string, SuppliedCrest>> = {
-  "bayer-leverkusen": {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: CREST_PROVENANCE,
-    changes: CREST_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Very close: two red lions holding a central medallion between a 1904 banner and a LEVERKUSEN ribbon is the official badge's arrangement and style. The medallion carries 04, not the company's cross. ${CAUTION}`,
-    },
-  },
-  "1-fc-koln": {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: CREST_PROVENANCE,
-    changes: CREST_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Very close: a white goat on top of a red roundel lettered 1.FC KÖLN on a slanting band, with the cathedral, is the official badge's arrangement and style. ${CAUTION}`,
-    },
-  },
-  "union-berlin": {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: CREST_PROVENANCE,
-    changes: CREST_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Very close: red and yellow 1.FC UNION lettering with Berlin's bear in a medallion is the official emblem's arrangement and style. ${CAUTION}`,
-    },
-  },
-  "rb-leipzig": {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: CREST_PROVENANCE,
-    changes: CREST_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Very close, and a trademark question: two red bulls charging at a central ball is the core of the Red Bull company's registered logo, which the official badge uses, and RBL with LEIPZIG follows the badge too. Needs legal advice before public use. ${CAUTION}`,
-    },
-  },
-  "eintracht-frankfurt": {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: CREST_PROVENANCE,
-    changes: CREST_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Close: a crowned red eagle with an E shield in a red and white roundel lettered EINTRACHT FRANKFURT follows the club's traditional eagle badges. ${CAUTION}`,
-    },
-  },
-  "vfb-stuttgart": {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: CREST_PROVENANCE,
-    changes: CREST_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Very close: Gothic VfB over STUTTGART and a gold shield of Württemberg antlers between 18 and 93 is the official badge's arrangement and style. ${CAUTION}`,
-    },
-  },
-  "hamburger-sv": {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: CREST_PROVENANCE,
-    changes: CREST_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Practically the official emblem: a blue field with a white diamond, a black diamond and a white centre. Needs legal advice before public use. ${CAUTION}`,
-    },
-  },
+  "fc-augsburg": bundesliga(
+    "Practically the official badge: FCA over green and red lines, a green pine cone on a golden pedestal on a field halved red and white, and 1907, in a gold-edged shield.",
+  ),
+  "bayer-leverkusen": bundesliga(
+    "Very close: two red lions holding a central medallion between a 1904 banner and a LEVERKUSEN ribbon is the official badge's arrangement and style. The medallion carries 04, not the company's cross.",
+  ),
+  "bayern-munich": bundesliga(
+    "Practically the official badge: FC BAYERN MÜNCHEN in white on a red ring round blue and white Bavarian lozenges, in a blue rim.",
+  ),
+  "borussia-dortmund": bundesliga(
+    "Practically the official badge: black BVB over 09 on a yellow disc in a black ring.",
+  ),
+  "borussia-monchengladbach": bundesliga(
+    "Practically the official badge: a black and white diamond of nested outlines with a central B and white bars.",
+  ),
+  "eintracht-frankfurt": bundesliga(
+    "Practically the official badge: a crowned red eagle with an E shield on its chest, in a white disc inside red and white rings.",
+  ),
+  "sv-elversberg": bundesliga(
+    "Close to the official badge: an intertwined black SVE monogram on a white disc in a black ring with a gold rim. A large C-shaped stroke wraps the letters.",
+  ),
+  "sc-freiburg": bundesliga(
+    "Practically the official badge: an oval halved diagonally, a black griffin head on white and a white SCF monogram on black.",
+  ),
+  "hamburger-sv": bundesliga(
+    "Practically the official emblem: a blue field with a white diamond, a black diamond and a white centre, in a white border.",
+  ),
+  "tsg-hoffenheim": bundesliga(
+    "Practically the official badge: TSG 1899 Hoffenheim along the diagonal of a blue and white shield with a blue outline.",
+  ),
+  "1-fc-koln": bundesliga(
+    "Practically the official badge: a white goat leaping over a red roundel with the cathedral and 1.FC KÖLN.",
+  ),
+  "rb-leipzig": bundesliga(
+    "Practically the official badge, and a trademark question: two red bulls charging at a central ball in a white shield lettered RB LEIPZIG, the core of the Red Bull company's registered logo. Needs legal advice before public use.",
+  ),
+  "mainz-05": bundesliga(
+    "Practically the official badge: the red 05 monogram on a white disc in a red ring.",
+  ),
+  "paderborn-07": bundesliga(
+    "Practically the official badge: SC PADERBORN on a black bar across a white and blue disc, with 07.",
+  ),
+  "schalke-04": bundesliga(
+    "Practically the official badge: a blue ring round a white disc with S and 04 in a blue panel and a blue bar.",
+  ),
+  "vfb-stuttgart": bundesliga(
+    "Practically the official badge: red Gothic VfB over 18 and 93 and a yellow shield of three black Württemberg antlers, in a red-edged white shield.",
+  ),
+  "union-berlin": bundesliga(
+    "Practically the official emblem: red and yellow 1.FC UNION lettering with Berlin's bear in a yellow medallion, on a wide white outline.",
+  ),
+  "werder-bremen": bundesliga(
+    "Practically the official badge: a white W on a green diamond with a white outline.",
+  ),
   atalanta: {
     label: SUPPLIED_CREST_LABEL,
     provenance: SERIE_A_PROVENANCE,
