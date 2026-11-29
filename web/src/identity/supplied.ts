@@ -135,6 +135,21 @@ const PREMIER_LEAGUE_PROVENANCE =
 const PREMIER_LEAGUE_CHANGES =
   "Faint haze cleared (alpha below 48 of 255) and stray specks removed (separate shapes under 400 source pixels; every intentional separate part kept), cropped to the crest, centred on a transparent square without stretching and downscaled with premultiplied alpha so no dark fringe forms. Saved twice from the same image, nothing redrawn or recoloured: a 240 px WebP at quality 75 above 24 px (lossy alpha for Coventry, Liverpool, Manchester United and Newcastle, whose detailed outlines passed 20 KB with lossless alpha; no visible change at 3x zoom), and a 48 px WebP at quality 80 (<slug>-small) at 24 px and below, so the club looks the same at every size.";
 
+const LA_LIGA_PROVENANCE =
+  "AI-generated using ChatGPT image generation; owner-selected custom interpretations based on club identities. Supplied on 29 Nov 2026 for all 20 La Liga clubs, as the club's crest at every size in place of TableTalk's drawing (kept as the public fallback). Not an official or licensed file.";
+const LA_LIGA_CHANGES =
+  "Prepared exactly as the Premier League crests: faint haze cleared (alpha below 48 of 255), stray specks removed (separate shapes under 400 source pixels; every intentional separate part kept), cropped to the crest, centred on a transparent square without stretching and downscaled with premultiplied alpha. For Villarreal, Athletic Club and Celta, whose first files carried a soft glow or halo outside the crest, partly transparent pixels more than 1.5 source pixels outside the solid crest were also cleared; nothing inside a crest was changed. Saved twice from the same image, nothing redrawn or recoloured: a 240 px WebP at quality 75 above 24 px and a 48 px WebP at quality 80 (<slug>-small) at 24 px and below, so the club looks the same at every size.";
+
+/** A La Liga supplied crest: every one is used at every size, like the Premier League's. */
+function laLiga(note: string): SuppliedCrest {
+  return {
+    label: SUPPLIED_CREST_LABEL,
+    provenance: LA_LIGA_PROVENANCE,
+    changes: LA_LIGA_CHANGES,
+    resemblance: { level: "high", note: `${note} ${CAUTION}` },
+  };
+}
+
 /** A Premier League supplied crest: every one is used at every size. */
 function premierLeague(note: string): SuppliedCrest {
   return {
@@ -147,10 +162,17 @@ function premierLeague(note: string): SuppliedCrest {
 const CREST_CHANGES =
   "Faint edge haze cleared, cropped to the crest, centred on a transparent square without stretching and saved as a 240 px WebP. Used above 24 px; the club's own small SVG crest is used at 24 px and below.";
 
+/** Leagues revised to one supplied identity at every size: every club has a
+ *  supplied record, and where its private full file is present its small
+ *  file (<slug>-small.webp) must be too. Only these leagues may have small
+ *  files. A league joins when its revised artwork is installed. */
+export const EVERY_SIZE_LEAGUES: readonly string[] = ["premier_league", "la_liga"];
+
 /** The supplied crests in use, by club slug: seven Bundesliga clubs and
  *  seven Serie A clubs (28 Nov 2026), six Ligue 1 clubs, then all 20 Premier
- *  League clubs (29 Nov 2026). The Premier League clubs also have a supplied
- *  small file (<slug>-small.webp); the others use TableTalk's small SVG. */
+ *  League clubs and all 20 La Liga clubs (29 Nov 2026). The Premier League
+ *  and La Liga clubs also have a supplied small file (<slug>-small.webp),
+ *  see EVERY_SIZE_LEAGUES; the others use TableTalk's small SVG. */
 export const SUPPLIED_CRESTS: Readonly<Record<string, SuppliedCrest>> = {
   "bayer-leverkusen": {
     label: SUPPLIED_CREST_LABEL,
@@ -392,5 +414,66 @@ export const SUPPLIED_CRESTS: Readonly<Record<string, SuppliedCrest>> = {
   ),
   "tottenham-hotspur": premierLeague(
     "Practically the official badge: a navy cockerel standing on a ball over TOTTENHAM HOTSPUR.",
+  ),
+  // La Liga, 29 Nov 2026: all 20 clubs, full and small.
+  "athletic-bilbao": laLiga(
+    "Practically the official badge: ATHLETIC CLUB over a bridge, church and tree beside red and white stripes in an inner shield, with two crosses and BILBAO, in a white black-edged shield (corrected image supplied on 29 Nov 2026 in place of one lettered BILLBAO).",
+  ),
+  "atletico-madrid": laLiga(
+    "Practically the official badge: a black bear at a strawberry tree in a white field cut by a navy diagonal, red and white stripes below, seven white stars on navy, in a blue-bordered shield (corrected image supplied on 29 Nov 2026 in place of one with eight stars).",
+  ),
+  barcelona: laLiga(
+    "Practically the official badge: Saint George's cross and the Catalan stripes over FCB on a gold band and a ball on blue and garnet stripes, in the club's lobed shield.",
+  ),
+  "celta-vigo": laLiga(
+    "Practically the official badge: a light-blue shield with a white C under a royal crown, on the red Cross of Saint James.",
+  ),
+  alaves: laLiga(
+    "Practically the official badge: a blue and white pennant with DA in a white roundel inside a blue ring lettered DEPORTIVO ALAVÉS with 19 and 21.",
+  ),
+  "deportivo-la-coruna": laLiga(
+    "Practically the official badge: a purple cross pennant with a crown in a gold-edged ring lettered REAL CLUB DEPORTIVO DE LA CORUÑA, with a flagpole and royal crown.",
+  ),
+  elche: laLiga(
+    "Practically the official badge: a seated lady holding a palm frond over ELCHE between C and F, a castle on red and a temple on blue with C I I A, in a gold-edged shield.",
+  ),
+  espanyol: laLiga(
+    "Practically the official badge: blue and white diagonal stripes in a red ring lettered RCD ESPANYOL DE BARCELONA under a royal crown.",
+  ),
+  getafe: laLiga(
+    "Practically the official badge: a ball on a blue ring lettered GETAFE C.F. S.A.D. round a shield halved red and yellow with a crowned heart, and green with white figures.",
+  ),
+  levante: laLiga(
+    "Practically the official badge: a black bat over blue and garnet stripes with a LEVANTE U.D. band and a ball, in a gold-edged pointed shield.",
+  ),
+  malaga: laLiga(
+    "Practically the official badge: the city, castle and sea over a white diagonal band lettered MÁLAGA C.F. and a golden ball on blue and white stripes, in a gold-edged shield, with TM for the historical motto Tanto Monta.",
+  ),
+  osasuna: laLiga(
+    "Practically the official badge: a shield halved red and navy with C, A and O round a white panel with a crowned gold lion in a gold chain, under a crown.",
+  ),
+  "racing-santander": laLiga(
+    "Practically the official badge: a green flag with an RC monogram and a ball on black in a white ring lettered REAL RACING CLUB SANTANDER, under a royal crown.",
+  ),
+  "rayo-vallecano": laLiga(
+    "Practically the official badge: a red lightning bolt between a crowned civic shield in laurels and RVM, in a gold-edged white shield.",
+  ),
+  "real-betis": laLiga(
+    "Practically the official badge: a green and white striped triangle with a white roundel and interlocked monogram, under a royal crown.",
+  ),
+  "real-madrid": laLiga(
+    "Practically the official badge: the gold MCF monogram on a white roundel with a navy band, in a gold ring under a royal crown.",
+  ),
+  "real-sociedad": laLiga(
+    "Practically the official badge: a blue and white striped flag with RS on a diagonal pole, wrapped round a golden ball under a royal crown.",
+  ),
+  sevilla: laLiga(
+    "Practically the official badge: a king between two bishops beside an SFC monogram over red and white stripes with a ball, in a gold-edged shield.",
+  ),
+  valencia: laLiga(
+    "Practically the official badge: a black bat over VALENCIA C.F. on a blue band and a ball on red and yellow stripes, in a pointed shield.",
+  ),
+  villarreal: laLiga(
+    "Practically the official badge: CVF on a red and yellow diamond on a navy disc under a gold crown.",
   ),
 };
