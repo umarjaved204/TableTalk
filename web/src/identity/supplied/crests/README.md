@@ -2,12 +2,15 @@
 
 Custom club-inspired artwork — user supplied, AI-generated design reference.
 The site's owner made these images with an AI image tool and chose them as
-the full crests for seven Bundesliga clubs and seven Serie A clubs
+the full crests for seven Serie A clubs
 (Atalanta, Frosinone, Genoa, Lecce, Roma, Torino, Lazio) on 28 Nov 2026, and
 six Ligue 1 clubs (Lille, Lyon, Nice, Le Havre, Le Mans, Rennes) on 29 Nov 2026,
-then all 20 Premier League clubs and all 20 La Liga clubs on 29 Nov 2026
+then all 20 Premier League clubs, all 20 La Liga clubs and all 18 Bundesliga
+clubs on 29 Nov 2026 (the Bundesliga set replaces seven full crests chosen on
+28 Nov 2026, kept in the owner's private archive)
 (AI-generated with ChatGPT image generation: owner-selected custom
-interpretations based on the club identities; La Liga approved on
+interpretations based on the club identities; Bundesliga approved on
+30 Nov 2026; La Liga approved on
 29 Nov 2026). They are not
 official or licensed, and several look very close to the clubs' official
 badges: what each one is and its resemblance are in `../../supplied.ts`,
@@ -17,9 +20,9 @@ Prepared from the supplied images: faint edge haze cleared, cropped to the
 crest, centred on a transparent square without stretching, 240 px WebP at
 quality 75, within the supplied crest budget (`SUPPLIED_CREST_BUDGET`).
 
-For the Bundesliga, Serie A and Ligue 1 clubs only the full crest comes from
+For the Serie A and Ligue 1 clubs only the full crest comes from
 here: at 24 px and below the club's own small SVG crest is used. Each Premier
-League and La Liga club (`EVERY_SIZE_LEAGUES`) also has `<slug>-small.webp`, a 48 px WebP made from the same
+League, La Liga and Bundesliga club (`EVERY_SIZE_LEAGUES`) also has `<slug>-small.webp`, a 48 px WebP made from the same
 supplied image (quality 80, within `SUPPLIED_SMALL_BUDGET`), so the club
 looks the same at every size; fine lettering is allowed to blur there, and
 the club's name is written beside the crest.

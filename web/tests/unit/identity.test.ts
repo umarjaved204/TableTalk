@@ -462,12 +462,16 @@ describe("supplied club crests", () => {
     }
   });
 
-  it.each([["premier_league"], ["la_liga"]])(
+  it.each([
+    ["premier_league", 20],
+    ["la_liga", 20],
+    ["bundesliga", 18],
+  ])(
     "give every %s club one identity at every size: a supplied full crest comes with a supplied small one",
-    (league) => {
+    (league, count) => {
       expect(EVERY_SIZE_LEAGUES).toContain(league);
       const slugs = CLUBS.filter((c) => c.leagueId === league).map((c) => c.slug);
-      expect(slugs).toHaveLength(20);
+      expect(slugs).toHaveLength(count);
       for (const slug of slugs) {
         expect(SUPPLIED_CRESTS[slug], slug).toBeDefined();
         if (names.includes(`${slug}.webp`)) expect(names, slug).toContain(`${slug}-small.webp`);
@@ -477,7 +481,7 @@ describe("supplied club crests", () => {
 
   it("have supplied small files only in the leagues revised to one identity at every size", () => {
     const revised = CLUBS.filter((c) => EVERY_SIZE_LEAGUES.includes(c.leagueId)).map((c) => c.slug);
-    expect(revised).toHaveLength(20 * EVERY_SIZE_LEAGUES.length);
+    expect(revised).toHaveLength(20 + 20 + 18);
     for (const n of smalls) expect(revised, n).toContain(n.replace(/-small\.webp$/, ""));
   });
 });
