@@ -28,6 +28,7 @@ import { CLUBS, clubIdentity, slugMatchesName } from "../../src/identity/clubs/i
 import { fallbackDesign, initials, renderCrest } from "../../src/identity/crest.ts";
 import { LEAGUE_IDENTITIES } from "../../src/identity/leagues.ts";
 import {
+  EVERY_SIZE_LEAGUES,
   SUPPLIED_CREST_BUDGET,
   SUPPLIED_CREST_LABEL,
   SUPPLIED_CRESTS,
@@ -461,15 +462,23 @@ describe("supplied club crests", () => {
     }
   });
 
-  it("give every Premier League club one identity at every size: a supplied full crest comes with a supplied small one", () => {
-    const premier = CLUBS.filter((c) => c.leagueId === "premier_league").map((c) => c.slug);
-    expect(premier).toHaveLength(20);
-    for (const slug of premier) {
-      expect(SUPPLIED_CRESTS[slug], slug).toBeDefined();
-      if (names.includes(`${slug}.webp`)) expect(names, slug).toContain(`${slug}-small.webp`);
-    }
-    // Only the Premier League has supplied small files.
-    for (const n of smalls) expect(premier, n).toContain(n.replace(/-small\.webp$/, ""));
+  it.each([["premier_league"], ["la_liga"]])(
+    "give every %s club one identity at every size: a supplied full crest comes with a supplied small one",
+    (league) => {
+      expect(EVERY_SIZE_LEAGUES).toContain(league);
+      const slugs = CLUBS.filter((c) => c.leagueId === league).map((c) => c.slug);
+      expect(slugs).toHaveLength(20);
+      for (const slug of slugs) {
+        expect(SUPPLIED_CRESTS[slug], slug).toBeDefined();
+        if (names.includes(`${slug}.webp`)) expect(names, slug).toContain(`${slug}-small.webp`);
+      }
+    },
+  );
+
+  it("have supplied small files only in the leagues revised to one identity at every size", () => {
+    const revised = CLUBS.filter((c) => EVERY_SIZE_LEAGUES.includes(c.leagueId)).map((c) => c.slug);
+    expect(revised).toHaveLength(20 * EVERY_SIZE_LEAGUES.length);
+    for (const n of smalls) expect(revised, n).toContain(n.replace(/-small\.webp$/, ""));
   });
 });
 
