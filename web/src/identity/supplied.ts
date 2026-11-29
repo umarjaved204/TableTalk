@@ -103,6 +103,16 @@ export const SUPPLIED_CREST_LABEL =
  *  28 Nov 2026, with no visible difference from quality 90 at 120 px. */
 export const SUPPLIED_CREST_BUDGET = 20 * 1024;
 
+/** Side of a supplied small crest (<slug>-small.webp), used at 24 px and
+ *  below: the largest small crest (24 px) on a 2x screen. Made from the same
+ *  supplied image as the full crest, at WebP quality 80: 1.5 to 2.6 KB on
+ *  29 Nov 2026. At 64 px, 11 of the 20 Premier League files passed 3 KB. */
+export const SUPPLIED_SMALL_SIZE = 48;
+
+/** Most a supplied small crest may weigh: the same 3 KB as TableTalk's own
+ *  small SVG crests, so swapping in supplied artwork costs tables nothing. */
+export const SUPPLIED_SMALL_BUDGET = 3 * 1024;
+
 export interface SuppliedCrest {
   label: typeof SUPPLIED_CREST_LABEL;
   provenance: string;
@@ -120,11 +130,27 @@ const SERIE_A_CHANGES =
 const LIGUE_1_PROVENANCE =
   "Made by the site's owner with an AI image tool (ChatGPT), building on TableTalk's first Ligue 1 drawing for the club, and chosen on 29 Nov 2026 as the club's full crest. Not an official or licensed file.";
 const LIGUE_1_CHANGES = SERIE_A_CHANGES;
+const PREMIER_LEAGUE_PROVENANCE =
+  "AI-generated with ChatGPT image generation: a custom interpretation based on the club's identity, selected by the site's owner and supplied on 29 Nov 2026 for all 20 Premier League clubs, as the club's crest at every size in place of TableTalk's drawing (kept as the public fallback). Not an official or licensed file.";
+const PREMIER_LEAGUE_CHANGES =
+  "Faint haze cleared (alpha below 48 of 255) and stray specks removed (separate shapes under 400 source pixels; every intentional separate part kept), cropped to the crest, centred on a transparent square without stretching and downscaled with premultiplied alpha so no dark fringe forms. Saved twice from the same image, nothing redrawn or recoloured: a 240 px WebP at quality 75 above 24 px (lossy alpha for Coventry, Liverpool, Manchester United and Newcastle, whose detailed outlines passed 20 KB with lossless alpha; no visible change at 3x zoom), and a 48 px WebP at quality 80 (<slug>-small) at 24 px and below, so the club looks the same at every size.";
+
+/** A Premier League supplied crest: every one is used at every size. */
+function premierLeague(note: string): SuppliedCrest {
+  return {
+    label: SUPPLIED_CREST_LABEL,
+    provenance: PREMIER_LEAGUE_PROVENANCE,
+    changes: PREMIER_LEAGUE_CHANGES,
+    resemblance: { level: "high", note: `${note} ${CAUTION}` },
+  };
+}
 const CREST_CHANGES =
   "Faint edge haze cleared, cropped to the crest, centred on a transparent square without stretching and saved as a 240 px WebP. Used above 24 px; the club's own small SVG crest is used at 24 px and below.";
 
-/** The supplied full crests in use, by club slug: seven Bundesliga clubs,
- *  seven Serie A clubs (28 Nov 2026), then six Ligue 1 clubs (29 Nov 2026). */
+/** The supplied crests in use, by club slug: seven Bundesliga clubs and
+ *  seven Serie A clubs (28 Nov 2026), six Ligue 1 clubs, then all 20 Premier
+ *  League clubs (29 Nov 2026). The Premier League clubs also have a supplied
+ *  small file (<slug>-small.webp); the others use TableTalk's small SVG. */
 export const SUPPLIED_CRESTS: Readonly<Record<string, SuppliedCrest>> = {
   "bayer-leverkusen": {
     label: SUPPLIED_CREST_LABEL,
@@ -306,4 +332,65 @@ export const SUPPLIED_CRESTS: Readonly<Record<string, SuppliedCrest>> = {
       note: `Very close: two white ermines rampant round a football in an octagon, over STADE RENNAIS FOOTBALL CLUB and 1901 on black and red halves in a gold-edged shield, is the official badge's arrangement and style. ${CAUTION}`,
     },
   },
+  // Premier League, 29 Nov 2026: all 20 clubs, full and small.
+  arsenal: premierLeague(
+    "Practically the official badge: ARSENAL in white over a white cannon facing right on a red shield with navy and gold edges.",
+  ),
+  "aston-villa": premierLeague(
+    "Very close: a sky-blue lion rampant on claret under a sky-blue chief lettered VILLA 1874 follows the official badge's lion and colours.",
+  ),
+  bournemouth: premierLeague(
+    "Practically the official badge: AFC BOURNEMOUTH over a player heading a ball in profile against red and black stripes, in a gold-edged shield (the corrected version, player facing left).",
+  ),
+  brentford: premierLeague(
+    "Practically the official badge: a bee in a white roundel inside a red ring lettered BRENTFORD FOOTBALL CLUB with 18 and 89.",
+  ),
+  "brighton-and-hove-albion": premierLeague(
+    "Practically the official badge: a white seagull in flight on a blue disc inside a white ring lettered BRIGHTON & HOVE ALBION.",
+  ),
+  chelsea: premierLeague(
+    "Practically the official badge: a blue lion rampant holding a staff in a white roundel, in a blue ring lettered CHELSEA FOOTBALL CLUB with red roses and footballs, gold-edged.",
+  ),
+  "coventry-city": premierLeague(
+    "Practically the official badge: an elephant and castle on a football between a white bird and a phoenix, between COVENTRY CITY and FOOTBALL CLUB ribbons.",
+  ),
+  "crystal-palace": premierLeague(
+    "Practically the official badge: a blue and white eagle on a red football over the palace façade, on a CRYSTAL PALACE F.C. ribbon with 1861 (corrected image supplied on 29 Nov 2026 in place of one dated 1905).",
+  ),
+  everton: premierLeague(
+    "Practically the official badge: Prince Rupert's Tower between two wreaths over Everton 1878 on a blue shield, with the NIL SATIS NISI OPTIMUM scroll.",
+  ),
+  fulham: premierLeague(
+    "Practically the official badge: the red FFC monogram on a white pale between black panels in a white-edged shield.",
+  ),
+  "hull-city": premierLeague(
+    "Very close: a roaring tiger's head on an amber shield under a black chief lettered HULL CITY with 1904 follows the official badge's tiger and colours.",
+  ),
+  "ipswich-town": premierLeague(
+    "Practically the official badge: a white Suffolk Punch with a ball above waves on blue, in a red castellated shield lettered IPSWICH TOWN FOOTBALL CLUB.",
+  ),
+  "leeds-united": premierLeague(
+    "Very close: the white rose on a navy chief over yellow and navy rays and a white pale lettered LUFC follows the club's earlier official badge.",
+  ),
+  liverpool: premierLeague(
+    "Practically the official badge: the Liver bird on a red shield lettered LIVERPOOL FC, under the gates and YOU'LL NEVER WALK ALONE, between two flames, with EST 1892.",
+  ),
+  "manchester-city": premierLeague(
+    "Practically the official badge: a gold ship over a red rose and sky-blue stripes on a shield in a white roundel lettered MANCHESTER CITY with 18 and 94.",
+  ),
+  "manchester-united": premierLeague(
+    "Practically the official badge: the red devil with a trident under a ship on a yellow shield, between MANCHESTER and UNITED scrolls with two footballs.",
+  ),
+  "newcastle-united": premierLeague(
+    "Practically the official badge: two sea horses holding a black and white striped shield under a castle and a lion holding a St George's cross pennant, on a NEWCASTLE UNITED scroll (corrected image supplied on 29 Nov 2026 in place of one with a Nordic-style cross).",
+  ),
+  "nottingham-forest": premierLeague(
+    "Practically the official badge: the red tree over three wavy lines with two stars, above NOTTINGHAM FOREST.",
+  ),
+  sunderland: premierLeague(
+    "Very close: two black lions holding a red and white striped shield with a building, sun and bridge, under CONSECTATIO EXCELLENTIAE, on a SUNDERLAND A.F.C. scroll, follows the official badge.",
+  ),
+  "tottenham-hotspur": premierLeague(
+    "Practically the official badge: a navy cockerel standing on a ball over TOTTENHAM HOTSPUR.",
+  ),
 };

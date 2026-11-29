@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LEAGUES } from "../../src/data/leagues.ts";
 import { SLUG_PATTERN, teamSlug } from "../../src/data/teams.ts";
 import {
+  SMALL_MAX,
   crestInline,
   crestSource,
   leagueMark,
@@ -33,6 +34,8 @@ import {
   SUPPLIED_LABEL,
   SUPPLIED_MARKS,
   SUPPLIED_RASTER_BUDGET,
+  SUPPLIED_SMALL_BUDGET,
+  SUPPLIED_SMALL_SIZE,
 } from "../../src/identity/supplied.ts";
 import { LetteringError, arcText, lineText, mapPath } from "../../src/identity/lettering.ts";
 import type { BandColours } from "../../src/identity/types.ts";
@@ -394,10 +397,14 @@ describe("supplied club crests", () => {
     expect(ignore).toContain("src/identity/supplied/marks/*.webp");
   });
 
+  const fulls = names.filter((n) => !n.endsWith("-small.webp"));
+  const smalls = names.filter((n) => n.endsWith("-small.webp"));
+
   it("are listed in supplied.ts, labelled as such and never as official", () => {
     // Every file present is listed. The files are private, so a public
     // checkout has none and those clubs show TableTalk's own crests.
-    for (const n of names) expect(Object.keys(SUPPLIED_CRESTS), n).toContain(n.replace(/\.\w+$/, ""));
+    for (const n of names)
+      expect(Object.keys(SUPPLIED_CRESTS), n).toContain(n.replace(/\.\w+$/, "").replace(/-small$/, ""));
     for (const [slug, crest] of Object.entries(SUPPLIED_CRESTS)) {
       expect(clubIdentity(slug), slug).toBeDefined();
       expect(crest.label, slug).toBe(SUPPLIED_CREST_LABEL);
@@ -406,7 +413,7 @@ describe("supplied club crests", () => {
     }
   });
 
-  it.each(names.map((n) => [n]))(
+  it.each(fulls.map((n) => [n]))(
     "%s is a 240 px or larger square WebP within its budget, and fingerprinted",
     (name) => {
       const bytes = readFileSync(resolve(dir, name));
@@ -419,7 +426,23 @@ describe("supplied club crests", () => {
     },
   );
 
-  it("take the place of the full crest only, where present; the small crest stays TableTalk's own", () => {
+  it.each(smalls.map((n) => [n]))(
+    "%s is a square WebP for 24 px at 2x and above, within its budget, and fingerprinted",
+    (name) => {
+      const bytes = readFileSync(resolve(dir, name));
+      expect(bytes.length, "bytes").toBeLessThanOrEqual(SUPPLIED_SMALL_BUDGET);
+      expect(bytes.subarray(8, 16).toString("latin1")).toBe("WEBPVP8X");
+      const width = bytes.readUIntLE(24, 3) + 1;
+      expect(bytes.readUIntLE(27, 3) + 1).toBe(width);
+      expect(width).toBe(SUPPLIED_SMALL_SIZE);
+      expect(width).toBeGreaterThanOrEqual(SMALL_MAX * 2);
+      // Made from the same supplied image as the full crest, never alone.
+      expect(fulls, name).toContain(name.replace(/-small\.webp$/, ".webp"));
+      expect(approved.files[`supplied/crests/${name}`], name).toMatch(/^[0-9a-f]{64}$/);
+    },
+  );
+
+  it("take the place of TableTalk's crest where present: the full crest, and the small one where a supplied small file exists", () => {
     for (const slug of Object.keys(SUPPLIED_CRESTS)) {
       const club = clubIdentity(slug);
       const full = crestSource(slug, club?.name ?? slug, "full");
@@ -427,12 +450,26 @@ describe("supplied club crests", () => {
       if (!names.includes(`${slug}.webp`)) {
         // Without the private file, the club shows TableTalk's own crest.
         expect(full.kind === "file" && full.src, slug).not.toMatch(/supplied/);
+        expect(small.kind === "file" && small.src, slug).not.toMatch(/supplied/);
         continue;
       }
       expect(full.kind === "file" && full.src, slug).toMatch(/supplied\/crests|^data:image\/webp/);
-      expect(small.kind === "file" && small.src, slug).not.toMatch(/supplied/);
+      if (names.includes(`${slug}-small.webp`))
+        expect(small.kind === "file" && small.src, slug).toMatch(/supplied\/crests|^data:image\/webp/);
+      else expect(small.kind === "file" && small.src, slug).not.toMatch(/supplied/);
       expect(crestInline(slug, club?.name ?? slug), slug).toBeUndefined();
     }
+  });
+
+  it("give every Premier League club one identity at every size: a supplied full crest comes with a supplied small one", () => {
+    const premier = CLUBS.filter((c) => c.leagueId === "premier_league").map((c) => c.slug);
+    expect(premier).toHaveLength(20);
+    for (const slug of premier) {
+      expect(SUPPLIED_CRESTS[slug], slug).toBeDefined();
+      if (names.includes(`${slug}.webp`)) expect(names, slug).toContain(`${slug}-small.webp`);
+    }
+    // Only the Premier League has supplied small files.
+    for (const n of smalls) expect(premier, n).toContain(n.replace(/-small\.webp$/, ""));
   });
 });
 

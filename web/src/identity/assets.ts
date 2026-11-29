@@ -10,7 +10,11 @@
 // Supplied crests: artwork the site's owner chose as a club's full crest
 // (src/identity/supplied/crests/<slug>, described in supplied.ts) takes the
 // place of TableTalk's full crest. At 24 px and below the club's own small
-// SVG crest is still used, unless a supplied <slug>-small file exists.
+// SVG crest is still used, unless a supplied <slug>-small file exists (every
+// Premier League club has one, made from the same image, so the club looks
+// the same at every size). Two files per club at most: a page asks for the
+// same address wherever a club appears at the same variant, so it is
+// downloaded once and then cached.
 // Supplied files are private (git-ignored): a public checkout has none and
 // falls back to TableTalk's own crests and marks with no other change.
 //
