@@ -832,6 +832,28 @@
   display: inline;
 }
 
+/* A club crest with a dark-theme file (ClubCrest.astro): the same, with the
+   crest's own display (blocks.css). Two classes, so it beats .crest. */
+.crest.crest--dark {
+  display: none;
+}
+
+[data-theme="floodlights"] .crest.crest--light,
+[data-theme="tactics"] .crest.crest--light,
+[data-theme="nightgame"] .crest.crest--light,
+[data-theme="terrace"] .crest.crest--light,
+[data-theme="contrast"] .crest.crest--light {
+  display: none;
+}
+
+[data-theme="floodlights"] .crest.crest--dark,
+[data-theme="tactics"] .crest.crest--dark,
+[data-theme="nightgame"] .crest.crest--dark,
+[data-theme="terrace"] .crest.crest--dark,
+[data-theme="contrast"] .crest.crest--dark {
+  display: inline-block;
+}
+
 [data-theme="contrast"] :is([data-club], [data-league]) {
   --club-1: var(--band-bg);
   --club-2: var(--band-accent);

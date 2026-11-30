@@ -29,15 +29,40 @@ const cls = ["crest", extra].filter(Boolean).join(" ");
 const alt = label ? `${name} crest` : "";
 
 let src: string | undefined;
+let darkSrc: string | undefined;
 let svg = inline ? crestInline(slug, name) : undefined;
 if (svg === undefined) {
   const source = crestSource(slug, name, variantFor(size));
-  if (source.kind === "file") src = source.src;
+  if (source.kind === "file") ({ src, darkSrc } = source);
   else svg = source.svg;
 }
+// A crest with a dark-theme file is two images, and identity.css shows the
+// one for the current theme. Both are lazy whatever `loading` says: a hidden
+// lazy image is never fetched, so each visitor downloads only one of them.
 ---
 
-{src ? (
+{src && darkSrc ? (
+  <>
+    <img
+      class={`${cls} crest--light`}
+      src={src}
+      width={size}
+      height={size}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+    />
+    <img
+      class={`${cls} crest--dark`}
+      src={darkSrc}
+      width={size}
+      height={size}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+    />
+  </>
+) : src ? (
   <img class={cls} src={src} width={size} height={size} alt={alt} loading={loading} decoding="async" />
 ) : (
   <Fragment set:html={svgElement(svg ?? "", size, cls, label ? alt : undefined)} />
