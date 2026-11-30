@@ -2,13 +2,14 @@
 
 Custom club-inspired artwork — user supplied, AI-generated design reference.
 The site's owner made these images with an AI image tool and chose them as
-the full crests for
-six Ligue 1 clubs (Lille, Lyon, Nice, Le Havre, Le Mans, Rennes) on 29 Nov 2026,
-then all 20 Premier League clubs, all 20 La Liga clubs and all 18 Bundesliga
+the crests for
+all 20 Premier League clubs, all 20 La Liga clubs and all 18 Bundesliga
 clubs on 29 Nov 2026 (the Bundesliga set replaces seven full crests chosen on
 28 Nov 2026, kept in the owner's private archive), then all 20 Serie A clubs
 on 30 Nov 2026 (replacing seven full crests chosen on 28 Nov 2026, also kept
-in the owner's private archive)
+in the owner's private archive), then all 18 Ligue 1 clubs on 1 Dec 2026
+(replacing six full crests chosen on 29 Nov 2026, kept in the owner's
+private archive; all 18 approved on 1 Dec 2026)
 (AI-generated with ChatGPT image generation: owner-selected custom
 interpretations based on the club identities; Serie A approved on
 30 Nov 2026, with the Juventus and Venezia dark-theme files; Bundesliga approved on
@@ -22,9 +23,7 @@ Prepared from the supplied images: faint edge haze cleared, cropped to the
 crest, centred on a transparent square without stretching, 240 px WebP at
 quality 75, within the supplied crest budget (`SUPPLIED_CREST_BUDGET`).
 
-For the Ligue 1 clubs only the full crest comes from
-here: at 24 px and below the club's own small SVG crest is used. Each Premier
-League, La Liga, Bundesliga and Serie A club (`EVERY_SIZE_LEAGUES`) also has `<slug>-small.webp`, a 48 px WebP made from the same
+Each Premier League, La Liga, Bundesliga, Serie A and Ligue 1 club (`EVERY_SIZE_LEAGUES`) also has `<slug>-small.webp`, a 48 px WebP made from the same
 supplied image (quality 80, within `SUPPLIED_SMALL_BUDGET`), so the club
 looks the same at every size; fine lettering is allowed to blur there, and
 the club's name is written beside the crest.
@@ -49,6 +48,9 @@ extra resolution tier was added (decided 29 Nov 2026); measure this when
 crests reach real pages. Serie A (30 Nov 2026): full files of 3.4 to 15.8 KiB,
 206.5 KiB for the whole league against 77.9 KiB for TableTalk's 20 full SVGs,
 and compact files of 0.6 to 2.5 KiB, 34.2 KiB against 37.1 KiB of small SVGs.
+Ligue 1 (1 Dec 2026): full files of 9.0 to 19.0 KiB, 236.3 KiB for the whole league
+against 99.7 KiB for TableTalk's 18 full SVGs, and compact files of 1.7 to 2.3 KiB,
+35.5 KiB against 32.1 KiB of small SVGs.
 
 **Private until cleared.** The image files here are ignored by git and never
 committed: the repository is public, and this artwork has no legal basis for

@@ -124,10 +124,6 @@ export interface SuppliedCrest {
   dark?: string;
 }
 
-const LIGUE_1_PROVENANCE =
-  "Made by the site's owner with an AI image tool (ChatGPT), building on TableTalk's first Ligue 1 drawing for the club, and chosen on 29 Nov 2026 as the club's full crest. Not an official or licensed file.";
-const LIGUE_1_CHANGES =
-  "Faint haze and stray specks outside the crest cleared (alpha below 48 of 255, or not joined to the crest), cropped to the crest, centred on a transparent square without stretching, downscaled with premultiplied alpha so no dark fringe forms, and saved as a 240 px WebP at quality 75. Used above 24 px; the club's own small SVG crest is used at 24 px and below.";
 const PREMIER_LEAGUE_PROVENANCE =
   "AI-generated with ChatGPT image generation: a custom interpretation based on the club's identity, selected by the site's owner and supplied on 29 Nov 2026 for all 20 Premier League clubs, as the club's crest at every size in place of TableTalk's drawing (kept as the public fallback). Not an official or licensed file.";
 const PREMIER_LEAGUE_CHANGES =
@@ -147,6 +143,21 @@ const SERIE_A_PROVENANCE =
   "AI-generated using ChatGPT image generation; owner-selected custom interpretations based on club identities. Supplied on 30 Nov 2026 for all 20 Serie A clubs, as the club's crest at every size in place of TableTalk's drawing (kept as the public fallback) and of the seven supplied full crests chosen on 28 Nov 2026 (kept in the owner's private archive). Not an official or licensed file.";
 const SERIE_A_CHANGES =
   "Prepared exactly as the Premier League, La Liga and Bundesliga crests: faint haze cleared (alpha below 48 of 255), stray specks removed (separate shapes under 400 source pixels; every intentional separate part kept), cropped to the crest, centred on a transparent square without stretching and downscaled with premultiplied alpha. No halo or outline step was needed: every source was already a clean cut-out, and nothing inside a crest was changed. Saved twice from the same image, nothing redrawn or recoloured: a 240 px WebP at quality 75 above 24 px (lossy alpha for Udinese, whose laurel wreath passed 20 KB with lossless alpha; no visible change at 3x zoom) and a 48 px WebP at quality 80 (<slug>-small) at 24 px and below, so the club looks the same at every size.";
+
+const LIGUE_1_PROVENANCE =
+  "AI-generated using ChatGPT image generation; owner-selected custom interpretations based on club identities. Supplied on 1 Dec 2026 for all 18 Ligue 1 clubs, as the club's crest at every size in place of TableTalk's drawing (kept as the public fallback) and of the six supplied full crests chosen on 29 Nov 2026 (kept in the owner's private archive). Not an official or licensed file.";
+const LIGUE_1_CHANGES =
+  "Prepared exactly as the Premier League, La Liga, Bundesliga and Serie A crests: faint haze cleared (alpha below 48 of 255), stray specks removed (separate shapes under 400 source pixels; every intentional separate part kept), cropped to the crest, centred on a transparent square without stretching and downscaled with premultiplied alpha. No halo or outline step was needed. Marseille's corrected image (1 Dec 2026) was supplied on an opaque light grey square: only the background colour joined to the image's edge (outside the badge) was made transparent, its anti-aliased edge un-blended from that colour, and the white ring and cut-outs inside the badge kept opaque. Monaco's glow was already fully transparent in its file except for faint haze, cleared with the rest. Nothing inside a crest was changed. Saved twice from the same image, nothing redrawn or recoloured: a 240 px WebP at quality 75 above 24 px (quality 60 for Nice, whose detailed eagle left 2 bytes under the 20 KiB budget at 75; alpha identical, no visible change at 3x zoom) and a 48 px WebP at quality 80 (<slug>-small) at 24 px and below, all with lossless alpha, so the club looks the same at every size.";
+
+/** A Ligue 1 supplied crest: every one is used at every size, like the other four leagues'. */
+function ligue1(note: string): SuppliedCrest {
+  return {
+    label: SUPPLIED_CREST_LABEL,
+    provenance: LIGUE_1_PROVENANCE,
+    changes: LIGUE_1_CHANGES,
+    resemblance: { level: "high", note: `${note} ${CAUTION}` },
+  };
+}
 
 /** A Serie A supplied crest: every one is used at every size, like the Premier League's, La Liga's and the Bundesliga's. */
 function serieA(note: string, dark?: string): SuppliedCrest {
@@ -192,15 +203,21 @@ function premierLeague(note: string): SuppliedCrest {
  *  supplied record, and where its private full file is present its small
  *  file (<slug>-small.webp) must be too. Only these leagues may have small
  *  files. A league joins when its revised artwork is installed. */
-export const EVERY_SIZE_LEAGUES: readonly string[] = ["premier_league", "la_liga", "bundesliga", "serie_a"];
+export const EVERY_SIZE_LEAGUES: readonly string[] = [
+  "premier_league",
+  "la_liga",
+  "bundesliga",
+  "serie_a",
+  "ligue_1",
+];
 
-/** The supplied crests in use, by club slug: six Ligue 1 clubs (29 Nov 2026),
- *  all 20 Premier League clubs, all 20 La Liga clubs and all 18 Bundesliga
- *  clubs (29 Nov 2026; the Bundesliga set replaces seven full crests chosen on
- *  28 Nov 2026), then all 20 Serie A clubs (30 Nov 2026; the set replaces seven
- *  full crests chosen on 28 Nov 2026). Those four leagues' clubs also have a
- *  supplied small file (<slug>-small.webp), see EVERY_SIZE_LEAGUES; Ligue 1
- *  uses TableTalk's small SVG. */
+/** The supplied crests in use, by club slug: all 20 Premier League clubs,
+ *  all 20 La Liga clubs and all 18 Bundesliga clubs (29 Nov 2026; the
+ *  Bundesliga set replaces seven full crests chosen on 28 Nov 2026), all 20
+ *  Serie A clubs (30 Nov 2026; the set replaces seven full crests chosen on
+ *  28 Nov 2026), then all 18 Ligue 1 clubs (1 Dec 2026, approved the same day; the set
+ *  replaces six full crests chosen on 29 Nov 2026). Every club also has a
+ *  supplied small file (<slug>-small.webp), see EVERY_SIZE_LEAGUES. */
 export const SUPPLIED_CRESTS: Readonly<Record<string, SuppliedCrest>> = {
   "fc-augsburg": bundesliga(
     "Practically the official badge: FCA over green and red lines, a green pine cone on a golden pedestal on a field halved red and white, and 1907, in a gold-edged shield.",
@@ -316,60 +333,61 @@ export const SUPPLIED_CRESTS: Readonly<Record<string, SuppliedCrest>> = {
     "Very close: a black V with orange and green upper sections, a geometric lion and open cutouts is the club's modern mark's idea, colours and construction.",
     "Dark themes (30 Nov 2026): the approved artwork unchanged (black body, orange and green, lion, open cutouts) with a thin white outline drawn under it, only along the black body's edge: 16 source px (about 3.4 px) in the 240 px file and 24 source px (about 1 px) in the 48 px file, so the cutouts stay open. No glow, shadow or plate. The near-black body measured 1.0 to 1.8:1 against the dark themes.",
   ),
-  lille: {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: LIGUE_1_PROVENANCE,
-    changes: LIGUE_1_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Very close: a white mastiff's head in profile on navy and red over a red base lettered LOSC with a fleur-de-lis, in a navy-edged pentagon, is the official badge's arrangement and style. ${CAUTION}`,
-    },
-  },
-  lyon: {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: LIGUE_1_PROVENANCE,
-    changes: LIGUE_1_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Very close: OLYMPIQUE LYONNAIS on a red chief over blue, with an O formed by a white ring round a gold lion rampant beside a white L, in a gold-edged shield, is the official badge's arrangement and style. ${CAUTION}`,
-    },
-  },
-  nice: {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: LIGUE_1_PROVENANCE,
-    changes: LIGUE_1_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Very close: a gold crowned eagle with its wings round a black and red striped shield lettered OGC NICE is the official badge's arrangement and style; the banner of the official badge is left out. ${CAUTION}`,
-    },
-  },
-  "le-havre": {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: LIGUE_1_PROVENANCE,
-    changes: LIGUE_1_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Very close: bold white HAC over sky and navy halves with a horizontal, wingless, crowned white salamander and 1872, in a navy shield with a thin gold inner border, is the official badge's arrangement and style. ${CAUTION}`,
-    },
-  },
-  "le-mans": {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: LIGUE_1_PROVENANCE,
-    changes: LIGUE_1_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Very close: a horse's head drawn in gold lines on red under a black band lettered LE MANS FC is the official badge's arrangement and style. ${CAUTION}`,
-    },
-  },
-  rennes: {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: LIGUE_1_PROVENANCE,
-    changes: LIGUE_1_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Very close: two white ermines rampant round a football in an octagon, over STADE RENNAIS FOOTBALL CLUB and 1901 on black and red halves in a gold-edged shield, is the official badge's arrangement and style. ${CAUTION}`,
-    },
-  },
+  // Ligue 1, 1 Dec 2026: all 18 clubs, full and small.
+  angers: ligue1(
+    "Practically the official badge: ANGERS over a large black SCO on white, with black and white stripes and a gold fleur-de-lis, in a gold-edged diamond.",
+  ),
+  auxerre: ligue1(
+    "Practically the official badge: A.J.AUXERRE on a white band over a white Maltese cross round a football on blue, in a white-edged shield.",
+  ),
+  brest: ligue1(
+    "Practically the official badge: a white ermine spot over a white serif SB, 29 and 1950 on red, in a red shield edged in white and black.",
+  ),
+  "le-havre": ligue1(
+    "Very close: bold white HAC on navy over sky and navy halves with a crowned white salamander and 1872, in a navy shield with a thin gold inner border, is the official badge's arrangement and style.",
+  ),
+  "le-mans": ligue1(
+    "Very close: a red horse's head with gold mane strokes on red under a black band lettered LE MANS FC, in a black-edged shield, is the official badge's arrangement and style.",
+  ),
+  lens: ligue1(
+    "Practically the official badge: 1906 RACING CLUB DE LENS over a shield split red and yellow, a white RCL on the red and a black and white tower between two fleurs-de-lis on the yellow.",
+  ),
+  lille: ligue1(
+    "Very close: a white mastiff's head in profile on navy and red over a red base lettered LOSC with a fleur-de-lis, in a navy-edged pentagon, is the official badge's arrangement and style.",
+  ),
+  lorient: ligue1(
+    "Practically the official badge: the Breton flag over FC LORIENT on black and a white fish curled round 1926 on orange, in a black shield with a white edge.",
+  ),
+  lyon: ligue1(
+    "Very close: OLYMPIQUE LYONNAIS on a red chief over blue, with an O formed by a white disc in a gold ring round a gold lion rampant beside a white L, in a gold-edged shield, is the official badge's arrangement and style.",
+  ),
+  marseille: ligue1(
+    "Close to the club's current identity: a blue disc in a blue ring with a white inner ring, and five white tapered cut-outs that leave an abstract M in the blue field. No star or motto.",
+  ),
+  monaco: ligue1(
+    "Practically the official badge: a gold crown lined in red over a red and white striped shield lettered AS MONACO FC, in a white and gold edge.",
+  ),
+  nice: ligue1(
+    "Practically the official badge: a crowned gold eagle with spread wings round a black and red striped shield lettered OGC NICE, over a ribbon lettered DEPUIS 1904.",
+  ),
+  "paris-fc": ligue1(
+    "Close to the official badge: PARIS FC over a white and sky-blue Eiffel Tower and a sailing ship in a red ring, on navy in a sky-blue-edged shield.",
+  ),
+  "paris-saint-germain": ligue1(
+    "Practically the official badge: PARIS and SAINT-GERMAIN round a red Eiffel Tower over a gold fleur-de-lis, on a navy disc with white rings.",
+  ),
+  rennes: ligue1(
+    "Very close: two white ermines rampant round a football in an octagon, over STADE RENNAIS FOOTBALL CLUB and 1901 on black and red halves in a gold-edged shield, is the official badge's arrangement and style.",
+  ),
+  strasbourg: ligue1(
+    "Practically the official badge: RACING CLUB DE STRASBOURG and ALSACE round a white swirl, a red diagonal band and an RCS monogram with the cathedral, on a blue disc.",
+  ),
+  toulouse: ligue1(
+    "Practically the official badge: TOULOUSE FOOTBALL CLUB and 19 37 round a shield of three gold fleurs-de-lis over the Occitan cross and the city's skyline and bridge, on violet.",
+  ),
+  troyes: ligue1(
+    "Practically the official badge: 1986, ESTAC in white and TROYES in yellow over 10 in a white ring, on blue in a yellow-edged shield.",
+  ),
   // Premier League, 29 Nov 2026: all 20 clubs, full and small.
   arsenal: premierLeague(
     "Practically the official badge: ARSENAL in white over a white cannon facing right on a red shield with navy and gold edges.",
