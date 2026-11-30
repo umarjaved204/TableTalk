@@ -533,6 +533,7 @@ describe("supplied club crests", () => {
     ["la_liga", 20],
     ["bundesliga", 18],
     ["serie_a", 20],
+    ["ligue_1", 18],
   ])(
     "give every %s club one identity at every size: a supplied full crest comes with a supplied small one",
     (league, count) => {
@@ -548,7 +549,7 @@ describe("supplied club crests", () => {
 
   it("have supplied small files only in the leagues revised to one identity at every size", () => {
     const revised = CLUBS.filter((c) => EVERY_SIZE_LEAGUES.includes(c.leagueId)).map((c) => c.slug);
-    expect(revised).toHaveLength(20 + 20 + 18 + 20);
+    expect(revised).toHaveLength(20 + 20 + 18 + 20 + 18);
     for (const n of smalls) expect(revised, n).toContain(n.replace(/-small\.webp$/, ""));
   });
 });
