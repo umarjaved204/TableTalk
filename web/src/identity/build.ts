@@ -75,6 +75,11 @@ export function identityCss(): string {
       `.league-mark--dark {\n  display: none;\n}\n\n` +
       `${onDark(".league-mark--light")} {\n  display: none;\n}\n\n` +
       `${onDark(".league-mark--dark")} {\n  display: inline;\n}\n`,
+    `/* A club crest with a dark-theme file (ClubCrest.astro): the same, with the\n` +
+      `   crest's own display (blocks.css). Two classes, so it beats .crest. */\n` +
+      `.crest.crest--dark {\n  display: none;\n}\n\n` +
+      `${onDark(".crest.crest--light")} {\n  display: none;\n}\n\n` +
+      `${onDark(".crest.crest--dark")} {\n  display: inline-block;\n}\n`,
     `[data-theme="contrast"] :is([data-club], [data-league]) {\n` +
       `  --club-1: var(--band-bg);\n` +
       `  --club-2: var(--band-accent);\n` +

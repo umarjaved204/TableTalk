@@ -315,6 +315,20 @@ describe("assets", () => {
     expect(full.kind).toBe("file");
     expect(small.kind).toBe("file");
     expect(full.kind === "file" && small.kind === "file" && full.src !== small.src).toBe(true);
+    // No dark-theme file for a crest without one.
+    expect(full.kind === "file" && full.darkSrc).toBeUndefined();
+    expect(small.kind === "file" && small.darkSrc).toBeUndefined();
+  });
+
+  it("writes both theme files only for a crest that has a dark one, both lazy so the hidden one is never fetched", () => {
+    const component = readFileSync(resolve("src/components/ClubCrest.astro"), "utf8");
+    const pair = component.slice(component.indexOf("{src && darkSrc ?"), component.indexOf(") : src ?"));
+    expect(pair).toContain("crest--light");
+    expect(pair).toContain("crest--dark");
+    expect(pair.match(/loading="lazy"/g)).toHaveLength(2);
+    expect(pair.match(/alt=\{alt\}/g)).toHaveLength(2);
+    expect(pair.match(/width=\{size\}/g)).toHaveLength(2);
+    expect(pair.match(/height=\{size\}/g)).toHaveLength(2);
   });
 
   it("returns the fallback crest and warns once for a club with none, without throwing", () => {
@@ -398,14 +412,22 @@ describe("supplied club crests", () => {
     expect(ignore).toContain("src/identity/supplied/marks/*.webp");
   });
 
-  const fulls = names.filter((n) => !n.endsWith("-small.webp"));
-  const smalls = names.filter((n) => n.endsWith("-small.webp"));
+  // <base>-dark.webp: a dark-theme contrast adaptation of the file <base>.webp.
+  const darks = names.filter((n) => n.endsWith("-dark.webp"));
+  const lights = names.filter((n) => !n.endsWith("-dark.webp"));
+  const fulls = lights.filter((n) => !n.endsWith("-small.webp"));
+  const smalls = lights.filter((n) => n.endsWith("-small.webp"));
 
   it("are listed in supplied.ts, labelled as such and never as official", () => {
     // Every file present is listed. The files are private, so a public
     // checkout has none and those clubs show TableTalk's own crests.
     for (const n of names)
-      expect(Object.keys(SUPPLIED_CRESTS), n).toContain(n.replace(/\.\w+$/, "").replace(/-small$/, ""));
+      expect(Object.keys(SUPPLIED_CRESTS), n).toContain(
+        n
+          .replace(/\.\w+$/, "")
+          .replace(/-dark$/, "")
+          .replace(/-small$/, ""),
+      );
     for (const [slug, crest] of Object.entries(SUPPLIED_CRESTS)) {
       expect(clubIdentity(slug), slug).toBeDefined();
       expect(crest.label, slug).toBe(SUPPLIED_CREST_LABEL);
@@ -443,6 +465,50 @@ describe("supplied club crests", () => {
     },
   );
 
+  it.each(darks.map((n) => [n]))(
+    "%s is a dark-theme variant the same size as its light file, within the same budget, described and fingerprinted",
+    (name) => {
+      const light = name.replace(/-dark\.webp$/, ".webp");
+      expect(lights, name).toContain(light);
+      const bytes = readFileSync(resolve(dir, name));
+      const lightBytes = readFileSync(resolve(dir, light));
+      expect(bytes.subarray(8, 16).toString("latin1")).toBe("WEBPVP8X");
+      const width = bytes.readUIntLE(24, 3) + 1;
+      expect(bytes.readUIntLE(27, 3) + 1).toBe(width);
+      expect(width, "same size as the light file").toBe(lightBytes.readUIntLE(24, 3) + 1);
+      const small = light.endsWith("-small.webp");
+      expect(bytes.length, "bytes").toBeLessThanOrEqual(
+        small ? SUPPLIED_SMALL_BUDGET : SUPPLIED_CREST_BUDGET,
+      );
+      const slug = light.replace(/(-small)?\.webp$/, "");
+      expect(SUPPLIED_CRESTS[slug]?.dark, slug).toMatch(/Dark themes/);
+      expect(approved.files[`supplied/crests/${name}`], name).toMatch(/^[0-9a-f]{64}$/);
+    },
+  );
+
+  it("have dark-theme files at both sizes for every crest that describes them, and only those", () => {
+    for (const [slug, crest] of Object.entries(SUPPLIED_CRESTS)) {
+      if (!names.includes(`${slug}.webp`)) continue; // private files absent (public checkout, CI)
+      const both = [`${slug}-dark.webp`, `${slug}-small-dark.webp`].filter((n) => names.includes(n));
+      expect(both, slug).toHaveLength(crest.dark ? 2 : 0);
+    }
+  });
+
+  it("offer the dark-theme file at each size only where one exists, and never without the private files", () => {
+    for (const slug of Object.keys(SUPPLIED_CRESTS)) {
+      const club = clubIdentity(slug);
+      for (const variant of ["full", "small"] as const) {
+        const source = crestSource(slug, club?.name ?? slug, variant);
+        const darkSrc = source.kind === "file" ? source.darkSrc : undefined;
+        const file = variant === "small" ? `${slug}-small-dark.webp` : `${slug}-dark.webp`;
+        if (names.includes(file) && source.kind === "file") {
+          expect(darkSrc, `${slug} ${variant}`).toMatch(/-dark|^data:image\/webp/);
+          expect(darkSrc, `${slug} ${variant}`).not.toBe(source.src);
+        } else expect(darkSrc, `${slug} ${variant}`).toBeUndefined();
+      }
+    }
+  });
+
   it("take the place of TableTalk's crest where present: the full crest, and the small one where a supplied small file exists", () => {
     for (const slug of Object.keys(SUPPLIED_CRESTS)) {
       const club = clubIdentity(slug);
@@ -466,6 +532,7 @@ describe("supplied club crests", () => {
     ["premier_league", 20],
     ["la_liga", 20],
     ["bundesliga", 18],
+    ["serie_a", 20],
   ])(
     "give every %s club one identity at every size: a supplied full crest comes with a supplied small one",
     (league, count) => {
@@ -481,7 +548,7 @@ describe("supplied club crests", () => {
 
   it("have supplied small files only in the leagues revised to one identity at every size", () => {
     const revised = CLUBS.filter((c) => EVERY_SIZE_LEAGUES.includes(c.leagueId)).map((c) => c.slug);
-    expect(revised).toHaveLength(20 + 20 + 18);
+    expect(revised).toHaveLength(20 + 20 + 18 + 20);
     for (const n of smalls) expect(revised, n).toContain(n.replace(/-small\.webp$/, ""));
   });
 });
@@ -566,6 +633,35 @@ describe("league marks from files", () => {
     const shown = [...css.matchAll(/([^{}]+)\{\s*display: inline;/g)].map((m) => m[1] ?? "");
     expect(shown).toHaveLength(1);
     expect([...(shown[0] ?? "").matchAll(/data-theme="([\w-]+)"/g)].map((m) => m[1]).sort()).toEqual(dark);
+  });
+
+  it("switch a club crest's dark-theme file in on exactly the dark themes, the System theme included", () => {
+    const dir = resolve("src/styles/themes");
+    const dark = readdirSync(dir)
+      .filter((f) => /color-scheme:\s*dark/.test(readFileSync(resolve(dir, f), "utf8")))
+      .map((f) => f.replace(/\.css$/, ""))
+      .sort();
+    const css = readFileSync(resolve("src/styles/identity.css"), "utf8");
+    // The theme rule for a selector (the default rule names no theme).
+    const rule = (sel: string) =>
+      [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].find(
+        (m) => m[1]?.trim().endsWith(sel) && m[1].includes("data-theme"),
+      ) ?? [];
+    expect(css).toContain(".crest.crest--dark {\n  display: none;\n}");
+    const themes = (sel: string) =>
+      [...(rule(sel)[1] ?? "").matchAll(/data-theme="([\w-]+)"/g)].map((m) => m[1]).sort();
+    expect(themes(".crest.crest--light")).toEqual(dark);
+    expect(rule(".crest.crest--light")[2]).toContain("display: none;");
+    expect(themes(".crest.crest--dark")).toEqual(dark);
+    expect(rule(".crest.crest--dark")[2]).toContain("display: inline-block;");
+    // System is never a data-theme of its own: theme-head.js resolves it to
+    // Matchday (light), Floodlights (dark) or High Contrast (more contrast).
+    const head = readFileSync(resolve("src/scripts/theme-head.js"), "utf8");
+    expect(head).toContain('return dark && dark.matches ? "floodlights" : "matchday";');
+    expect(head).toContain('if (moreContrast && moreContrast.matches) return "contrast";');
+    expect(dark).toContain("floodlights");
+    expect(dark).toContain("contrast");
+    expect(dark).not.toContain("matchday");
   });
 });
 

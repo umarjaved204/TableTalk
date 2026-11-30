@@ -119,15 +119,15 @@ export interface SuppliedCrest {
   changes: string;
   /** How close the image looks to the club's official badge. */
   resemblance: { level: Resemblance; note: string };
+  /** The dark-theme files (<slug>-dark and <slug>-small-dark), where the
+   *  artwork has them: what was changed for contrast, and nothing else. */
+  dark?: string;
 }
 
-const SERIE_A_PROVENANCE =
-  "Made by the site's owner with an AI image tool (ChatGPT), building on TableTalk's first Serie A drawing for the club, and chosen on 28 Nov 2026 as the club's full crest. Not an official or licensed file.";
-const SERIE_A_CHANGES =
-  "Faint haze and stray specks outside the crest cleared (alpha below 48 of 255, or not joined to the crest), cropped to the crest, centred on a transparent square without stretching, downscaled with premultiplied alpha so no dark fringe forms, and saved as a 240 px WebP at quality 75. Used above 24 px; the club's own small SVG crest is used at 24 px and below.";
 const LIGUE_1_PROVENANCE =
   "Made by the site's owner with an AI image tool (ChatGPT), building on TableTalk's first Ligue 1 drawing for the club, and chosen on 29 Nov 2026 as the club's full crest. Not an official or licensed file.";
-const LIGUE_1_CHANGES = SERIE_A_CHANGES;
+const LIGUE_1_CHANGES =
+  "Faint haze and stray specks outside the crest cleared (alpha below 48 of 255, or not joined to the crest), cropped to the crest, centred on a transparent square without stretching, downscaled with premultiplied alpha so no dark fringe forms, and saved as a 240 px WebP at quality 75. Used above 24 px; the club's own small SVG crest is used at 24 px and below.";
 const PREMIER_LEAGUE_PROVENANCE =
   "AI-generated with ChatGPT image generation: a custom interpretation based on the club's identity, selected by the site's owner and supplied on 29 Nov 2026 for all 20 Premier League clubs, as the club's crest at every size in place of TableTalk's drawing (kept as the public fallback). Not an official or licensed file.";
 const PREMIER_LEAGUE_CHANGES =
@@ -142,6 +142,22 @@ const BUNDESLIGA_PROVENANCE =
   "AI-generated using ChatGPT image generation; owner-selected custom interpretations based on club identities. Supplied on 29 Nov 2026 for all 18 Bundesliga clubs, as the club's crest at every size in place of TableTalk's drawing (kept as the public fallback) and of the seven supplied full crests chosen on 28 Nov 2026 (kept in the owner's private archive). Not an official or licensed file.";
 const BUNDESLIGA_CHANGES =
   "Prepared exactly as the Premier League and La Liga crests: faint haze cleared (alpha below 48 of 255), stray specks removed (separate shapes under 400 source pixels; every intentional separate part kept), cropped to the crest, centred on a transparent square without stretching and downscaled with premultiplied alpha. For Hamburger SV, Paderborn, Stuttgart and Union Berlin, whose files carried a dark shadow-glow outside the white outer outline, everything more than 1.5 source pixels outside that outline was cleared and the outline's anti-aliased rim kept as white at its own coverage; nothing inside a crest was changed. Saved twice from the same image, nothing redrawn or recoloured: a 240 px WebP at quality 75 above 24 px and a 48 px WebP at quality 80 (<slug>-small) at 24 px and below, so the club looks the same at every size.";
+
+const SERIE_A_PROVENANCE =
+  "AI-generated using ChatGPT image generation; owner-selected custom interpretations based on club identities. Supplied on 30 Nov 2026 for all 20 Serie A clubs, as the club's crest at every size in place of TableTalk's drawing (kept as the public fallback) and of the seven supplied full crests chosen on 28 Nov 2026 (kept in the owner's private archive). Not an official or licensed file.";
+const SERIE_A_CHANGES =
+  "Prepared exactly as the Premier League, La Liga and Bundesliga crests: faint haze cleared (alpha below 48 of 255), stray specks removed (separate shapes under 400 source pixels; every intentional separate part kept), cropped to the crest, centred on a transparent square without stretching and downscaled with premultiplied alpha. No halo or outline step was needed: every source was already a clean cut-out, and nothing inside a crest was changed. Saved twice from the same image, nothing redrawn or recoloured: a 240 px WebP at quality 75 above 24 px (lossy alpha for Udinese, whose laurel wreath passed 20 KB with lossless alpha; no visible change at 3x zoom) and a 48 px WebP at quality 80 (<slug>-small) at 24 px and below, so the club looks the same at every size.";
+
+/** A Serie A supplied crest: every one is used at every size, like the Premier League's, La Liga's and the Bundesliga's. */
+function serieA(note: string, dark?: string): SuppliedCrest {
+  const crest: SuppliedCrest = {
+    label: SUPPLIED_CREST_LABEL,
+    provenance: SERIE_A_PROVENANCE,
+    changes: SERIE_A_CHANGES,
+    resemblance: { level: "high", note: `${note} ${CAUTION}` },
+  };
+  return dark ? { ...crest, dark } : crest;
+}
 
 /** A Bundesliga supplied crest: every one is used at every size, like the Premier League's and La Liga's. */
 function bundesliga(note: string): SuppliedCrest {
@@ -176,14 +192,15 @@ function premierLeague(note: string): SuppliedCrest {
  *  supplied record, and where its private full file is present its small
  *  file (<slug>-small.webp) must be too. Only these leagues may have small
  *  files. A league joins when its revised artwork is installed. */
-export const EVERY_SIZE_LEAGUES: readonly string[] = ["premier_league", "la_liga", "bundesliga"];
+export const EVERY_SIZE_LEAGUES: readonly string[] = ["premier_league", "la_liga", "bundesliga", "serie_a"];
 
-/** The supplied crests in use, by club slug: seven Serie A clubs
- *  (28 Nov 2026), six Ligue 1 clubs, then all 20 Premier League clubs, all
- *  20 La Liga clubs and all 18 Bundesliga clubs (29 Nov 2026; the Bundesliga
- *  set replaces seven full crests chosen on 28 Nov 2026). Those three leagues'
- *  clubs also have a supplied small file (<slug>-small.webp), see
- *  EVERY_SIZE_LEAGUES; the others use TableTalk's small SVG. */
+/** The supplied crests in use, by club slug: six Ligue 1 clubs (29 Nov 2026),
+ *  all 20 Premier League clubs, all 20 La Liga clubs and all 18 Bundesliga
+ *  clubs (29 Nov 2026; the Bundesliga set replaces seven full crests chosen on
+ *  28 Nov 2026), then all 20 Serie A clubs (30 Nov 2026; the set replaces seven
+ *  full crests chosen on 28 Nov 2026). Those four leagues' clubs also have a
+ *  supplied small file (<slug>-small.webp), see EVERY_SIZE_LEAGUES; Ligue 1
+ *  uses TableTalk's small SVG. */
 export const SUPPLIED_CRESTS: Readonly<Record<string, SuppliedCrest>> = {
   "fc-augsburg": bundesliga(
     "Practically the official badge: FCA over green and red lines, a green pine cone on a golden pedestal on a field halved red and white, and 1907, in a gold-edged shield.",
@@ -239,69 +256,66 @@ export const SUPPLIED_CRESTS: Readonly<Record<string, SuppliedCrest>> = {
   "werder-bremen": bundesliga(
     "Practically the official badge: a white W on a green diamond with a white outline.",
   ),
-  atalanta: {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: SERIE_A_PROVENANCE,
-    changes: SERIE_A_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Very close: an upright oval halved blue and black, ATALANTA over the top, 1907 below and a white ring round the huntress's profile with her hair streaming back is the official badge's arrangement and style. ${CAUTION}`,
-    },
-  },
-  frosinone: {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: SERIE_A_PROVENANCE,
-    changes: SERIE_A_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Very close: FROSINONE on a yellow chief over a blue shield with a pale lion rampant and a rising yellow bend, in a yellow edge, is the official badge's arrangement and style. ${CAUTION}`,
-    },
-  },
-  genoa: {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: SERIE_A_PROVENANCE,
-    changes: SERIE_A_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Very close: a gold griffin rampant on red and navy halves under a white chief with Saint George's red cross, in a gold edge, is the official badge's arrangement and style. ${CAUTION}`,
-    },
-  },
-  lecce: {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: SERIE_A_PROVENANCE,
-    changes: SERIE_A_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Close: a gold oak with a wolf beside it on a tall navy shield, LECCE in gold with a yellow and red rule and 1908, follows the official badge; the howling wolf and the small striped shield at the point are the image's own. ${CAUTION}`,
-    },
-  },
-  roma: {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: SERIE_A_PROVENANCE,
-    changes: SERIE_A_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Very close: ROMA in gold serif capitals over a rule and the she-wolf with Romulus and Remus in gold on deep red, in a gold-edged shield, is the official badge's arrangement and style. ${CAUTION}`,
-    },
-  },
-  torino: {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: SERIE_A_PROVENANCE,
-    changes: SERIE_A_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Close: a white bull rampant on granata under a white chief lettered TORINO, in a gold edge, follows the official badge; 1906 and FC beside the bull are the image's own. ${CAUTION}`,
-    },
-  },
-  lazio: {
-    label: SUPPLIED_CREST_LABEL,
-    provenance: SERIE_A_PROVENANCE,
-    changes: SERIE_A_CHANGES,
-    resemblance: {
-      level: "high",
-      note: `Very close: a gold eagle with spread wings perched on a small sky-blue shield lettered LAZIO on a white band is the official badge's arrangement and style. ${CAUTION}`,
-    },
-  },
+  "ac-milan": serieA(
+    "Practically the official badge: an upright oval with ACM over red and black stripes beside a red cross on white, and 1899 below, in a red and black rim.",
+  ),
+  atalanta: serieA(
+    "Practically the current official badge (the updated 2026 crest): a white female profile with streaming black and white hair on a blue disc in a black ring.",
+  ),
+  bologna: serieA(
+    "Practically the official badge: an upright oval with BFC 1909 on a navy cap over red and navy stripes beside a red cross on white.",
+  ),
+  cagliari: serieA(
+    "Practically the official badge: CAGLIARI over a white shield with a red cross and four Moors' heads in white headbands, in a red and navy edge.",
+  ),
+  como: serieA(
+    "Close: COMO and 1907 in navy above lake waves on a white shield set on a navy cross, in the club's navy and white.",
+  ),
+  fiorentina: serieA(
+    "Practically the official badge: a red fleur-de-lis on white over a purple V, inside a purple diamond with a white edge.",
+  ),
+  frosinone: serieA(
+    "Very close: FROSINONE CALCIO on a yellow chief over a blue shield with a white lion rampant and a yellow and blue bend, in a yellow edge, is the official badge's arrangement and style.",
+  ),
+  genoa: serieA(
+    "Very close: a gold griffin rampant on red and navy halves under a white chief with Saint George's red cross, in a gold edge, is the official badge's arrangement and style.",
+  ),
+  "inter-milan": serieA(
+    "Practically the official badge: the white IM monogram on a blue disc in a black ring.",
+  ),
+  juventus: serieA(
+    "Practically the official mark: the black double-stroke J monogram, without the JUVENTUS wordmark.",
+    "Dark themes (30 Nov 2026): the approved files with the black artwork replaced by opaque white, nothing else. Same alpha channel, pixel for pixel (both strokes, their spacing, the transparent gap, the centring and the anti-aliased edges); no plate, glow, shadow, outline or lettering added. The black J measured 1.0 to 1.9:1 against the dark themes.",
+  ),
+  lazio: serieA(
+    "Very close: a gold and white eagle with spread wings perched on a small shield lettered S.S. LAZIO over sky-blue and white stripes is the official badge's arrangement and style.",
+  ),
+  lecce: serieA(
+    "Close: U.S. LECCE and 1908 in gold with a yellow and red rule over a gold oak with a wolf at its roots, on a navy shield in a gold edge, follows the official badge.",
+  ),
+  monza: serieA(
+    "Practically the official badge: AC MONZA in white on a red shield with a crowned top band and a sword, in a white edge.",
+  ),
+  napoli: serieA("Practically the official badge: a white serif N on light blue in a dark blue ring."),
+  parma: serieA(
+    "Practically the official badge: PARMA CALCIO on a yellow chief over a black cross on white beside yellow and blue stripes, in a blue edge.",
+  ),
+  roma: serieA(
+    "Practically the official badge: the Capitoline she-wolf with the twins on yellow over maroon, ROMA and 1927, in a black edge.",
+  ),
+  sassuolo: serieA(
+    "Practically the official badge: U.S. SASSUOLO on a green band, the town's arches and trees, green and black stripes and a football, in a grey-edged shield.",
+  ),
+  torino: serieA(
+    "Close: a white bull rampant on granata under a white chief lettered TORINO, in a gold edge, follows the official badge; 1906 and FC beside the bull are the image's own.",
+  ),
+  udinese: serieA(
+    "Close: UDINESE CALCIO round a black chevron on white in a grey ring, inside a gold laurel wreath under 1896, follows the club's badge.",
+  ),
+  venezia: serieA(
+    "Very close: a black V with orange and green upper sections, a geometric lion and open cutouts is the club's modern mark's idea, colours and construction.",
+    "Dark themes (30 Nov 2026): the approved artwork unchanged (black body, orange and green, lion, open cutouts) with a thin white outline drawn under it, only along the black body's edge: 16 source px (about 3.4 px) in the 240 px file and 24 source px (about 1 px) in the 48 px file, so the cutouts stay open. No glow, shadow or plate. The near-black body measured 1.0 to 1.8:1 against the dark themes.",
+  ),
   lille: {
     label: SUPPLIED_CREST_LABEL,
     provenance: LIGUE_1_PROVENANCE,

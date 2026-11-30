@@ -14,7 +14,10 @@
 // Premier League club has one, made from the same image, so the club looks
 // the same at every size). Two files per club at most: a page asks for the
 // same address wherever a club appears at the same variant, so it is
-// downloaded once and then cached.
+// downloaded once and then cached. A crest whose artwork doesn't hold up on
+// dark themes may also have <base>-dark beside each file (a contrast
+// adaptation of the same artwork, described in supplied.ts); ClubCrest then
+// writes both and identity.css shows the one for the theme.
 // Supplied files are private (git-ignored): a public checkout has none and
 // falls back to TableTalk's own crests and marks with no other change.
 //
@@ -50,8 +53,10 @@ const RAW = import.meta.glob<string>("./crests/*.svg", { query: "?raw", import: 
 export { SMALL_MAX, variantFor, type CrestVariant } from "./sizes.ts";
 
 export type CrestSource =
-  /** A file: shown with <img src>. */
-  | { kind: "file"; src: string }
+  /** A file: shown with <img src>. `darkSrc`, where the artwork has one, is
+   *  shown on dark themes instead (a contrast adaptation of the same crest,
+   *  <base>-dark beside the file; identity.css switches them). */
+  | { kind: "file"; src: string; darkSrc?: string }
   /** No file: the fallback crest, written into the page. */
   | { kind: "fallback"; svg: string };
 
@@ -84,12 +89,19 @@ export function crestSource(slug: string, name: string, variant: CrestVariant): 
   const base = variant === "small" ? `${slug}-small` : slug;
   // Supplied artwork first, then TableTalk's own file for this size; a club
   // with only a full crest (an official file, say) uses it at every size.
-  const src =
-    fileUrl("supplied/crests", base) ??
-    fileUrl("crests", base) ??
-    fileUrl("supplied/crests", slug) ??
-    fileUrl("crests", slug);
-  if (src) return { kind: "file", src };
+  // The dark-theme file, if any, sits beside whichever file was chosen.
+  const candidates: readonly [Folder, string][] = [
+    ["supplied/crests", base],
+    ["crests", base],
+    ["supplied/crests", slug],
+    ["crests", slug],
+  ];
+  for (const [folder, file] of candidates) {
+    const src = fileUrl(folder, file);
+    if (!src) continue;
+    const darkSrc = fileUrl(folder, `${file}-dark`);
+    return darkSrc ? { kind: "file", src, darkSrc } : { kind: "file", src };
+  }
   warnMissing(slug, name);
   return { kind: "fallback", svg: renderCrest(fallbackDesign(name, variant), `c-fallback-${slug}`) };
 }
