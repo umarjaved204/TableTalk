@@ -501,6 +501,69 @@ async function viewTransition(page: Page, timeout = 2000): Promise<Fade[]> {
   return handle ? ((await handle.jsonValue()) as Fade[]) : [];
 }
 
+/** From now on, records inside the page the animations of the next view
+ *  transition at the moment it is ready: its pseudo-elements exist and its
+ *  animations are created but have not run a frame. A 240 ms fade can be over
+ *  before the test's first look on a busy machine (polling after the click
+ *  missed it about once in 20 runs); this record can't miss it. The site's
+ *  own startViewTransition still runs, unchanged: the wrapper only listens.
+ *  A transition the browser skips is recorded with the reason. */
+async function armViewTransition(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    type Recorded = { pseudo: string; changing: string[]; endTime: number }[] | { skipped: string };
+    const w = window as unknown as { __fade: Promise<Recorded | null> };
+    const start = document.startViewTransition as typeof document.startViewTransition | undefined;
+    w.__fade = new Promise((resolve) => {
+      if (typeof start !== "function") {
+        resolve(null);
+        return;
+      }
+      document.startViewTransition = ((...args: Parameters<typeof start>) => {
+        document.startViewTransition = start; // only the next transition
+        const transition = start.apply(document, args);
+        transition.ready.then(
+          () =>
+            resolve(
+              document
+                .getAnimations()
+                .filter((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition"))
+                .map((a) => {
+                  const effect = a.effect as KeyframeEffect;
+                  const frames = effect.getKeyframes() as Record<string, unknown>[];
+                  const keys = [...new Set(frames.flatMap((frame) => Object.keys(frame)))].filter(
+                    (key) => !["offset", "computedOffset", "easing", "composite"].includes(key),
+                  );
+                  return {
+                    pseudo: effect.pseudoElement ?? "",
+                    changing: keys.filter(
+                      (key) => new Set(frames.map((frame) => String(frame[key]))).size > 1,
+                    ),
+                    endTime: Number(effect.getComputedTiming().endTime ?? 0),
+                  };
+                }),
+            ),
+          (error: unknown) => resolve({ skipped: String(error) }),
+        );
+        return transition;
+      }) as typeof document.startViewTransition;
+      window.setTimeout(() => resolve(null), 10_000);
+    });
+  });
+}
+
+/** The view transition armed by armViewTransition (waits for it, up to 10 s):
+ *  its animations, or [] if none started. A skipped transition fails here
+ *  with the browser's reason. */
+async function armedViewTransition(page: Page): Promise<Fade[]> {
+  const recorded = await page.evaluate(
+    () => (window as unknown as { __fade: Promise<Fade[] | { skipped: string } | null> }).__fade,
+  );
+  if (recorded && "skipped" in recorded) {
+    expect(recorded.skipped, "the browser skipped the view transition").toBe("");
+  }
+  return Array.isArray(recorded) ? recorded : [];
+}
+
 const theme = (page: Page) =>
   page.evaluate(() => ({
     theme: document.documentElement.dataset["theme"],
@@ -512,8 +575,9 @@ test.describe("theme crossfade", () => {
   test("choosing a theme in Appearance crossfades to it, opacity only", async ({ page, browserName }) => {
     const collected = await open(page, "/", 1280);
     await page.locator("[data-open-appearance]").click();
+    await armViewTransition(page);
     await page.locator("#theme-floodlights").check();
-    const fade = await viewTransition(page);
+    const fade = await armedViewTransition(page);
     expect(fade.length, "the page crossfaded").toBeGreaterThan(0);
     const groups = new Set(fade.map((f) => f.pseudo).filter((p) => p.startsWith("::view-transition-group")));
     expect([...groups], "only the whole page, no element moves on its own").toEqual([
