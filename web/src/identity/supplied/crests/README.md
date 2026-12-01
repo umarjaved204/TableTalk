@@ -36,6 +36,13 @@ current theme; both are lazy, so only the visible one is downloaded. Juventus
 (white J) and Venezia (thin white outline round the black body) have them
 since 30 Nov 2026.
 
+Light themes: the same mechanism the other way round. `<slug>-light.webp` and
+`<slug>-small-light.webp` are shown on Matchday and Programme (and without
+JavaScript), the default files on the five dark themes and High Contrast
+(what changed is in `supplied.ts`, `light`). Lazio (a thin outline in each
+part's own darker colour under the pale eagle and shield edges) has them
+since 1 Dec 2026.
+
 **For Phase 5 (page integration), to evaluate:** above 24 px a Premier
 League crest is the full 240 px file, 8.6 to 18.6 KB (315 KB for all 20),
 against 3.1 to 8.3 KB (105 KB for all 20) for TableTalk's full SVGs. A fixtures page showing all
@@ -54,6 +61,8 @@ against 99.7 KiB for TableTalk's 18 full SVGs, and compact files of 1.7 to 2.3 K
 
 **Private until cleared.** The image files here are ignored by git and never
 committed: the repository is public, and this artwork has no legal basis for
-publication yet. They are used when present on the owner's machine; a public
-checkout (and CI) has none, so these clubs and leagues show TableTalk's own
-SVG artwork instead. Keep the originals somewhere safe outside the repository.
+publication yet. They are used only by a private build on the owner's
+machine (`TABLETALK_ART=private`; see `src/identity/art-mode.ts` and the
+runbook). Every other build is public: it never resolves these files, fails
+if anything reaches one, and is searched for them afterwards, so these clubs
+and leagues show TableTalk's own SVG artwork instead. Keep the originals somewhere safe outside the repository.

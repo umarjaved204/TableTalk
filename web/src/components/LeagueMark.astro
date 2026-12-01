@@ -1,10 +1,11 @@
 ---
 // A league's mark, from whichever file assets.ts finds (licensed, supplied
-// artwork, or TableTalk's own). Artwork with a dark-theme variant is two
-// images, and identity.css shows the one for the current theme; the hidden
-// one is lazy, so it isn't downloaded. Decorative by default, as
-// the league's name is written beside it; pass `label` where it stands alone.
-import { leagueMark } from "../identity/assets.ts";
+// artwork, or TableTalk's own): the one way a page shows a mark. Artwork with
+// a theme variant (a -light or -dark file) is two images, and identity.css
+// shows the one for the current theme; the hidden one is lazy, so it isn't
+// downloaded. Smallest size: MARK_MIN (16 px). Decorative by default, as the
+// league's name is written beside it; pass `label` where it stands alone.
+import { MARK_MIN, leagueMark, themeFiles } from "../identity/assets.ts";
 
 interface Props {
   /** The league's URL slug ("premier-league"). */
@@ -16,16 +17,20 @@ interface Props {
 }
 
 const { slug, name, size, label = false, class: extra } = Astro.props;
+if (!(size >= MARK_MIN)) {
+  throw new Error(`LeagueMark for ${name}: size ${size} px is below the ${MARK_MIN} px minimum`);
+}
 const mark = leagueMark(slug);
+const files = mark ? themeFiles(mark) : undefined;
 const cls = ["league-mark", extra].filter(Boolean).join(" ");
 ---
 
-{mark &&
-  (mark.darkSrc ? (
+{files &&
+  (files.pair ? (
     <>
       <img
         class={`${cls} league-mark--light`}
-        src={mark.src}
+        src={files.light}
         width={size}
         height={size}
         alt={label ? name : ""}
@@ -34,7 +39,7 @@ const cls = ["league-mark", extra].filter(Boolean).join(" ");
       />
       <img
         class={`${cls} league-mark--dark`}
-        src={mark.darkSrc}
+        src={files.dark}
         width={size}
         height={size}
         alt={label ? name : ""}
@@ -43,5 +48,5 @@ const cls = ["league-mark", extra].filter(Boolean).join(" ");
       />
     </>
   ) : (
-    <img class={cls} src={mark.src} width={size} height={size} alt={label ? name : ""} decoding="async" />
+    <img class={cls} src={files.light} width={size} height={size} alt={label ? name : ""} decoding="async" />
   ))}

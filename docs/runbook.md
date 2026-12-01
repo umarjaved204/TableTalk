@@ -447,6 +447,28 @@ deploy then waits its turn and follows. And a nightly run whose deploy was
 replaced in the queue ends as "cancelled", not "success" (its data was
 published; only the deploy was handed over to the newer run).
 
+**Public artwork only (decision T2, 1 Dec 2026).** The owner's supplied
+crests and league marks (`web/src/identity/supplied/`, git-ignored) are
+uncleared and must never be deployed. Every build has an artwork mode,
+`TABLETALK_ART` (`web/src/identity/art-mode.ts`):
+
+- `public` is the default (unset or empty) and the only mode CI uses:
+  `site.yml` and `pr-checks.yml` also set it explicitly. Supplied files are
+  never resolved, a build that reaches one by any import fails, and
+  `check-build.mjs` then searches the output for private artwork by
+  fingerprint, by the bytes of every private file on the machine and by
+  name. Any other value than `public` or `private` stops the build.
+- `private` (`TABLETALK_ART=private npm run build`) is for local review on
+  the owner's machine only. The console says so, and every page carries
+  `<meta name="tabletalk-artwork" content="private">`.
+- **Deploy only from CI.** Never run `wrangler deploy` with a `dist/` built
+  on a machine. The deploy job refuses any build whose pages carry the
+  private marker, as a last check.
+
+Public mode only keeps out what is known to be private. Publishing any
+artwork, TableTalk's own drawings included, still needs its own rights
+decision.
+
 **The files:**
 
 | File                                | What it is                                                                                               |
@@ -459,6 +481,7 @@ published; only the deploy was handed over to the newer run).
 | `deploy/check-live.sh`              | The go-live check: the last step of every deploy, and by hand against any address.                       |
 | `web/public/_headers`               | The response headers. Astro copies it into `dist/`; Cloudflare reads it and doesn't serve it.            |
 | `web/scripts/check-build.mjs`       | Fails the build if `_headers` is missing or loses a line, or any file would get a wrong header.          |
+| `web/src/identity/art-mode.ts`      | The artwork mode (`TABLETALK_ART`, public by default) and the build plugin that keeps private art out.   |
 
 Nothing about hosting is set by hand in the Cloudflare dashboard, apart from
 the account and zone settings in the set-up list below.

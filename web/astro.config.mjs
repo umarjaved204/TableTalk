@@ -1,6 +1,16 @@
 // @ts-check
 import { defineConfig } from "astro/config";
+import { artMode, privateArtPlugin } from "./src/identity/art-mode.ts";
 import { FILL_SCRIPT, cspHash, earlyScript } from "./src/scripts/theme-script.ts";
+
+// Which artwork this build may contain (src/identity/art-mode.ts, decision
+// T2): public unless TABLETALK_ART=private; any other value stops the build
+// here. A private build includes the owner's uncleared artwork and must
+// never be deployed: every page is marked, and the deploy job refuses it.
+const art = artMode();
+if (art === "private") {
+  console.warn("[tabletalk] PRIVATE build: includes the owner's uncleared artwork. Never deploy it.");
+}
 
 // The site's public address: ONE setting, the SITE_URL environment variable
 // (SITE_URL=https://tabletalk.fyi, set by .github/workflows/site.yml).
@@ -30,6 +40,9 @@ export default defineConfig({
   // No code blocks on the site; Shiki's inline styles would break the CSP.
   markdown: { syntaxHighlight: false },
   vite: {
+    // Keeps supplied artwork out of a public build's module graph, and fails
+    // the build if anything reaches it (art-mode.ts).
+    plugins: [privateArtPlugin(art)],
     build: {
       // Crests and league marks (src/identity/) are always separate files,
       // never data: addresses written into the page: a league page shows

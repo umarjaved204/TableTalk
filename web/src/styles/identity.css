@@ -810,8 +810,9 @@
   --band-edge: color-mix(in srgb, #ff6b81 45%, transparent);
 }
 
-/* A league mark with a dark-theme variant (LeagueMark.astro): one image
-   per theme. Without data-theme (no JavaScript) the light one shows. */
+/* A league mark with a theme variant (a -light or -dark file, LeagueMark.astro):
+   one image for the light themes, one for the dark themes. Without
+   data-theme (no JavaScript) the page is Matchday, so the light one shows. */
 .league-mark--dark {
   display: none;
 }
@@ -832,7 +833,7 @@
   display: inline;
 }
 
-/* A club crest with a dark-theme file (ClubCrest.astro): the same, with the
+/* A club crest with a theme variant (ClubCrest.astro): the same, with the
    crest's own display (blocks.css). Two classes, so it beats .crest. */
 .crest.crest--dark {
   display: none;

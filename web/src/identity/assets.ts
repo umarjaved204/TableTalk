@@ -14,12 +14,20 @@
 // Premier League club has one, made from the same image, so the club looks
 // the same at every size). Two files per club at most: a page asks for the
 // same address wherever a club appears at the same variant, so it is
-// downloaded once and then cached. A crest whose artwork doesn't hold up on
-// dark themes may also have <base>-dark beside each file (a contrast
-// adaptation of the same artwork, described in supplied.ts); ClubCrest then
-// writes both and identity.css shows the one for the theme.
-// Supplied files are private (git-ignored): a public checkout has none and
-// falls back to TableTalk's own crests and marks with no other change.
+// downloaded once and then cached.
+//
+// Theme variants (generic, for crests and marks alike): a file may have
+// <base>-dark beside it, shown on the dark themes, and <base>-light, shown on
+// the light themes, each a contrast adaptation of the same artwork described
+// in supplied.ts. themeFiles() turns a source into one file per theme kind;
+// where the two differ, ClubCrest and LeagueMark write both and identity.css
+// shows the one for the theme (the hidden one is lazy, so never fetched).
+// Today: Juventus and Venezia (dark), Lazio (light), Ligue 1's mark (dark).
+//
+// Supplied files are private (git-ignored) and reach this module only in a
+// private build (TABLETALK_ART=private, see art-mode.ts): a public build, a
+// public checkout and CI see none and use TableTalk's own crests and marks
+// with no other change.
 //
 // League marks come from one of three places, first match wins:
 //   1. src/identity/licensed/marks/  genuinely official or licensed files
@@ -39,24 +47,49 @@
 // once and then comes from the cache on every page.
 import { fallbackDesign, renderCrest } from "./crest.ts";
 import type { CrestVariant } from "./sizes.ts";
+import { SUPPLIED_URLS } from "./supplied-files.ts";
 
-const URLS = import.meta.glob<string>(
-  "./{crests,marks,licensed/marks,supplied/marks,supplied/crests}/*.{svg,png,webp}",
-  {
+const URLS: Readonly<Record<string, string>> = {
+  ...import.meta.glob<string>("./{crests,marks,licensed/marks}/*.{svg,png,webp}", {
     query: "?url",
     import: "default",
     eager: true,
-  },
-);
+  }),
+  ...SUPPLIED_URLS,
+};
 const RAW = import.meta.glob<string>("./crests/*.svg", { query: "?raw", import: "default", eager: true });
 
-export { SMALL_MAX, variantFor, type CrestVariant } from "./sizes.ts";
+export { CREST_MIN, MARK_MIN, SMALL_MAX, variantFor, type CrestVariant } from "./sizes.ts";
+
+/** A file and its optional theme variants. `darkSrc` is shown on the dark
+ *  themes instead of `src`, `lightSrc` on the light themes (contrast
+ *  adaptations of the same artwork, <base>-dark and <base>-light beside the
+ *  file; identity.css switches them). */
+export interface ThemedFile {
+  src: string;
+  darkSrc?: string;
+  lightSrc?: string;
+}
+
+/** The file for the light themes and the file for the dark themes. They are
+ *  the same file unless the artwork has a variant: then a page writes both
+ *  (ClubCrest, LeagueMark) and each visitor fetches only the visible one. */
+export function themeFiles(file: ThemedFile): { light: string; dark: string; pair: boolean } {
+  const light = file.lightSrc ?? file.src;
+  const dark = file.darkSrc ?? file.src;
+  return { light, dark, pair: light !== dark };
+}
+
+/** A file's theme variants, where they exist beside it. */
+function withVariants(folder: Folder, base: string, src: string): ThemedFile {
+  const darkSrc = fileUrl(folder, `${base}-dark`);
+  const lightSrc = fileUrl(folder, `${base}-light`);
+  return { src, ...(darkSrc ? { darkSrc } : {}), ...(lightSrc ? { lightSrc } : {}) };
+}
 
 export type CrestSource =
-  /** A file: shown with <img src>. `darkSrc`, where the artwork has one, is
-   *  shown on dark themes instead (a contrast adaptation of the same crest,
-   *  <base>-dark beside the file; identity.css switches them). */
-  | { kind: "file"; src: string; darkSrc?: string }
+  /** A file, shown with <img src>, with its theme variants (ThemedFile). */
+  | ({ kind: "file" } & ThemedFile)
   /** No file: the fallback crest, written into the page. */
   | { kind: "fallback"; svg: string };
 
@@ -89,7 +122,7 @@ export function crestSource(slug: string, name: string, variant: CrestVariant): 
   const base = variant === "small" ? `${slug}-small` : slug;
   // Supplied artwork first, then TableTalk's own file for this size; a club
   // with only a full crest (an official file, say) uses it at every size.
-  // The dark-theme file, if any, sits beside whichever file was chosen.
+  // Theme variants, if any, sit beside whichever file was chosen.
   const candidates: readonly [Folder, string][] = [
     ["supplied/crests", base],
     ["crests", base],
@@ -99,8 +132,7 @@ export function crestSource(slug: string, name: string, variant: CrestVariant): 
   for (const [folder, file] of candidates) {
     const src = fileUrl(folder, file);
     if (!src) continue;
-    const darkSrc = fileUrl(folder, `${file}-dark`);
-    return darkSrc ? { kind: "file", src, darkSrc } : { kind: "file", src };
+    return { kind: "file", ...withVariants(folder, file, src) };
   }
   warnMissing(slug, name);
   return { kind: "fallback", svg: renderCrest(fallbackDesign(name, variant), `c-fallback-${slug}`) };
@@ -135,12 +167,8 @@ export function svgElement(svg: string, size: number, cls: string, label?: strin
 /** Where a league mark's file came from. */
 export type MarkSource = "licensed" | "supplied" | "generated";
 
-export interface LeagueMarkFile {
+export interface LeagueMarkFile extends ThemedFile {
   source: MarkSource;
-  /** The file for light themes (and every theme, without `darkSrc`). */
-  src: string;
-  /** The file for dark themes, where the artwork has one. */
-  darkSrc?: string;
 }
 
 const MARK_FOLDERS: readonly [MarkSource, Folder][] = [
@@ -155,13 +183,12 @@ export function leagueMark(leagueSlug: string): LeagueMarkFile | undefined {
   for (const [source, folder] of MARK_FOLDERS) {
     const src = fileUrl(folder, leagueSlug);
     if (!src) continue;
-    const darkSrc = fileUrl(folder, `${leagueSlug}-dark`);
-    return darkSrc ? { source, src, darkSrc } : { source, src };
+    return { source, ...withVariants(folder, leagueSlug, src) };
   }
   return undefined;
 }
 
-/** The address of a league's mark for light themes (see leagueMark). */
+/** The address of a league's default mark file (see leagueMark, themeFiles). */
 export function leagueMarkUrl(leagueSlug: string): string | undefined {
   return leagueMark(leagueSlug)?.src;
 }

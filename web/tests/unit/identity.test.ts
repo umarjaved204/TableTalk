@@ -15,12 +15,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LEAGUES } from "../../src/data/leagues.ts";
 import { SLUG_PATTERN, teamSlug } from "../../src/data/teams.ts";
 import {
+  CREST_MIN,
+  MARK_MIN,
   SMALL_MAX,
   crestInline,
   crestSource,
   leagueMark,
   leagueMarkUrl,
   svgElement,
+  themeFiles,
   variantFor,
 } from "../../src/identity/assets.ts";
 import { DARK_THEMES, identityFiles } from "../../src/identity/build.ts";
@@ -185,7 +188,9 @@ describe("generated files", () => {
       if (name.startsWith("supplied/") && !existsSync(resolve("src/identity", name))) continue;
       const content = name.startsWith("supplied/")
         ? readFileSync(resolve("src/identity", name))
-        : files.get(`src/identity/crests/${name}`);
+        : name.startsWith("marks/")
+          ? files.get(`src/identity/${name}`)
+          : files.get(`src/identity/crests/${name}`);
       expect(content, name).toBeDefined();
       expect(
         createHash("sha256")
@@ -208,6 +213,28 @@ describe("generated files", () => {
     for (const club of clubs)
       for (const name of [`${club.slug}.svg`, `${club.slug}-small.svg`])
         expect(approved.files[name], name).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("fingerprint every league's mark: TableTalk's SVG always, supplied files wherever present (T1)", () => {
+    const approved = JSON.parse(readFileSync(resolve("tests/fixtures/approved-crests.json"), "utf8")) as {
+      files: Record<string, string>;
+    };
+    expect(LEAGUE_IDENTITIES).toHaveLength(5);
+    for (const league of LEAGUE_IDENTITIES)
+      expect(approved.files[`marks/${league.slug}.svg`], league.slug).toMatch(/^[0-9a-f]{64}$/);
+    for (const name of readdirSync(resolve("src/identity/supplied/marks")).filter((n) => n !== "README.md"))
+      expect(approved.files[`supplied/marks/${name}`], name).toMatch(/^[0-9a-f]{64}$/);
+    // Every supplied entry names a supplied crest or mark file, every other
+    // entry a club crest or a league mark the designs draw.
+    for (const name of Object.keys(approved.files)) {
+      if (name.startsWith("supplied/"))
+        expect(name, name).toMatch(/^supplied\/(crests|marks)\/[a-z0-9-]+\.webp$/);
+      else
+        expect(
+          files.has(name.startsWith("marks/") ? `src/identity/${name}` : `src/identity/crests/${name}`),
+          name,
+        ).toBe(true);
+    }
   });
 
   it("include nothing the registry doesn't make", () => {
@@ -320,9 +347,41 @@ describe("assets", () => {
     expect(small.kind === "file" && small.darkSrc).toBeUndefined();
   });
 
-  it("writes both theme files only for a crest that has a dark one, both lazy so the hidden one is never fetched", () => {
+  it("picks one file for the light themes and one for the dark themes, a pair only where a variant exists", () => {
+    expect(themeFiles({ src: "a.webp" })).toEqual({ light: "a.webp", dark: "a.webp", pair: false });
+    expect(themeFiles({ src: "a.webp", darkSrc: "a-dark.webp" })).toEqual({
+      light: "a.webp",
+      dark: "a-dark.webp",
+      pair: true,
+    });
+    expect(themeFiles({ src: "a.webp", lightSrc: "a-light.webp" })).toEqual({
+      light: "a-light.webp",
+      dark: "a.webp",
+      pair: true,
+    });
+    expect(themeFiles({ src: "a.webp", lightSrc: "a-light.webp", darkSrc: "a-dark.webp" })).toEqual({
+      light: "a-light.webp",
+      dark: "a-dark.webp",
+      pair: true,
+    });
+  });
+
+  it("refuses a crest below 20 px and a mark below 16 px (decision V1)", () => {
+    expect(CREST_MIN).toBe(20);
+    expect(MARK_MIN).toBe(16);
+    for (const [file, min] of [
+      ["src/components/ClubCrest.astro", "CREST_MIN"],
+      ["src/components/LeagueMark.astro", "MARK_MIN"],
+    ] as const) {
+      const component = readFileSync(resolve(file), "utf8");
+      expect(component, file).toContain(`if (!(size >= ${min})) {`);
+      expect(component, file).toContain("throw new Error(");
+    }
+  });
+
+  it("writes both theme files only for a crest that has a variant, both lazy so the hidden one is never fetched", () => {
     const component = readFileSync(resolve("src/components/ClubCrest.astro"), "utf8");
-    const pair = component.slice(component.indexOf("{src && darkSrc ?"), component.indexOf(") : src ?"));
+    const pair = component.slice(component.indexOf("{files?.pair ?"), component.indexOf(") : files ?"));
     expect(pair).toContain("crest--light");
     expect(pair).toContain("crest--dark");
     expect(pair.match(/loading="lazy"/g)).toHaveLength(2);
@@ -412,9 +471,11 @@ describe("supplied club crests", () => {
     expect(ignore).toContain("src/identity/supplied/marks/*.webp");
   });
 
-  // <base>-dark.webp: a dark-theme contrast adaptation of the file <base>.webp.
+  // <base>-dark.webp and <base>-light.webp: dark-theme and light-theme
+  // contrast adaptations of the file <base>.webp.
   const darks = names.filter((n) => n.endsWith("-dark.webp"));
-  const lights = names.filter((n) => !n.endsWith("-dark.webp"));
+  const lightVariants = names.filter((n) => n.endsWith("-light.webp"));
+  const lights = names.filter((n) => !n.endsWith("-dark.webp") && !n.endsWith("-light.webp"));
   const fulls = lights.filter((n) => !n.endsWith("-small.webp"));
   const smalls = lights.filter((n) => n.endsWith("-small.webp"));
 
@@ -425,7 +486,7 @@ describe("supplied club crests", () => {
       expect(Object.keys(SUPPLIED_CRESTS), n).toContain(
         n
           .replace(/\.\w+$/, "")
-          .replace(/-dark$/, "")
+          .replace(/-(dark|light)$/, "")
           .replace(/-small$/, ""),
       );
     for (const [slug, crest] of Object.entries(SUPPLIED_CRESTS)) {
@@ -485,6 +546,52 @@ describe("supplied club crests", () => {
       expect(approved.files[`supplied/crests/${name}`], name).toMatch(/^[0-9a-f]{64}$/);
     },
   );
+
+  it.each(lightVariants.map((n) => [n]))(
+    "%s is a light-theme variant the same size as its file, within the same budget, described and fingerprinted",
+    (name) => {
+      const base = name.replace(/-light\.webp$/, ".webp");
+      expect(lights, name).toContain(base);
+      const bytes = readFileSync(resolve(dir, name));
+      const baseBytes = readFileSync(resolve(dir, base));
+      expect(bytes.subarray(8, 16).toString("latin1")).toBe("WEBPVP8X");
+      const width = bytes.readUIntLE(24, 3) + 1;
+      expect(bytes.readUIntLE(27, 3) + 1).toBe(width);
+      expect(width, "same size as its file").toBe(baseBytes.readUIntLE(24, 3) + 1);
+      const small = base.endsWith("-small.webp");
+      expect(bytes.length, "bytes").toBeLessThanOrEqual(
+        small ? SUPPLIED_SMALL_BUDGET : SUPPLIED_CREST_BUDGET,
+      );
+      const slug = base.replace(/(-small)?\.webp$/, "");
+      expect(SUPPLIED_CRESTS[slug]?.light, slug).toMatch(/Light themes/);
+      expect(approved.files[`supplied/crests/${name}`], name).toMatch(/^[0-9a-f]{64}$/);
+    },
+  );
+
+  it("have light-theme files at both sizes for every crest that describes them, and only those", () => {
+    for (const [slug, crest] of Object.entries(SUPPLIED_CRESTS)) {
+      if (!names.includes(`${slug}.webp`)) continue; // private files absent (public checkout, CI)
+      const both = [`${slug}-light.webp`, `${slug}-small-light.webp`].filter((n) => names.includes(n));
+      expect(both, slug).toHaveLength(crest.light ? 2 : 0);
+    }
+  });
+
+  it("offer the light-theme file at each size only where one exists, and never without the private files", () => {
+    for (const slug of Object.keys(SUPPLIED_CRESTS)) {
+      const club = clubIdentity(slug);
+      for (const variant of ["full", "small"] as const) {
+        const source = crestSource(slug, club?.name ?? slug, variant);
+        const lightSrc = source.kind === "file" ? source.lightSrc : undefined;
+        const file = variant === "small" ? `${slug}-small-light.webp` : `${slug}-light.webp`;
+        if (names.includes(file) && source.kind === "file") {
+          expect(lightSrc, `${slug} ${variant}`).toMatch(/-light|^data:image\/webp/);
+          expect(lightSrc, `${slug} ${variant}`).not.toBe(source.src);
+          // Dark themes and High Contrast keep the approved file.
+          expect(themeFiles(source).dark, `${slug} ${variant}`).toBe(source.darkSrc ?? source.src);
+        } else expect(lightSrc, `${slug} ${variant}`).toBeUndefined();
+      }
+    }
+  });
 
   it("have dark-theme files at both sizes for every crest that describes them, and only those", () => {
     for (const [slug, crest] of Object.entries(SUPPLIED_CRESTS)) {

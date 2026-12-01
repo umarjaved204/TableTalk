@@ -8,7 +8,8 @@
    .explain      what a number means, in a tinted box with an "i" marker
    .empty-state  nothing to show yet, and why (dashed, never alarming)
    .band         the brand band, or a club's band when data-club is set
-   .crest        a club crest (ClubCrest.astro), and .league-mark a league's mark */
+   .crest        a club crest (ClubCrest.astro), and .league-mark a league's mark
+   .crest-row    a crest beside a club's name (TeamName.astro) */
 
 /* Crests and marks are square images with width and height set; they never
    shrink in a flex row and sit on the text's middle in running text. */
@@ -17,6 +18,22 @@
   flex: none;
   display: inline-block;
   vertical-align: middle;
+}
+
+/* A crest and a club's name (TeamName.astro): one line, centred on each
+   other, 8 px apart. The crest keeps its fixed size; the name takes the rest
+   of the width and wraps (or is cut by its table) without moving the crest. */
+.crest-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.crest-row-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .card {

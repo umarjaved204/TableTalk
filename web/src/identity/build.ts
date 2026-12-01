@@ -70,12 +70,13 @@ export function identityCss(): string {
       "   script. Never edited by hand; tests/unit/identity.test.ts checks it. */\n",
     ...CLUBS.map((club) => rule(`[data-club="${club.slug}"]`, club.band)),
     ...LEAGUE_IDENTITIES.map((league) => rule(`[data-league="${league.slug}"]`, league.band)),
-    `/* A league mark with a dark-theme variant (LeagueMark.astro): one image\n` +
-      `   per theme. Without data-theme (no JavaScript) the light one shows. */\n` +
+    `/* A league mark with a theme variant (a -light or -dark file, LeagueMark.astro):\n` +
+      `   one image for the light themes, one for the dark themes. Without\n` +
+      `   data-theme (no JavaScript) the page is Matchday, so the light one shows. */\n` +
       `.league-mark--dark {\n  display: none;\n}\n\n` +
       `${onDark(".league-mark--light")} {\n  display: none;\n}\n\n` +
       `${onDark(".league-mark--dark")} {\n  display: inline;\n}\n`,
-    `/* A club crest with a dark-theme file (ClubCrest.astro): the same, with the\n` +
+    `/* A club crest with a theme variant (ClubCrest.astro): the same, with the\n` +
       `   crest's own display (blocks.css). Two classes, so it beats .crest. */\n` +
       `.crest.crest--dark {\n  display: none;\n}\n\n` +
       `${onDark(".crest.crest--light")} {\n  display: none;\n}\n\n` +

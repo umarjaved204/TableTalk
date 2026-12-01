@@ -69,6 +69,8 @@ export default defineConfig({
       ASTRO_TELEMETRY_DISABLED: "1",
       TABLETALK_DATA_DIR: E2E_DATA_DIR,
       TABLETALK_OUT_DIR: E2E_OUT_DIR,
+      // Builds the test-only identity check page (tests/e2e/identity.spec.ts).
+      TABLETALK_IDENTITY_CHECK: "1",
     },
   },
 });
