@@ -18,6 +18,10 @@ concurrency:
   group: pr-checks-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+# Public artwork only, as every CI build (web/src/identity/art-mode.ts).
+env:
+  TABLETALK_ART: public
+
 jobs:
   checks:
     runs-on: ubuntu-24.04

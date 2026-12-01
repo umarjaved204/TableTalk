@@ -1,5 +1,5 @@
 {
-  "about": "SHA-256 of every approved crest file: TableTalk crests full and small, as the text the designs draw (Premier League approved 27 Nov 2026, La Liga, Bundesliga and Serie A 28 Nov 2026, Ligue 1 29 Nov 2026: all 96 clubs, 192 files), and supplied crest images as their bytes (six Ligue 1 clubs on 29 Nov 2026, and all 20 Premier League clubs, full and small, on 29 Nov 2026; Newcastle and Crystal Palace replaced by corrected images the same day; all 20 La Liga clubs, full and small, supplied the same day; Athletic Club and Atlético Madrid replaced by corrected images the same day; all 20 finally approved on 29 Nov 2026; all 18 Bundesliga clubs, full and small, supplied the same day in place of seven Bundesliga full crests chosen on 28 Nov 2026, all 18 approved on 30 Nov 2026; all 20 Serie A clubs, full and small, supplied on 30 Nov 2026 in place of seven Serie A full crests chosen on 28 Nov 2026; dark-theme variants of the Juventus and Venezia crests, full and small, added the same day; all 20 approved, with both dark-theme variants, on 30 Nov 2026; all 18 Ligue 1 clubs, full and small, supplied on 1 Dec 2026 in place of the six Ligue 1 full crests chosen on 29 Nov 2026: Marseille replaced by a corrected image and Nice re-encoded the same day; all 18 approved on 1 Dec 2026). tests/unit/identity.test.ts fails if anything alters one. Add each league once its artwork is finally approved; update an entry only when a crest is deliberately revised and re-approved.",
+  "about": "SHA-256 of every approved crest file: TableTalk crests full and small, as the text the designs draw (Premier League approved 27 Nov 2026, La Liga, Bundesliga and Serie A 28 Nov 2026, Ligue 1 29 Nov 2026: all 96 clubs, 192 files), and supplied crest images as their bytes (six Ligue 1 clubs on 29 Nov 2026, and all 20 Premier League clubs, full and small, on 29 Nov 2026; Newcastle and Crystal Palace replaced by corrected images the same day; all 20 La Liga clubs, full and small, supplied the same day; Athletic Club and Atlético Madrid replaced by corrected images the same day; all 20 finally approved on 29 Nov 2026; all 18 Bundesliga clubs, full and small, supplied the same day in place of seven Bundesliga full crests chosen on 28 Nov 2026, all 18 approved on 30 Nov 2026; all 20 Serie A clubs, full and small, supplied on 30 Nov 2026 in place of seven Serie A full crests chosen on 28 Nov 2026; dark-theme variants of the Juventus and Venezia crests, full and small, added the same day; all 20 approved, with both dark-theme variants, on 30 Nov 2026; all 18 Ligue 1 clubs, full and small, supplied on 1 Dec 2026 in place of the six Ligue 1 full crests chosen on 29 Nov 2026: Marseille replaced by a corrected image and Nice re-encoded the same day; all 18 approved on 1 Dec 2026). On 1 Dec 2026 also: the two Lazio light-theme files, full and small (decision V2, approved the same day with the transparent-border correction), and the league marks (decision T1): TableTalk's five mark SVGs as the text the designs draw (marks/<slug>.svg) and the five supplied mark files as their bytes (supplied/marks/: four leagues, Ligue 1 with its dark file). tests/unit/identity.test.ts fails if anything alters one. Add each league once its artwork is finally approved; update an entry only when a crest is deliberately revised and re-approved.",
   "files": {
     "arsenal.svg": "d2d6cb67148e90644d7a22e3bd9ba6aed2c3163ba234743a57b3ff287cb4dc7b",
     "arsenal-small.svg": "184a0df0301f5e2f7e63267eddd18be6dca13ddc97a3da5cd82ab269464b4106",
@@ -388,6 +388,18 @@
     "supplied/crests/toulouse.webp": "7997a187e56dbd46def3cad8a48921e084d3b23f8e9aa396091b4a4333ccaa15",
     "supplied/crests/toulouse-small.webp": "401f93da280ed466b164db7932e675f752025bc3b9245719316637a1a0406031",
     "supplied/crests/troyes.webp": "ac178c2a30375de4d514b654ee0415237988cd9d2baeba3d2118e780f7a5a136",
-    "supplied/crests/troyes-small.webp": "8310287279a9cccea102dd3d3067b9ee446da0e6810bf163141b026514057247"
+    "supplied/crests/troyes-small.webp": "8310287279a9cccea102dd3d3067b9ee446da0e6810bf163141b026514057247",
+    "supplied/crests/lazio-light.webp": "4d114887397bdf7bab323d1ca37831e8f64f7fe73a933a255543610256ec463e",
+    "supplied/crests/lazio-small-light.webp": "0ba5c276cdadf723086722b855d80d33d363fb7eec80cbff0c997529c151e600",
+    "marks/premier-league.svg": "6b7ebcdef88c095a9fc8a1cdaae60e5e394143a94f3dff81e0f3443af6f87340",
+    "marks/bundesliga.svg": "d331928b6bc273129c2682d00fdf8da1336ba981e8bd5e0c47d1f2eecec5a6b6",
+    "marks/la-liga.svg": "f10df0597b55ae7c22c89f30f5be22653695196fb0be3939ee070f697c18cbf1",
+    "marks/serie-a.svg": "624fbb5bbc70803bd8702fe38f76de627c7879b78743e7425e884bc59f7f146a",
+    "marks/ligue-1.svg": "2a0ec78b7c1b3e05067ba182081f9285573a7fdbc723d1a95ebadbe8121b828d",
+    "supplied/marks/bundesliga.webp": "f8f6cc505e8d45c7297d43a7cb807a26e46b7f77fc1683973079b89096d5760e",
+    "supplied/marks/la-liga.webp": "43de66ec96668a972692076eeb9eeb9c93cd8d3725d728cfae7c70fbaca59b5a",
+    "supplied/marks/ligue-1-dark.webp": "114d18f14c27f88c3c9445d7fb4b73ff10de7794cbd6f624c5cf8e4cf150d5f0",
+    "supplied/marks/ligue-1.webp": "a4209906d3eaa10bdde5383bd6b77952621247eaade4004bfc5787363f092015",
+    "supplied/marks/premier-league.webp": "822bea42c66a5d3483ae857e48320cea39a230f1e2c8de3d45f17d864baceb4c"
   }
 }

@@ -65,7 +65,12 @@ test("every page can be reached, and left, with the site's own links", async ({ 
     "pages without a link to the home page",
   ).toEqual([]);
 
-  const teamPages = built.filter((p) => p.split("/").length === 4 && !p.endsWith("/matches/"));
+  // Team pages are /<league>/<team>/. The test-only identity check page
+  // (/identity-check/crests/, built only for these tests) has the same shape
+  // but is not a team page; it still has to pass every other check here.
+  const teamPages = built.filter(
+    (p) => p.split("/").length === 4 && !p.endsWith("/matches/") && !p.startsWith("/identity-check/"),
+  );
   expect(teamPages.length).toBeGreaterThan(0);
   expect(
     teamPages.filter((p) => !(seen.get(p) ?? []).includes(`/${p.split("/")[1]}/`)),

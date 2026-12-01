@@ -20,12 +20,35 @@
 //   4. Share images (src/data/share.ts): every page with a public address
 //      (og:url) names an og:image, and every og:image is a PNG in the build,
 //      1200 x 630, on the same site as the page.
+//   5. Private artwork (decision T2, src/identity/art-mode.ts). In a public
+//      build (the default, and every CI build), no file may be the owner's
+//      supplied artwork: none may have the bytes of a fingerprinted supplied
+//      file or of any file in the private folders on this machine (a renamed
+//      copy), no hashed image may be named after one (a re-encoded copy), and
+//      no page may carry the private-build marker. The test-only identity
+//      check page (built only for the browser tests) may not be in it either.
+//      This is the last of three safeguards; the first two keep private
+//      artwork out of the build graph in the first place.
+//   6. Crests and marks: every <img> of a crest or a mark comes from
+//      ClubCrest or LeagueMark (class "crest" or "league-mark"), is a
+//      same-origin /_astro/ file, is square with width and height set, at
+//      least 20 px (crests) or 16 px (marks), and has an alt attribute
+//      (empty when the name is written beside it).
 //
 // Usage: node scripts/check-build.mjs [folder]   (default: dist)
 // Exits with an error, listing every problem, if any check fails.
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { extname, join, relative } from "node:path";
+import { basename, extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PRIVATE_MARKER, artMode } from "../src/identity/art-mode.ts";
+
+const WEB = fileURLToPath(new URL("..", import.meta.url));
+const RASTER = new Set([".webp", ".png", ".jpg", ".jpeg", ".avif", ".gif"]);
+const CREST_MIN = 20;
+const MARK_MIN = 16;
+// Built only for the browser tests (TABLETALK_IDENTITY_CHECK=1); never in a real build.
+const TEST_PAGE = /(^|\/)identity-check\//;
 
 const TEXT = new Set([".html", ".css", ".js", ".mjs", ".json", ".xml", ".txt", ".svg", ".webmanifest"]);
 const FONTS = new Set([".woff2", ".woff", ".ttf", ".otf", ".eot"]);
@@ -197,16 +220,126 @@ function checkShareImage(dir, name, html) {
 }
 
 /** Every problem found in the build folder, as readable lines. */
-export function checkBuild(dir) {
+const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
+/** A file's original name: "lazio-small.Bx3_k9aQ.webp" (hashed by the build) or "lazio-small.webp" -> "lazio-small". */
+const stemOf = (name) =>
+  basename(name)
+    .replace(/\.[\w-]{8}(\.\w+)$/, "$1")
+    .replace(/\.\w+$/, "");
+
+/** What is known to be private artwork: the supplied files' fingerprints, and
+ *  the bytes and names of every file in the private folders on this machine. */
+export function privateArt(web = WEB) {
+  const hashes = new Map();
+  const stems = new Set();
+  const fixture = join(web, "tests/fixtures/approved-crests.json");
+  if (existsSync(fixture)) {
+    for (const [name, hash] of Object.entries(JSON.parse(readFileSync(fixture, "utf8")).files)) {
+      if (!name.startsWith("supplied/")) continue;
+      hashes.set(hash, name);
+      stems.add(stemOf(name));
+    }
+  }
+  for (const folder of ["crests", "marks"]) {
+    const dir = join(web, "src/identity/supplied", folder);
+    if (!existsSync(dir)) continue;
+    for (const file of readdirSync(dir)) {
+      if (file === "README.md") continue;
+      hashes.set(sha256(readFileSync(join(dir, file))), `supplied/${folder}/${file}`);
+      stems.add(stemOf(file));
+    }
+  }
+  return { hashes, stems };
+}
+
+/** The names of the site's own crest and mark files and of the private ones:
+ *  any image named like this is a crest or a mark. */
+function identityStems(known) {
+  const stems = new Set(known.stems);
+  for (const folder of ["crests", "marks"]) {
+    const dir = join(WEB, "src/identity", folder);
+    if (existsSync(dir)) for (const file of readdirSync(dir)) stems.add(stemOf(file));
+  }
+  return stems;
+}
+
+/** Problems with private artwork in a public build (check 5). */
+function checkPrivateArt(name, path, known, allowTestPage) {
+  const problems = [];
+  const hit = known.hashes.get(sha256(readFileSync(path)));
+  if (hit) problems.push(`${name}: private artwork in a public build (same bytes as ${hit})`);
+  else if (
+    name.startsWith("_astro/") &&
+    RASTER.has(extname(name).toLowerCase()) &&
+    known.stems.has(stemOf(name))
+  )
+    problems.push(`${name}: private artwork in a public build (named like supplied ${stemOf(name)})`);
+  if (!allowTestPage && TEST_PAGE.test(name))
+    problems.push(`${name}: the test-only identity check page is in the build`);
+  return problems;
+}
+
+/** An attribute's value; a bare attribute (Astro writes alt="" as `alt`) is "". */
+const attr = (tag, key) => {
+  const m = new RegExp(`\\s${key}(?:="([^"]*)")?(?=[\\s/>])`).exec(tag);
+  return m ? (m[1] ?? "") : undefined;
+};
+
+/** Every crest and mark image comes from ClubCrest or LeagueMark (check 6). */
+function checkIdentityImages(name, html, stems) {
+  const problems = [];
+  for (const [tag] of html.matchAll(/<img\b[^>]*>/g)) {
+    const src = attr(tag, "src") ?? "";
+    const cls = (attr(tag, "class") ?? "").split(/\s+/);
+    const crest = cls.includes("crest");
+    const mark = cls.includes("league-mark");
+    if (!crest && !mark) {
+      if (src.startsWith("/_astro/") && stems.has(stemOf(src)))
+        problems.push(`${name}: ${src} is a crest or mark not drawn by ClubCrest or LeagueMark`);
+      continue;
+    }
+    const what = `${name}: ${crest ? "crest" : "mark"} ${src}`;
+    if (!src.startsWith("/_astro/")) problems.push(`${what} is not a same-origin /_astro/ file`);
+    const width = Number(attr(tag, "width"));
+    const height = Number(attr(tag, "height"));
+    const min = crest ? CREST_MIN : MARK_MIN;
+    if (!width || width !== height) problems.push(`${what} has no square width and height`);
+    else if (width < min) problems.push(`${what} is ${width} px, under the ${min} px minimum`);
+    if (attr(tag, "alt") === undefined) problems.push(`${what} has no alt attribute`);
+  }
+  return problems;
+}
+
+/**
+ * Checks a finished build. `mode`: the build's artwork mode (default: from
+ * TABLETALK_ART, as the build read it); private artwork is looked for in a
+ * public build. `known`: what is private (default: privateArt()).
+ * `allowTestPage`: the browser tests' build may hold the identity check page.
+ */
+export function checkBuild(
+  dir,
+  {
+    mode = artMode(),
+    known = privateArt(),
+    allowTestPage = process.env["TABLETALK_IDENTITY_CHECK"] === "1",
+  } = {},
+) {
   const problems = [];
   const names = [];
+  const stems = identityStems(known);
   for (const path of files(dir)) {
     const name = relative(dir, path).replaceAll("\\", "/");
     names.push(name);
     const extension = extname(path).toLowerCase();
+    if (mode === "public") problems.push(...checkPrivateArt(name, path, known, allowTestPage));
     if (TEXT.has(extension)) {
       const text = readFileSync(path, "utf8");
-      if (extension === ".html") problems.push(...checkShareImage(dir, name, text));
+      if (extension === ".html") {
+        problems.push(...checkShareImage(dir, name, text));
+        problems.push(...checkIdentityImages(name, text, stems));
+        if (mode === "public" && text.includes(`name="${PRIVATE_MARKER}"`))
+          problems.push(`${name}: marked as a private build, in a public build`);
+      }
       const lines = text.split("\n");
       lines.forEach((line, i) => {
         const match = LOCAL.exec(line);
@@ -225,13 +358,18 @@ export function checkBuild(dir) {
 // Run from the command line.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dir = process.argv[2] ?? "dist";
-  const problems = checkBuild(dir);
+  const mode = artMode();
+  const problems = checkBuild(dir, { mode });
   if (problems.length > 0) {
     console.error(`[check-build] ${dir}: ${problems.length} problem(s):\n  ${problems.join("\n  ")}`);
     process.exit(1);
   }
   console.log(
     `[check-build] ${dir}: no local addresses, fonts are Latin/Latin Extended WOFF2 only, ` +
-      "_headers complete with one Cache-Control per file, share images in place",
+      "_headers complete with one Cache-Control per file, share images in place, " +
+      "crests and marks only through ClubCrest and LeagueMark, " +
+      (mode === "public"
+        ? "no private artwork (public build)"
+        : "PRIVATE build: contains the owner's uncleared artwork, never deploy it"),
   );
 }

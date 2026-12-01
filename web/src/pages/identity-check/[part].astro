@@ -1,0 +1,88 @@
+---
+// TEST ONLY: the identity check page for the browser tests
+// (tests/e2e/identity.spec.ts). Built only when TABLETALK_IDENTITY_CHECK=1,
+// which only the browser tests' build sets (playwright.config.ts); in every
+// other build getStaticPaths returns nothing, so the page doesn't exist, and
+// scripts/check-build.mjs fails any real build that has it.
+//
+// It shows crests and marks exactly as pages will, through ClubCrest,
+// LeagueMark and TeamName: the clubs with theme variants (Juventus and
+// Venezia dark, Lazio light: present only in a private build), a club
+// without, a club with no crest yet (fallback), long names, and the marks.
+import ClubCrest from "../../components/ClubCrest.astro";
+import LeagueMark from "../../components/LeagueMark.astro";
+import TeamName from "../../components/TeamName.astro";
+import Base from "../../layouts/Base.astro";
+
+export function getStaticPaths() {
+  return process.env["TABLETALK_IDENTITY_CHECK"] === "1" ? [{ params: { part: "crests" } }] : [];
+}
+
+const CLUBS = [
+  ["juventus", "Juventus"],
+  ["venezia", "Venezia"],
+  ["lazio", "Lazio"],
+  ["arsenal", "Arsenal"],
+  ["burnley", "Burnley"],
+] as const;
+const SIZES = [20, 24, 48, 120] as const;
+const MARKS = [
+  ["ligue-1", "Ligue 1"],
+  ["premier-league", "Premier League"],
+  ["serie-a", "Serie A"],
+] as const;
+const ROWS = ["Lazio", "Borussia Mönchengladbach", "Brighton & Hove Albion", "Burnley", "Juventus"];
+---
+
+<Base title="Identity check" description="Test page for the browser tests." noindex>
+  <h1>Identity check</h1>
+  <section aria-label="Crests">
+    {CLUBS.map(([slug, name]) => (
+      <p>
+        {SIZES.map((size) => (
+          <span data-crest={`${slug}-${size}`}>
+            <ClubCrest slug={slug} name={name} size={size} loading="eager" />
+          </span>
+        ))}
+      </p>
+    ))}
+  </section>
+  <section aria-label="Marks">
+    {MARKS.map(([slug, name]) => (
+      <p>
+        {[16, 24, 48].map((size) => (
+          <span data-mark={`${slug}-${size}`}>
+            <LeagueMark slug={slug} name={name} size={size} />
+          </span>
+        ))}
+      </p>
+    ))}
+  </section>
+  <section aria-label="Rows">
+    <ul data-rows>
+      {ROWS.map((name) => (
+        <li data-row={name}>
+          <TeamName name={name} />
+        </li>
+      ))}
+    </ul>
+    <ul data-rows-narrow>
+      {ROWS.map((name) => (
+        <li data-row={name}>
+          <TeamName name={name} size={24} />
+        </li>
+      ))}
+    </ul>
+  </section>
+</Base>
+
+<style>
+  [data-rows-narrow] {
+    width: 9rem;
+  }
+
+  ul {
+    list-style: none;
+    padding: 0;
+  }
+</style>

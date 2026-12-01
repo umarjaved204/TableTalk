@@ -64,6 +64,10 @@ permissions: {}
 # sitemap and robots.txt.
 env:
   SITE_URL: https://tabletalk.fyi
+  # Public artwork only (web/src/identity/art-mode.ts): the owner's supplied
+  # artwork is uncleared and never reaches a deployed build. Public is also
+  # the default; it is set here so the deploy never depends on a default.
+  TABLETALK_ART: public
 
 jobs:
   build-site:
@@ -219,6 +223,11 @@ jobs:
           WRANGLER_SEND_METRICS: "false"
         run: |
           test -f dist/_headers || { echo "::error::The built site has no _headers file."; exit 1; }
+          # A private build (TABLETALK_ART=private) marks every page; never deploy one.
+          if grep -rlq 'name="tabletalk-artwork"' dist; then
+            echo "::error::This build contains private artwork (tabletalk-artwork marker). Not deployed."
+            exit 1
+          fi
           ./node_modules/.bin/wrangler deploy
 
       # The new files take a moment to reach every Cloudflare location. Once

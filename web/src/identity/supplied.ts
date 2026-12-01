@@ -122,6 +122,10 @@ export interface SuppliedCrest {
   /** The dark-theme files (<slug>-dark and <slug>-small-dark), where the
    *  artwork has them: what was changed for contrast, and nothing else. */
   dark?: string;
+  /** The light-theme files (<slug>-light and <slug>-small-light), shown on
+   *  Matchday and Programme instead, where the artwork has them: what was
+   *  changed for contrast, and nothing else. */
+  light?: string;
 }
 
 const PREMIER_LEAGUE_PROVENANCE =
@@ -160,14 +164,14 @@ function ligue1(note: string): SuppliedCrest {
 }
 
 /** A Serie A supplied crest: every one is used at every size, like the Premier League's, La Liga's and the Bundesliga's. */
-function serieA(note: string, dark?: string): SuppliedCrest {
+function serieA(note: string, dark?: string, light?: string): SuppliedCrest {
   const crest: SuppliedCrest = {
     label: SUPPLIED_CREST_LABEL,
     provenance: SERIE_A_PROVENANCE,
     changes: SERIE_A_CHANGES,
     resemblance: { level: "high", note: `${note} ${CAUTION}` },
   };
-  return dark ? { ...crest, dark } : crest;
+  return { ...crest, ...(dark ? { dark } : {}), ...(light ? { light } : {}) };
 }
 
 /** A Bundesliga supplied crest: every one is used at every size, like the Premier League's and La Liga's. */
@@ -306,6 +310,8 @@ export const SUPPLIED_CRESTS: Readonly<Record<string, SuppliedCrest>> = {
   ),
   lazio: serieA(
     "Very close: a gold and white eagle with spread wings perched on a small shield lettered S.S. LAZIO over sky-blue and white stripes is the official badge's arrangement and style.",
+    undefined,
+    "Light themes (approved 1 Dec 2026, decision V2): the approved artwork unchanged (eagle, shield, lettering, colours) with a thin outline drawn under it, only where the nearest art pixel is pale (relative luminance above 0.40), in that pixel's own colour at half its value: deep gold under the gold eagle, grey under the white edges, darker sky blue under the sky blue. 9 source px (about 1.4 px) in the 240 px file and 28 source px (about 0.9 px) in the 48 px file. The art with its outline is fitted inside the usual 4 px and 1 px transparent margin (98.9% and 96.4% of the original scale, centring and proportions unchanged), so every edge pixel is transparent. No plate, glow or shadow. The original measured 1.3 to 1.6:1 at its edge on Matchday and Programme, the outlined files 1.7 to 2.2:1. Dark themes and High Contrast keep the original files.",
   ),
   lecce: serieA(
     "Close: U.S. LECCE and 1908 in gold with a yellow and red rule over a gold oak with a wolf at its roots, on a navy shield in a gold edge, follows the official badge.",
