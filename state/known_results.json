@@ -4632,6 +4632,18 @@
    "recorded_at": "2026-10-20T17:50:20Z",
    "season": "2026-27"
   },
+  "premier_league|2026-27|Coventry City|Ipswich Town": {
+   "away_goals": 0,
+   "away_team": "Ipswich Town",
+   "competition": "premier_league",
+   "date": "2026-12-01",
+   "home_goals": 2,
+   "home_team": "Coventry City",
+   "kickoff_utc": "2026-12-01T20:00:00Z",
+   "match_id": "fdorg:560668",
+   "recorded_at": "2026-12-02T00:15:56Z",
+   "season": "2026-27"
+  },
   "premier_league|2026-27|Coventry City|Newcastle United": {
    "away_goals": 1,
    "away_team": "Newcastle United",
