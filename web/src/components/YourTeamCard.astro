@@ -9,17 +9,24 @@
 //   data-fav-if / -unless="key"  removed when the key is missing / present
 // Same display rules as everywhere: whole percentages, "<1%" and ">99%",
 // never 0% or 100% (the values are formatted at build time).
+//
+// The club's crest (48 px, the full artwork) is not a field: the page holds
+// one small template per club with its ClubCrest (index.astro), and the fill
+// script copies the favourite's into data-fav-crest (favourite-head.js).
 const CHANCES = [0, 1, 2, 3]; // title, top four or five, relegation, play-off place
 ---
 
 <article class="your-team" aria-labelledby="your-team-heading">
   <div class="top">
-    <p class="eyebrow">Your team</p>
-    <h2 id="your-team-heading">
-      <span class="star-icon" aria-hidden="true"></span>
-      <a class="name" data-fav-attrs="href:th" data-fav-field="n"></a>
-    </h2>
-    <p class="context" data-fav-field="x"></p>
+    <span class="crest-hole" data-fav-crest></span>
+    <div class="who">
+      <p class="eyebrow">Your team</p>
+      <h2 id="your-team-heading">
+        <span class="star-icon" aria-hidden="true"></span>
+        <a class="name" data-fav-attrs="href:th" data-fav-field="n"></a>
+      </h2>
+      <p class="context" data-fav-field="x"></p>
+    </div>
   </div>
 
   <dl class="chances">
@@ -75,10 +82,15 @@ const CHANCES = [0, 1, 2, 3]; // title, top four or five, relegation, play-off p
   </div>
 
   <p class="links">
-    <a data-fav-attrs="href:lh" data-fav-field="lt"></a>
-    <button type="button" class="link-button" data-fav-action="open-picker">
+    <a class="button primary" data-fav-attrs="href:th">
+      <span>
+        View <span data-fav-field="n"></span>
+      </span>
+    </a>
+    <button type="button" class="button" data-fav-action="open-picker">
       Change team
     </button>
+    <a class="table-link" data-fav-attrs="href:lh" data-fav-field="lt"></a>
   </p>
 </article>
 
@@ -92,9 +104,21 @@ const CHANCES = [0, 1, 2, 3]; // title, top four or five, relegation, play-off p
     background: var(--surface);
   }
 
+  /* The crest beside the eyebrow, the name and the context line. */
   .top {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .top :global(.crest) {
+    flex: none;
+  }
+
+  .who {
     display: grid;
     gap: var(--space-1);
+    min-width: 0;
   }
 
   .eyebrow {
@@ -111,8 +135,10 @@ const CHANCES = [0, 1, 2, 3]; // title, top four or five, relegation, play-off p
     align-items: center;
     gap: var(--space-2);
     font-size: var(--step-3);
-    text-transform: none;
-    letter-spacing: 0;
+    line-height: 1.05;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    overflow-wrap: anywhere;
   }
 
   /* The name links to the team's page: the heading's colour, a light underline. */
@@ -236,28 +262,52 @@ const CHANCES = [0, 1, 2, 3]; // title, top four or five, relegation, play-off p
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0 var(--space-4);
+    gap: var(--space-2) var(--space-3);
   }
 
-  .links a {
+  .links .button {
+    text-decoration: none;
+  }
+
+  .table-link {
     display: inline-flex;
     align-items: center;
     min-height: var(--tap-main);
+    margin-left: var(--space-1);
   }
 
-  @media (width >= 900px) {
+  /* Wide screens: three parts side by side, as in a match programme's team
+     panel: who (with the buttons), the season chances, the next match. */
+  @media (width >= 960px) {
     .your-team {
-      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.15fr);
+      grid-template-areas:
+        "top chances next"
+        "links chances next";
+      align-items: start;
       column-gap: var(--space-6);
+      padding: var(--space-5) var(--space-6);
     }
 
-    .top,
+    .top {
+      grid-area: top;
+    }
+
     .links {
-      grid-column: 1 / -1;
+      grid-area: links;
+    }
+
+    .chances {
+      grid-area: chances;
+      align-self: center;
+      padding-left: var(--space-6);
+      border-left: 1px solid var(--border);
     }
 
     .next {
-      padding: 0 0 0 var(--space-5);
+      grid-area: next;
+      align-self: center;
+      padding: 0 0 0 var(--space-6);
       border-top: 0;
       border-left: 1px solid var(--border);
     }

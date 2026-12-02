@@ -139,6 +139,41 @@ test.describe("phone tabs on the matches page", () => {
 });
 
 test.describe("home page", () => {
+  // UI audit PR 4 (folded into page-home): on a 360 x 740 phone the first
+  // forecast percentage is on the first screen, with or without a team chosen.
+  // Without one, the "Pick your team" prompt and the facts strip come after
+  // the league cards.
+  for (const team of [null, "arsenal"] as const) {
+    test(`360 x 740: the first percentage is on the first screen${team ? " (a team chosen)" : ""}`, async ({
+      page,
+    }) => {
+      if (team)
+        await page.addInitScript(
+          (t) =>
+            localStorage.setItem(
+              "tabletalk-favourite",
+              JSON.stringify({ v: 1, team: t, name: "Arsenal", league: "premier_league" }),
+            ),
+          team,
+        );
+      await openAs(page, "/", LIGHT, 360);
+      await page.setViewportSize({ width: 360, height: 740 });
+      const bottom = await page.evaluate(() =>
+        Math.min(
+          ...[...document.querySelectorAll(".your-team .chances dd, .card .chance")]
+            .filter((e) => e.checkVisibility())
+            .map((e) => e.getBoundingClientRect().bottom + scrollY),
+        ),
+      );
+      expect(bottom).toBeLessThanOrEqual(740);
+      if (!team) {
+        const prompt = await page.locator(".prompt").boundingBox();
+        const cards = await page.locator(".cards").boundingBox();
+        expect(prompt!.y, "the prompt comes after the league cards on a phone").toBeGreaterThan(cards!.y);
+      }
+    });
+  }
+
   test("a card per league: title races at a glance, three per race, with bars", async ({ page }) => {
     await openAs(page, "/", LIGHT, 1440);
     const pl = page.locator('[data-league-card="premier_league"]');
@@ -180,8 +215,23 @@ test.describe("home page", () => {
     await openAs(page, "/", LIGHT, 1440);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Season forecasts for five leagues");
     await expect(page.locator(".lede")).toHaveText(
-      "Season chances are the share of 10,000 simulated seasons that ended that way. Updated every night.",
+      "Title, top-place and relegation chances for the Premier League, Bundesliga, La Liga, Serie A and Ligue 1.",
     );
+    await expect(page.locator(".hero .explain")).toHaveText(
+      "Season chances are the share of 10,000 simulated seasons that ended that way.",
+    );
+    // The facts strip under the hero (wide screens; phones show the copy after the cards).
+    await expect(page.locator(".promises-top")).toBeVisible();
+    await expect(page.locator(".promises-bottom")).toBeHidden();
+    await expect(page.locator(".promises-top")).toContainText("Updated every night");
+    await expect(page.locator(".promises-top")).toContainText("10,000 simulated seasons");
+    // Its line icons are styled (22 px, outline only), not raw black shapes.
+    const icons = await page
+      .locator(".promises-top svg")
+      .evaluateAll((svgs) =>
+        svgs.map((s) => ({ w: Math.round(s.getBoundingClientRect().width), fill: getComputedStyle(s).fill })),
+      );
+    expect(icons).toEqual(Array(4).fill({ w: 22, fill: "none" }));
     await page.getByRole("link", { name: "How to read the numbers" }).click();
     await expect(page).toHaveURL(/\/methodology\/#reading$/);
     await expect(page.getByRole("heading", { name: "5. How to read the numbers" })).toBeInViewport();
@@ -190,8 +240,10 @@ test.describe("home page", () => {
   test("last update and the track record line, linking to its page", async ({ page }) => {
     await openAs(page, "/", LIGHT, 1440);
     await expect(page.locator(".facts")).toContainText("Last update 29 Sept, 18:56");
-    await expect(page.locator(".track-record")).toContainText(
-      "183 matches scored. Compared with league-average forecasts: model better. Compared with bookmakers' odds: too few to judge so far.",
+    const record = page.locator(".track-record");
+    await expect(record.getByRole("heading", { level: 2 })).toHaveText("183 matches scored");
+    await expect(record).toContainText(
+      "Compared with league-average forecasts: model better. Compared with bookmakers' odds: too few to judge so far.",
     );
     await page.getByRole("link", { name: "How the predictions have done" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Track record");

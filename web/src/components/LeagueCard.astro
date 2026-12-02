@@ -1,8 +1,9 @@
 ---
-// One league on the home page: "title races at a glance". The three teams
-// most likely to win the title and the three most likely to be relegated,
-// each with its chance and a mini bar, and how recent the results are.
-// Values come from src/data/home.ts.
+// One league on the home page: "title races at a glance". The league's mark
+// and name, then the three teams most likely to win the title and the three
+// most likely to be relegated, each with its crest (TeamName, 20 px), its
+// chance and a mini bar, and how recent the results are. Values come from
+// src/data/home.ts.
 //
 // Always three per race, so every card is the same height. The number is
 // always printed; the bar is decorative (aria-hidden). Title bars are the
@@ -14,7 +15,8 @@ import type { LeagueData } from "../data/models.ts";
 import { teamSlug } from "../data/teams.ts";
 import { formatPlaces } from "../format/number.ts";
 import { formatChance } from "../format/probability.ts";
-import FavName from "./FavName.astro";
+import LeagueMark from "./LeagueMark.astro";
+import TeamName from "./TeamName.astro";
 import UpdatedStamp from "./UpdatedStamp.astro";
 
 interface Props {
@@ -41,12 +43,15 @@ const length = (chance: number) => Math.round(chance * 1000) / 10;
 ---
 
 <article class="card" aria-labelledby={`card-${league.slug}`} data-league-card={league.id}>
-  <h2 id={`card-${league.slug}`}>
-    <a class="title-link" href={`/${league.slug}/`}>
-      {league.name}
-    </a>
-    {data.state === "ready" && <span class="season">{data.season}</span>}
-  </h2>
+  <div class="head">
+    <LeagueMark slug={league.slug} name={league.name} size={32} />
+    <h2 id={`card-${league.slug}`}>
+      <a class="title-link" href={`/${league.slug}/`}>
+        {league.name}
+      </a>
+      {data.state === "ready" && <span class="season">{data.season}</span>}
+    </h2>
+  </div>
 
   {data.state === "ready" ? (
     <>
@@ -56,7 +61,7 @@ const length = (chance: number) => Math.round(chance * 1000) / 10;
           <ol>
             {race.leaders.map((leader) => (
               <li data-team={teamSlug(leader.team)}>
-                <FavName name={leader.team} />
+                <TeamName name={leader.team} />
                 <span class="chance">{formatChance(leader.chance)}</span>
                 <svg
                   class="bar"
@@ -121,12 +126,23 @@ const length = (chance: number) => Math.round(chance * 1000) / 10;
     background: var(--surface);
   }
 
-  h2 {
+  /* The league's mark beside its name and season. */
+  .head {
     display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 var(--space-2);
+    align-items: center;
+    gap: var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--border);
+  }
+
+  h2 {
+    display: grid;
+    gap: 0;
+    min-width: 0;
     font-size: var(--step-2);
+    line-height: 1.05;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
   }
 
   .title-link {
@@ -152,8 +168,11 @@ const length = (chance: number) => Math.round(chance * 1000) / 10;
 
   .season {
     color: var(--text-muted);
-    font-size: var(--step-0);
+    font-family: var(--font-text);
+    font-size: var(--step--1);
     font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
   }
 
   .race {
@@ -178,19 +197,22 @@ const length = (chance: number) => Math.round(chance * 1000) / 10;
     list-style: none;
   }
 
-  /* Name and number on one line, the bar under both. */
+  /* Crest and name, then the number, on one line; the bar under both. */
   li {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: 2px var(--space-2);
+    align-items: center;
+    gap: 4px var(--space-2);
     font-size: var(--step--1);
+  }
+
+  li :global(.crest-row) {
+    display: flex;
   }
 
   li :global(.fav-name) {
     font-weight: 600;
     line-height: 1.2;
-    overflow-wrap: anywhere;
   }
 
   /* Scoreboard digits: the display face, bold, equal-width figures. */

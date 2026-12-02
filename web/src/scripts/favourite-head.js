@@ -217,6 +217,14 @@
       hole.textContent = text(hole.getAttribute("data-fav-text"));
     });
     if (values) fillValues(content, values);
+    // The club's crest (home page card): the page has one small template per
+    // club ("crest:<slug>", made by ClubCrest), copied into data-fav-crest.
+    var crestHole = content.querySelector("[data-fav-crest]");
+    if (crestHole) {
+      var crest = findTemplate(slot, "crest:" + current.team);
+      if (crest) crestHole.replaceWith(crest.content.cloneNode(true));
+      else crestHole.remove();
+    }
     // A table column for this team: the template holds one cell per row of
     // the table named by data-fav-columns-for, in the same row order.
     var columns = content.querySelector("[data-fav-columns-for]");
