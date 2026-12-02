@@ -12,7 +12,7 @@ import type { TeamRow, Zone } from "../data/models.ts";
 import { formatPoints, formatRange, formatSigned } from "../format/number.ts";
 import { formatChance } from "../format/probability.ts";
 import { teamSlug } from "../data/teams.ts";
-import FavName from "./FavName.astro";
+import TeamName from "./TeamName.astro";
 
 interface Props {
   leagueName: string;
@@ -114,7 +114,7 @@ const firstZone = zones[0]?.id;
               {r.zone && <span class="visually-hidden">, {zoneLabel.get(r.zone.id)}</span>}
             </td>
             <th scope="row" class="team">
-              <FavName name={r.team} />
+              <TeamName name={r.team} />
               {r.pointsDeducted !== 0 && (
                 <sup>
                   <a href="#deductions" aria-label="points deduction, see note">
@@ -347,10 +347,12 @@ const firstZone = zones[0]?.id;
     color: var(--text-muted);
   }
 
+  /* The crest and its gap (20 + 8 px) are added to the column, so names get
+     the same room as before crests and wrap in the same places. */
   .team {
     left: 2.6rem;
-    min-width: 8.5rem;
-    max-width: 11rem;
+    min-width: calc(8.5rem + 28px);
+    max-width: calc(11rem + 28px);
     white-space: normal;
     text-align: left;
     font-weight: 600;
@@ -379,6 +381,19 @@ const firstZone = zones[0]?.id;
     box-shadow:
       inset 0 2px 0 var(--fav-ring, transparent),
       inset 0 -2px 0 var(--fav-ring, transparent);
+  }
+
+  /* The 20 px crest is taller than a line of the name (16.8 px): it overlaps
+     its line by the difference, so it doesn't make the row taller. With
+     enlarged text the line is taller than the crest and nothing changes. */
+  .team :global(.crest) {
+    margin-block: min(0px, calc((1lh - 20px) / 2));
+  }
+
+  /* A block-level row in the cell: as an inline box it would sit on the
+     text's baseline and add a sliver of height under it. */
+  .team :global(.crest-row) {
+    display: flex;
   }
 
   .team sup a {
