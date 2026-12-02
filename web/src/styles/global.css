@@ -152,11 +152,15 @@ abbr[title] {
   white-space: nowrap;
 }
 
+/* Hidden above the page by its own height (not a fixed offset), so it stays
+   out of view at any text size, plus 4px so sub-pixel rounding on
+   high-density screens can't leave a sliver showing; shown when focused. */
 .skip-link {
   position: absolute;
   left: var(--space-4);
-  top: calc(-1 * var(--space-12));
+  top: 0;
   z-index: 10;
+  transform: translateY(calc(-100% - var(--space-1)));
   padding: var(--space-2) var(--space-4);
   background: var(--accent);
   color: var(--on-accent);
@@ -165,7 +169,7 @@ abbr[title] {
 }
 
 .skip-link:focus {
-  top: var(--space-4);
+  transform: translateY(var(--space-4));
 }
 
 /* Small caps-style labels used across components. */

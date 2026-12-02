@@ -1,19 +1,34 @@
 ---
-// Brand, the two site-wide pages, "Your team" and the theme picker.
-// Narrow screens: brand and Appearance on the first row; the links and "Your
-// team" share the second (three pill buttons don't fit 360px). From 800px
-// everything sits on one row. Both breakpoints are chosen so the header has
-// the same height in Barlow and in the fallback font at every width
-// (tests/e2e/favourites.spec.ts checks 320-1400px), so a late font can't
-// move the page.
+// The site header: one row at every width (normal text size).
+//
+//   brand · Leagues menu · Track record · Methodology · Your team · Appearance
+//
+// The Leagues menu is an HTML popover (no script: it opens, closes on Escape
+// or a click outside, and works with JavaScript off). It lists the five
+// leagues, each with its mark, and a link to that league's matches. Below
+// 800px the button is called "Menu" and the menu also holds Track record and
+// Methodology, which leave the row; "Your team" and Appearance are icons
+// (their names are kept for screen readers). A browser without popovers
+// gets no menu button at all: the footer lists the five leagues on every page.
+//
+// The row never wraps at normal text size, so its height is the same in
+// Barlow and in the fallback font at every width (tests/e2e/favourites.spec.ts
+// checks 320-1400px) and a late font can't move the page. With enlarged text
+// it wraps instead (container query below, measured in em).
+import { LEAGUES } from "../data/leagues.ts";
 import FavouritePicker from "./FavouritePicker.astro";
+import LeagueMark from "./LeagueMark.astro";
 import ThemePicker from "./ThemePicker.astro";
 
 const path = Astro.url.pathname;
-const LINKS = [
+const PAGES = [
   { href: "/track-record/", text: "Track record" },
   { href: "/methodology/", text: "Methodology" },
 ];
+// The menu button is marked as the current section on a league's pages
+// (its table, its matches and its teams).
+const inLeague = LEAGUES.some((league) => path.startsWith(`/${league.slug}/`));
+const current = (href: string) => (path === href ? "page" : undefined);
 ---
 
 <header class="site-header">
@@ -28,10 +43,64 @@ const LINKS = [
     </a>
     <nav class="site-nav" aria-label="Site">
       <ul>
-        {LINKS.map((link) => (
-          <li>
-            <a href={link.href} aria-current={path === link.href ? "page" : undefined}>
-              {link.text}
+        <li class="menu-item">
+          <button
+            type="button"
+            class="menu-button"
+            popovertarget="site-menu"
+            data-in-league={inLeague ? "" : undefined}
+          >
+            <svg class="bars" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+              <path d="M3 5.5h14M3 10h14M3 14.5h14"></path>
+            </svg>
+            <span class="wide">Leagues</span>
+            <span class="narrow">Menu</span>
+            <svg class="chevron" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+              <path d="M2.5 4.5 6 8l3.5-3.5"></path>
+            </svg>
+          </button>
+          <div id="site-menu" class="menu" popover>
+            <div class="menu-panel">
+              <p class="menu-title" id="site-menu-leagues">
+                Leagues
+              </p>
+              <ul class="leagues" aria-labelledby="site-menu-leagues">
+                {LEAGUES.map((league) => (
+                  <li>
+                    <a
+                      class="menu-link league"
+                      href={`/${league.slug}/`}
+                      aria-current={current(`/${league.slug}/`)}
+                    >
+                      <LeagueMark slug={league.slug} name={league.name} size={24} loading="lazy" />
+                      {league.name}
+                    </a>
+                    <a
+                      class="menu-link matches"
+                      href={`/${league.slug}/matches/`}
+                      aria-current={current(`/${league.slug}/matches/`)}
+                    >
+                      Matches<span class="visually-hidden"> in {league.inSentence}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <ul class="pages">
+                {PAGES.map((page) => (
+                  <li>
+                    <a class="menu-link" href={page.href} aria-current={current(page.href)}>
+                      {page.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </li>
+        {PAGES.map((page) => (
+          <li class="page-link">
+            <a href={page.href} aria-current={current(page.href)}>
+              {page.text}
             </a>
           </li>
         ))}
@@ -46,6 +115,26 @@ const LINKS = [
   </div>
 </header>
 
+<script>
+  // Screen readers are told whether the menu is open: Chromium doesn't
+  // report it for a popover's button by itself. Without JavaScript the menu
+  // works the same, without that announcement (and below).
+  const menu = document.getElementById("site-menu");
+  const button = document.querySelector<HTMLButtonElement>('[popovertarget="site-menu"]');
+  if (menu && button) {
+    button.setAttribute("aria-expanded", "false");
+    menu.addEventListener("toggle", (event) => {
+      button.setAttribute("aria-expanded", String((event as ToggleEvent).newState === "open"));
+    });
+    // A link focused by keyboard is scrolled fully into the panel: WebKit
+    // only scrolls to one that is wholly out of view, so a link half under
+    // the panel's edge on a short screen would stay half hidden.
+    menu.addEventListener("focusin", (event) => {
+      if (event.target instanceof HTMLElement) event.target.scrollIntoView({ block: "nearest" });
+    });
+  }
+</script>
+
 <style>
   .site-header {
     background: var(--surface);
@@ -56,10 +145,9 @@ const LINKS = [
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--space-2) var(--space-4);
-    min-height: 56px;
-    padding-block: var(--space-1);
+    gap: var(--space-2) var(--space-2);
+    min-height: 64px;
+    padding-block: var(--space-2);
 
     /* For the enlarged-text rule below (@container, measured in em). */
     container-type: inline-size;
@@ -67,9 +155,11 @@ const LINKS = [
 
   .brand {
     display: inline-flex;
+    flex: none;
     align-items: center;
     gap: var(--space-2);
     min-height: var(--tap-main);
+    margin-right: auto;
     font-family: var(--font-display);
     font-weight: 700;
     font-size: var(--step-2);
@@ -79,65 +169,34 @@ const LINKS = [
     text-decoration: none;
   }
 
-  /* Narrow screens: row 1 = brand + Appearance; row 2 = links + Your team.
-     Row 2 never wraps at normal text size, so its height is the same
-     whichever font is showing: the fallback font is wider than Barlow, and a
-     row that wrapped only before the web font arrived would push the whole
-     page down when it did (layout shift). The links are a little smaller on
-     phones so the row fits even in the fallback font at 320px; if it ever
-     doesn't (another device's fallback), the links scroll sideways, like the
-     league switcher. With enlarged text the row wraps instead (container
-     query below, measured in em, so it follows the text size, not the font). */
-  .theme {
-    order: 1;
-  }
-
-  .site-nav {
-    order: 3;
-    flex: 1 1 0;
-    min-width: 0;
-  }
-
-  .favourite {
-    order: 4;
-    flex: none;
-  }
-
-  /* Forces the line break between the two rows. */
-  .bar::after {
-    content: "";
-    order: 2;
-    flex-basis: 100%;
-  }
-
-  /* On the second row the button looks like the links next to it. */
-  .favourite :global(.open) {
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
+  .mark {
+    width: 28px;
+    height: 28px;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.6;
   }
 
   .site-nav ul {
     display: flex;
-    flex-wrap: nowrap;
-    gap: 0 var(--space-4);
+    align-items: center;
+    gap: 0 var(--space-5);
     margin: 0;
     padding: 0;
     list-style: none;
-    overflow-x: auto;
-    scrollbar-width: none;
   }
 
-  .site-nav li {
-    flex: none;
-  }
-
-  .site-nav a {
+  /* The row's links and the menu button share one look. */
+  .page-link a,
+  .menu-button {
     display: inline-flex;
     align-items: center;
+    gap: var(--space-2);
     min-height: var(--tap-main);
+    padding: 0;
+    border: 0;
     border-bottom: 3px solid transparent;
+    background: none;
     color: var(--text-muted);
     font-family: var(--font-display);
     font-size: var(--step-0);
@@ -145,83 +204,300 @@ const LINKS = [
     text-transform: uppercase;
     letter-spacing: 0.05em;
     text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
   }
 
-  @media (width < 800px) {
-    .site-nav a,
-    .favourite :global(.open) {
-      font-size: var(--step--1);
-      letter-spacing: 0.03em;
-    }
-  }
-
-  /* Enlarged text (the bar is narrower than 17.5 of its own ems: never at
-     normal size on a 320px screen, always at 200% on a phone): the links
-     wrap, and "Your team" takes its own line. */
-  @container (width < 17.5em) {
-    .site-nav ul {
-      flex-wrap: wrap;
-      overflow-x: visible;
-    }
-
-    .site-nav {
-      flex-basis: 100%;
-    }
-
-    .favourite {
-      flex-basis: 100%;
-    }
-  }
-
-  .site-nav a:hover {
+  .page-link a:hover,
+  .menu-button:hover,
+  .menu-button:has(+ :popover-open) {
     color: var(--text);
   }
 
-  .site-nav a[aria-current="page"] {
+  .page-link a[aria-current="page"],
+  .menu-button[data-in-league] {
     color: var(--text);
     border-bottom-color: var(--accent);
   }
 
-  /* The narrowest phones: a smaller brand, so row 1 fits in either font. */
-  @media (width < 360px) {
+  .bars,
+  .chevron {
+    flex: none;
+    fill: none;
+    stroke: currentcolor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .bars {
+    display: none;
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.8;
+  }
+
+  .chevron {
+    width: 12px;
+    height: 12px;
+    stroke-width: 1.6;
+    transition: transform var(--dur-1) ease-out;
+  }
+
+  .menu-button:has(+ :popover-open) .chevron {
+    transform: rotate(180deg);
+  }
+
+  .narrow {
+    display: none;
+  }
+
+  /* "Your team" is an outlined pill on wide screens. */
+  .favourite :global(.open) {
+    border-color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .favourite :global(.open .icon) {
+    background: var(--accent);
+  }
+
+  /* The menu: a panel under the header, in the browser's top layer. Where
+     the browser supports anchor positioning it sits under its button.
+     The popover itself is an invisible frame from there to the bottom of the
+     screen (clicks go through it, so a click beside the panel still closes
+     the menu); the panel inside is as tall as its links, up to the frame,
+     and scrolls beyond that. So on a short or landscape screen, or with
+     enlarged text, every link stays reachable, and a link focused by
+     keyboard is scrolled into view in every browser (WebKit doesn't scroll
+     the page to a link in the top layer). */
+  .menu {
+    position: fixed;
+    inset: auto;
+    top: 64px;
+    bottom: var(--space-2);
+    left: max(var(--gutter), calc((100% - var(--content-max)) / 2 + var(--gutter)));
+    width: min(380px, calc(100% - 2 * var(--gutter)));
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    pointer-events: none;
+  }
+
+  /* A column, so the panel can shrink to the frame (a percentage max-height
+     doesn't hold it in WebKit). Only while open: the browser hides it otherwise. */
+  .menu:popover-open {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .menu-panel {
+    flex: 0 1 auto;
+    min-height: 0;
+    padding: var(--space-3);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--space-3);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-2);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-2);
+    pointer-events: auto;
+  }
+
+  @supports (anchor-name: --a) {
+    .menu-button {
+      anchor-name: --site-menu;
+    }
+
+    .menu {
+      position-anchor: --site-menu;
+      top: calc(anchor(bottom) + var(--space-1));
+      left: anchor(left);
+      position-try-fallbacks: flip-inline;
+    }
+  }
+
+  .menu-title {
+    margin: 0 0 var(--space-1);
+    padding-inline: var(--space-2);
+    color: var(--text-muted);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .menu ul {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* With enlarged text a league's Matches link moves under its name. */
+  .leagues li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-2);
+  }
+
+  .menu-link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--tap-main);
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-1);
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .menu-link:hover {
+    background: var(--surface);
+  }
+
+  .menu-link[aria-current="page"] {
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+
+  .league {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .league :global(.league-mark) {
+    flex: none;
+  }
+
+  .matches {
+    flex: none;
+    color: var(--text-muted);
+    font-size: var(--step--1);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .matches:hover {
+    color: var(--text);
+  }
+
+  /* Track record and Methodology: in the row on wide screens, in the menu below 800px. */
+  .menu .pages {
+    display: none;
+  }
+
+  @media (width < 800px) {
+    .site-nav .page-link {
+      display: none;
+    }
+
+    .menu .pages {
+      display: grid;
+      margin-top: var(--space-2);
+      padding-top: var(--space-2);
+      border-top: 1px solid var(--border);
+    }
+
+    .pages .menu-link {
+      font-family: var(--font-display);
+      font-size: var(--step-0);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .wide,
+    .chevron {
+      display: none;
+    }
+
+    .narrow {
+      display: inline;
+    }
+
+    .bars {
+      display: block;
+    }
+
+    /* On phones the menu spans the width under the header (under its
+       button where anchor positioning is supported, so it clears a header
+       made taller by enlarged text). */
+    .menu {
+      left: var(--gutter);
+      right: var(--gutter);
+      width: auto;
+    }
+
     .brand {
       font-size: var(--step-1);
     }
 
-    .theme :global(.open) {
-      padding-inline: var(--space-3);
-    }
-  }
-
-  @media (width >= 800px) {
-    .site-nav,
-    .favourite,
-    .theme {
-      order: 0;
-    }
-
-    .site-nav {
-      flex: 0 1 auto;
-      margin-left: auto;
-    }
-
-    .bar::after {
-      content: none;
-    }
-
+    /* "Your team" is a round star button; its name stays for screen readers. */
     .favourite :global(.open) {
-      padding: 0 var(--space-4);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-pill);
-      background: var(--surface);
+      justify-content: center;
+      width: var(--tap-main);
+      padding: 0;
+      border-radius: 50%;
+    }
+
+    .favourite :global(.open .open-label) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .favourite :global(.open .icon) {
+      width: 20px;
+      height: 20px;
     }
   }
 
-  .mark {
-    width: 26px;
-    height: 26px;
-    fill: none;
-    stroke: var(--accent);
-    stroke-width: 1.6;
+  /* The narrowest phones: the menu button is the bars alone. */
+  @media (width < 360px) {
+    .narrow {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .menu-button {
+      justify-content: center;
+      min-width: var(--tap-main);
+    }
+  }
+
+  /* Enlarged text (the bar is narrower than 16 of its own ems: never at
+     normal size, where the row needs about 270px of a 320px phone's 288px;
+     always at 200% on a phone): the brand takes its own line. */
+  @container (width < 16em) {
+    .brand {
+      flex-basis: 100%;
+    }
+  }
+
+  /* A browser without popovers: no menu button (the menu would be shown open
+     in the row). The leagues are in the footer of every page. */
+  @supports not selector(:popover-open) {
+    .menu-item {
+      display: none;
+    }
   }
 </style>

@@ -14,9 +14,12 @@ interface Props {
   size: number;
   label?: boolean;
   class?: string;
+  /** "lazy" where the mark is off screen or hidden at first (the header's
+   *  Leagues menu, the footer), so it is fetched only when shown. */
+  loading?: "lazy" | "eager";
 }
 
-const { slug, name, size, label = false, class: extra } = Astro.props;
+const { slug, name, size, label = false, class: extra, loading } = Astro.props;
 if (!(size >= MARK_MIN)) {
   throw new Error(`LeagueMark for ${name}: size ${size} px is below the ${MARK_MIN} px minimum`);
 }
@@ -48,5 +51,13 @@ const cls = ["league-mark", extra].filter(Boolean).join(" ");
       />
     </>
   ) : (
-    <img class={cls} src={files.light} width={size} height={size} alt={label ? name : ""} decoding="async" />
+    <img
+      class={cls}
+      src={files.light}
+      width={size}
+      height={size}
+      alt={label ? name : ""}
+      loading={loading}
+      decoding="async"
+    />
   ))}

@@ -24,6 +24,7 @@ export interface AuditResult {
 const MAIN_CONTROLS = [
   ".switcher a",
   ".site-nav a",
+  ".menu-button",
   "[data-tablist] button",
   "[data-open-appearance]",
   ".view label",
@@ -46,6 +47,10 @@ export async function auditLayout(page: Page, options: AuditOptions = {}): Promi
         if (el.closest(".visually-hidden, [hidden], dialog:not([open])")) return false;
         const style = getComputedStyle(el);
         if (style.visibility === "hidden" || style.display === "none") return false;
+        // Text for screen readers only, hidden the visually-hidden way by a
+        // rule that applies at some widths only (the header's "Menu" and
+        // "Your team" names on phones): a 1px box clipped to nothing.
+        if (style.clipPath === "inset(50%)" && style.width === "1px") return false;
         return el.getClientRects().length > 0;
       };
       // Inside a container that scrolls sideways on purpose (table, chip row)?
