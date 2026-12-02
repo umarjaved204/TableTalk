@@ -11,7 +11,7 @@ import { PICKER_OPTIONS } from "../themes.ts";
     <circle cx="10" cy="10" r="8"></circle>
     <path d="M10 2a8 8 0 0 1 0 16z"></path>
   </svg>
-  Appearance
+  <span class="visually-hidden">Appearance</span>
 </button>
 
 <dialog id="appearance" aria-labelledby="appearance-title">
@@ -57,27 +57,28 @@ import { PICKER_OPTIONS } from "../themes.ts";
 </script>
 
 <style>
+  /* Icon only (the name "Appearance" is kept for screen readers): a round
+     44 px button, so it no longer outweighs the site's own links. */
   .open {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--tap-main);
-    padding: 0 var(--space-4);
+    display: inline-grid;
+    place-items: center;
+    width: var(--tap-main);
+    height: var(--tap-main);
+    padding: 0;
     border: 1px solid var(--border-strong);
-    border-radius: var(--radius-pill);
+    border-radius: 50%;
     background: var(--surface);
     color: var(--text);
-    font-family: var(--font-display);
-    font-size: var(--step-0);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
     cursor: pointer;
   }
 
+  .open:hover {
+    border-color: var(--text);
+  }
+
   .open svg {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
     fill: none;
     stroke: currentcolor;
     stroke-width: 1.6;

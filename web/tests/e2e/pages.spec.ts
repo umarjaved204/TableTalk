@@ -368,8 +368,9 @@ test.describe("track record page (mature illustrated record)", () => {
     await expect(page.locator("[data-scored-table] tbody tr")).toHaveCount(50);
   });
 
-  test("the header marks the current page", async ({ page }) => {
-    await expect(page.locator('.site-nav a[aria-current="page"]')).toHaveText("Track record");
+  test("the header marks the current page, in the row and in the menu", async ({ page }) => {
+    await expect(page.locator('.page-link a[aria-current="page"]')).toHaveText("Track record");
+    await expect(page.locator('#site-menu a[aria-current="page"]')).toHaveText("Track record");
   });
 });
 

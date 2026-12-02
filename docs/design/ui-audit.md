@@ -196,6 +196,8 @@ Each is independently shippable. Every PR also runs `npm run verify`, the e2e su
 
 **Update, 27 Nov 2026:** PRs 1 to 3 shipped (#44, #45, #46). PRs 4 to 6 were not built on the old design. They are folded into the frontend redesign on the `redesign` branch: PR 4 (phone layout) into the home and league page branches, PR 5 (track record leads with its answer, lighter header and league links) into the site header and track record branches, and PR 6 (spacing and checklist tidy-up) into the final testing pass. Their findings and "What proves it" checks still apply there. The "Ideas flagged and not proposed" notes about fixed fonts, themes and colours were superseded by the redesign brief.
 
+**Update, 2 Dec 2026:** finding 8 is done in the `site-shell` branch. The header is one row at every width: Appearance is an icon at every size (its name kept for screen readers), and below 800 px "Your team" is an icon too and Track record and Methodology move into a Menu button. The five leagues are in a Leagues menu in the header and in the footer of every page, so the track record and methodology pages reach every league without `LeagueLinks`. The header height test still runs at 320 to 1400 px in both fonts.
+
 | # | PR | Findings | Size | What proves it |
 | --- | --- | --- | --- | --- |
 | 1 | Home intro and plain track-record line | 1, 3 | S | H1 and lede test; no CLS change; unit tests for each verdict, incl. market missing |

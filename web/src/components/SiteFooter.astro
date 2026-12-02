@@ -1,30 +1,62 @@
 ---
+// The site footer: what the numbers are and where the data comes from (left),
+// and links to every league and the site's own pages (right). The league
+// links are the way to every league on any page, including in a browser
+// whose header has no Leagues menu (no popover support). One column on
+// phones, two from 800px.
+import { LEAGUES } from "../data/leagues.ts";
 import { dataSource } from "../data/source.ts";
+import LeagueMark from "./LeagueMark.astro";
 
 const source = dataSource();
 ---
 
 <footer class="site-footer">
   <div class="container inner">
-    <p class="strong">Model probabilities, not certainties. Not betting advice.</p>
-    <p>
-      Football data provided by the <a href="https://www.football-data.org/">Football-Data.org API</a>.
-    </p>
-    <p>
-      No trackers, no cookies, no analytics scripts. Your theme, table settings and favourite team are stored
-      only in your own browser.
-    </p>
-    <p class="meta">
-      <a href="/track-record/">Track record</a>
-      <a href="/methodology/">Methodology</a>
-      <a href="/about/">About</a>
-      <a href="https://github.com/umarjaved204/TableTalk">Source code on GitHub</a>
+    <div class="about">
+      <p class="strong">Model probabilities, not certainties. Not betting advice.</p>
+      <p>
+        Football data provided by the <a href="https://www.football-data.org/">Football-Data.org API</a>.
+      </p>
+      <p>
+        No trackers, no cookies, no analytics scripts. Your theme, table settings and favourite team are
+        stored only in your own browser.
+      </p>
+    </div>
+    <nav class="links" aria-label="Footer">
+      <p class="title" id="footer-leagues">
+        Leagues
+      </p>
+      <ul class="leagues" aria-labelledby="footer-leagues">
+        {LEAGUES.map((league) => (
+          <li>
+            <a href={`/${league.slug}/`}>
+              <LeagueMark slug={league.slug} name={league.name} size={20} loading="lazy" />
+              {league.name}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <ul class="pages">
+        <li>
+          <a href="/track-record/">Track record</a>
+        </li>
+        <li>
+          <a href="/methodology/">Methodology</a>
+        </li>
+        <li>
+          <a href="/about/">About</a>
+        </li>
+        <li>
+          <a href="https://github.com/umarjaved204/TableTalk">Source code on GitHub</a>
+        </li>
+      </ul>
       {source && (
-        <span>
+        <p class="meta">
           Built from the <code>data</code> branch at <code>{source.commit.slice(0, 7)}</code>
-        </span>
+        </p>
       )}
-    </p>
+    </nav>
   </div>
 </footer>
 
@@ -40,7 +72,30 @@ const source = dataSource();
 
   .inner {
     display: grid;
+    gap: var(--space-6);
+  }
+
+  @media (width >= 800px) {
+    .inner {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-8);
+    }
+
+    .links {
+      padding-left: var(--space-8);
+      border-left: 1px solid var(--border);
+    }
+  }
+
+  .about,
+  .links {
+    display: grid;
+    align-content: start;
     gap: var(--space-2);
+  }
+
+  p {
+    margin: 0;
   }
 
   .strong {
@@ -48,18 +103,50 @@ const source = dataSource();
     font-weight: 600;
   }
 
-  .meta {
+  .title {
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  ul {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1) var(--space-4);
+    gap: var(--space-1) var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
   /* A link on its own (not inside a sentence) needs a 24px-high tap target. */
-  .meta a {
+  li a {
     display: inline-flex;
     align-items: center;
+    gap: var(--space-2);
     min-height: var(--tap-min);
+  }
+
+  .leagues a {
+    min-height: var(--tap-main);
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: var(--step-0);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+  }
+
+  .leagues a:hover {
+    text-decoration: underline;
+  }
+
+  .pages {
+    margin-bottom: var(--space-1);
   }
 
   code {
