@@ -20,7 +20,7 @@ function expectedPosition(row: TeamRow): number {
   return row.finishing.reduce((sum, p, i) => sum + p * (i + 1), 0);
 }
 import { teamSlug } from "../data/teams.ts";
-import FavName from "./FavName.astro";
+import TeamName from "./TeamName.astro";
 ---
 
 <div class="heatmap">
@@ -45,7 +45,7 @@ import FavName from "./FavName.astro";
         {byExpected.map((row) => (
           <tr data-team={teamSlug(row.team)}>
             <th scope="row" class="team">
-              <FavName name={row.team} />
+              <TeamName name={row.team} />
             </th>
             {heatCells(row.finishing).map((cell) => (
               <td class={`heat-${cell.step}`} colspan={cell.span > 1 ? cell.span : undefined}>
@@ -114,12 +114,13 @@ import FavName from "./FavName.astro";
     color: var(--text-muted);
   }
 
+  /* Crest and gap (20 + 8 px) added to the column, so names wrap as before. */
   .team {
     position: sticky;
     left: 0;
     z-index: 1;
-    min-width: 8.5rem;
-    max-width: 11rem;
+    min-width: calc(8.5rem + 28px);
+    max-width: calc(11rem + 28px);
     padding-inline: var(--space-2) var(--space-3);
     background: var(--surface);
     text-align: left;
@@ -127,6 +128,11 @@ import FavName from "./FavName.astro";
     font-weight: 600;
     font-size: var(--step--1);
     line-height: 1.2;
+  }
+
+  /* A block-level row in the cell, so it adds no height under the baseline. */
+  .team :global(.crest-row) {
+    display: flex;
   }
 
   td {

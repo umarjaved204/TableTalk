@@ -15,7 +15,7 @@ import { formatChance, matchPercents } from "../format/probability.ts";
 import { formatClock } from "../format/time.ts";
 import LabelParts from "./LabelParts.astro";
 import ProbabilityBar from "./ProbabilityBar.astro";
-import FavName from "./FavName.astro";
+import TeamName from "./TeamName.astro";
 import { teamSlug } from "../data/teams.ts";
 
 interface Props {
@@ -54,7 +54,7 @@ const outcomes = percents
 >
   <div class="scoreboard">
     <span class="team home" data-team={teamSlug(match.home)}>
-      <FavName name={match.home} />
+      <TeamName name={match.home} size={24} />
     </span>
     <span class:list={["clock", { score: score !== null }]}>
       {score ? (
@@ -71,7 +71,7 @@ const outcomes = percents
       )}
     </span>
     <span class="team away" data-team={teamSlug(match.away)}>
-      <FavName name={match.away} />
+      <TeamName name={match.away} size={24} />
     </span>
   </div>
 
@@ -153,6 +153,7 @@ const outcomes = percents
   }
 
   .scoreboard {
+    container-type: inline-size;
     display: grid;
 
     /* minmax(0, ...) lets the name columns shrink, so long names wrap instead of overflowing */
@@ -169,6 +170,27 @@ const outcomes = percents
 
   .home {
     text-align: right;
+  }
+
+  /* Each crest sits beside the score, scoreboard style: the home side reads
+     name then crest. */
+  .home :global(.crest-row) {
+    flex-direction: row-reverse;
+  }
+
+  /* A narrow card (a phone): the crest goes above the name, on the score's
+     side, so the name keeps the whole column and wraps as it did before
+     crests. */
+  @container (width < 30rem) {
+    .team :global(.crest-row) {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--space-1);
+    }
+
+    .home :global(.crest-row) {
+      align-items: flex-end;
+    }
   }
 
   .clock {
