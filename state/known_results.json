@@ -156,6 +156,18 @@
    "recorded_at": "2026-11-01T08:07:09Z",
    "season": "2026-27"
   },
+  "bundesliga|2026-27|Bayern Munich|Paderborn 07": {
+   "away_goals": 0,
+   "away_team": "Paderborn 07",
+   "competition": "bundesliga",
+   "date": "2026-12-04",
+   "home_goals": 1,
+   "home_team": "Bayern Munich",
+   "kickoff_utc": "2026-12-04T19:30:00Z",
+   "match_id": "fdorg:565882",
+   "recorded_at": "2026-12-05T09:45:30Z",
+   "season": "2026-27"
+  },
   "bundesliga|2026-27|Bayern Munich|RB Leipzig": {
    "away_goals": 1,
    "away_team": "RB Leipzig",
@@ -1210,6 +1222,18 @@
    "kickoff_utc": "2026-11-21T13:00:00Z",
    "match_id": "fdorg:564755",
    "recorded_at": "2026-11-22T08:47:58Z",
+   "season": "2026-27"
+  },
+  "la_liga|2026-27|Alavés|Espanyol": {
+   "away_goals": 2,
+   "away_team": "Espanyol",
+   "competition": "la_liga",
+   "date": "2026-12-04",
+   "home_goals": 2,
+   "home_team": "Alavés",
+   "kickoff_utc": "2026-12-04T20:00:00Z",
+   "match_id": "fdorg:564770",
+   "recorded_at": "2026-12-05T09:45:30Z",
    "season": "2026-27"
   },
   "la_liga|2026-27|Alavés|Getafe": {
@@ -4068,6 +4092,18 @@
    "recorded_at": "2026-10-20T17:50:20Z",
    "season": "2026-27"
   },
+  "ligue_1|2026-27|Toulouse|Paris Saint-Germain": {
+   "away_goals": 2,
+   "away_team": "Paris Saint-Germain",
+   "competition": "ligue_1",
+   "date": "2026-12-04",
+   "home_goals": 0,
+   "home_team": "Toulouse",
+   "kickoff_utc": "2026-12-04T19:45:00Z",
+   "match_id": "fdorg:559609",
+   "recorded_at": "2026-12-05T09:45:30Z",
+   "season": "2026-27"
+  },
   "ligue_1|2026-27|Toulouse|Rennes": {
    "away_goals": 2,
    "away_team": "Rennes",
@@ -5926,6 +5962,18 @@
    "kickoff_utc": "2026-10-31T14:00:00Z",
    "match_id": "fdorg:558539",
    "recorded_at": "2026-11-01T08:07:09Z",
+   "season": "2026-27"
+  },
+  "serie_a|2026-27|Bologna|Roma": {
+   "away_goals": 0,
+   "away_team": "Roma",
+   "competition": "serie_a",
+   "date": "2026-12-04",
+   "home_goals": 1,
+   "home_team": "Bologna",
+   "kickoff_utc": "2026-12-04T19:45:00Z",
+   "match_id": "fdorg:558502",
+   "recorded_at": "2026-12-05T09:45:30Z",
    "season": "2026-27"
   },
   "serie_a|2026-27|Bologna|Sassuolo": {
