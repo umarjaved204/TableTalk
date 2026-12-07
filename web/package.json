@@ -27,7 +27,7 @@
     "@fontsource-variable/source-sans-3": "5.3.1",
     "@fontsource/barlow-condensed": "5.3.0",
     "ajv": "8.20.0",
-    "astro": "7.4.12"
+    "astro": "7.4.13"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
@@ -41,14 +41,14 @@
     "globals": "17.14.0",
     "json-schema-to-typescript": "16.0.0",
     "lighthouse": "13.6.0",
-    "postcss-html": "2.0.0",
+    "postcss-html": "2.0.1",
     "prettier": "3.10.1",
     "prettier-plugin-astro": "1.1.2",
-    "stylelint": "18.0.0",
-    "stylelint-config-standard": "41.0.0",
+    "stylelint": "18.1.0",
+    "stylelint-config-standard": "41.1.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
-    "vitest": "5.1.0"
+    "vitest": "5.1.1"
   },
   "allowScripts": {
     "esbuild@0.28.2": true
