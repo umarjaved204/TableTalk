@@ -2868,6 +2868,18 @@
    "recorded_at": "2026-10-20T17:50:20Z",
    "season": "2026-27"
   },
+  "la_liga|2026-27|Sevilla|Málaga": {
+   "away_goals": 1,
+   "away_team": "Málaga",
+   "competition": "la_liga",
+   "date": "2026-12-07",
+   "home_goals": 6,
+   "home_team": "Sevilla",
+   "kickoff_utc": "2026-12-07T20:00:00Z",
+   "match_id": "fdorg:564769",
+   "recorded_at": "2026-12-08T12:21:17Z",
+   "season": "2026-27"
+  },
   "la_liga|2026-27|Sevilla|Osasuna": {
    "away_goals": 0,
    "away_team": "Osasuna",
@@ -6588,6 +6600,18 @@
    "recorded_at": "2026-10-30T07:42:56Z",
    "season": "2026-27"
   },
+  "serie_a|2026-27|Fiorentina|Cagliari": {
+   "away_goals": 1,
+   "away_team": "Cagliari",
+   "competition": "serie_a",
+   "date": "2026-12-07",
+   "home_goals": 3,
+   "home_team": "Fiorentina",
+   "kickoff_utc": "2026-12-07T19:45:00Z",
+   "match_id": "fdorg:558503",
+   "recorded_at": "2026-12-08T12:21:17Z",
+   "season": "2026-27"
+  },
   "serie_a|2026-27|Fiorentina|Como": {
    "away_goals": 3,
    "away_team": "Como",
@@ -7822,6 +7846,18 @@
    "kickoff_utc": "2026-10-17T13:00:00Z",
    "match_id": "fdorg:558575",
    "recorded_at": "2026-10-20T17:50:20Z",
+   "season": "2026-27"
+  },
+  "serie_a|2026-27|Venezia|Sassuolo": {
+   "away_goals": 1,
+   "away_team": "Sassuolo",
+   "competition": "serie_a",
+   "date": "2026-12-07",
+   "home_goals": 2,
+   "home_team": "Venezia",
+   "kickoff_utc": "2026-12-07T17:30:00Z",
+   "match_id": "fdorg:558506",
+   "recorded_at": "2026-12-08T12:21:17Z",
    "season": "2026-27"
   },
   "serie_a|2026-27|Venezia|Udinese": {
