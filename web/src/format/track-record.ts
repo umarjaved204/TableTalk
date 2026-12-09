@@ -91,13 +91,35 @@ function plainVerdict(c: RawComparison): string {
  * The bookmakers' half is left out until that comparison has a result.
  */
 export function trackRecordLine(summary: TrackRecordSummary): string {
+  const { headline, verdicts } = trackRecordParts(summary);
+  if (verdicts === null) return `${headline}.`;
+  return verdicts.startsWith("Compared") ? `${headline}. ${verdicts}` : `${headline}: ${lower(verdicts)}`;
+}
+
+/**
+ * The same, in two parts, for the home page's track record band:
+ *   headline  "144 matches scored" (or "No matches scored yet")
+ *   verdicts  "Compared with league-average forecasts: model better. Compared
+ *             with bookmakers' odds: too few to judge so far.", "Too few to
+ *             compare yet.", or null when nothing is scored.
+ * The verdicts are the summary line's own words, never new ones.
+ */
+export function trackRecordParts(summary: TrackRecordSummary): { headline: string; verdicts: string | null } {
   const all = summary.competitions.find((c) => c.id === "all");
   const base = all?.comparisons.find((c) => c.against === "base rates");
   const market = all?.comparisons.find((c) => c.against === "market");
   const scored = summary.counts.scored;
-  if (scored === 0 || !base) return "No matches scored yet.";
-  if (!hasResult(base)) return `${matches(scored)} scored: too few to compare yet.`;
+  if (scored === 0 || !base) return { headline: "No matches scored yet", verdicts: null };
+  const headline = `${matches(scored)} scored`;
+  if (!hasResult(base)) return { headline, verdicts: "Too few to compare yet." };
   const marketPart =
     market && hasResult(market) ? ` Compared with bookmakers' odds: ${plainVerdict(market)}.` : "";
-  return `${matches(scored)} scored. Compared with league-average forecasts: ${plainVerdict(base)}.${marketPart}`;
+  return {
+    headline,
+    verdicts: `Compared with league-average forecasts: ${plainVerdict(base)}.${marketPart}`,
+  };
+}
+
+function lower(s: string): string {
+  return s.charAt(0).toLowerCase() + s.slice(1);
 }

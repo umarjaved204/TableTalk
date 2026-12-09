@@ -45,7 +45,7 @@ export function artMode(env: Record<string, string | undefined> = process.env): 
 export function isPrivateArt(id: string): boolean {
   const path = id.replace(/\?.*$/, "").replaceAll("\\", "/");
   return (
-    /\/src\/identity\/supplied\/(crests|marks)\/[^/]+\.(webp|png|svg|jpe?g|avif|gif)$/i.test(path) ||
+    /\/src\/identity\/supplied\/(crests|marks|art)\/[^/]+\.(webp|png|svg|jpe?g|avif|gif)$/i.test(path) ||
     /\/src\/identity\/supplied-files\.private\.ts$/.test(path)
   );
 }

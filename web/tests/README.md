@@ -119,6 +119,10 @@ Tests for stale data and kick-offs move the clock on.
   Ołeksandr; no other subsets or .woff files are declared.
 - `check-build.test.ts`: the build check catches a local address in a page,
   a .woff file, and a Cyrillic, Greek or Vietnamese subset.
+- `lighthouse-args.test.ts`: `npm run lighthouse` measures the folder it is
+  given, wherever it is among the options (until 9 Dec 2026 a folder named
+  first was ignored and `dist/` measured instead), stops on a folder that
+  doesn't exist, and measures only the live site with `--live`.
 - `themes.test.ts`: every theme defines every token; each theme is in exactly
   one data-colour set; the full WCAG 2.2 AA contrast report, recomputed from
   the CSS files (a failing theme fails the run); the inline theme script is
@@ -307,6 +311,20 @@ screenshots of each step, the page's DOM, console and network. Open it with
 **no retries** on purpose: a test that fails once and passes on a retry is
 still reported as failed, so an intermittent problem (such as the one seen once
 on the Pixel 7 landscape profile) is never hidden.
+
+Recorded failures still open (kept as they happened, not retried away):
+
+- **WebKit page crash in the crossfade test, 9 Dec 2026** (home page
+  redesign, local full run: 866 passed, 4 skipped as designed, 1 failed).
+  WebKit's page process crashed ("Page crashed") while going Back to the home
+  page in the `desktop-webkit` page-crossfade test. Not reproduced: the test
+  passed 40 times out of 40 on its own. Under heavy parallel load (8 workers,
+  the WebKit motion tests 4 times over, 332 tests), the commit before the
+  redesign had 4 timeouts and the redesign 6, with no crash in either. So
+  load explains the timeouts, but neither run shows the crash was caused by
+  the environment, or rules out a small effect of the redesign. Accepted as
+  an unreproduced limitation for that review. If it comes back, keep the
+  trace and compare with the commit before.
 
 `unit/encoding.test.ts` checks that every source file is clean UTF-8 (no
 byte-order mark, no garbled characters).

@@ -4,6 +4,6 @@
 
 /** Supplied files by path relative to src/identity ("./supplied/crests/x.webp"), as URLs. */
 export const SUPPLIED_URLS: Readonly<Record<string, string>> = import.meta.glob<string>(
-  "./supplied/{crests,marks}/*.{svg,png,webp}",
+  "./supplied/{crests,marks,art}/*.{svg,png,webp}",
   { query: "?url", import: "default", eager: true },
 );

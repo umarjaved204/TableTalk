@@ -19,3 +19,4 @@ crest-gallery/
 # for publishing it exists. Used locally when present; never committed.
 src/identity/supplied/crests/*.webp
 src/identity/supplied/marks/*.webp
+src/identity/supplied/art/*.webp

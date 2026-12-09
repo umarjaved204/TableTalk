@@ -7,9 +7,19 @@ import { PICKER_OPTIONS } from "../themes.ts";
 ---
 
 <button type="button" class="open" data-open-appearance aria-haspopup="dialog">
-  <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+  <svg class="icon-default" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
     <circle cx="10" cy="10" r="8"></circle>
     <path d="M10 2a8 8 0 0 1 0 16z"></path>
+  </svg>
+  {/* The home page design's icons (shown there only, src/pages/index.astro):
+      a moon on the light themes, a sun on the dark ones. The button still
+      opens the theme picker. */}
+  <svg class="icon-moon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+    <path d="M15.6 12.4A6.6 6.6 0 0 1 7.6 4.4a6.6 6.6 0 1 0 8 8z"></path>
+  </svg>
+  <svg class="icon-sun" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+    <circle cx="10" cy="10" r="3.6"></circle>
+    <path d="M10 1.8v2.2M10 16v2.2M1.8 10h2.2M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6"></path>
   </svg>
   <span class="visually-hidden">Appearance</span>
 </button>
@@ -86,6 +96,11 @@ import { PICKER_OPTIONS } from "../themes.ts";
 
   .open svg path {
     fill: currentcolor;
+  }
+
+  .open .icon-moon,
+  .open .icon-sun {
+    display: none;
   }
 
   dialog {

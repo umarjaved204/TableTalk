@@ -139,6 +139,41 @@ test.describe("phone tabs on the matches page", () => {
 });
 
 test.describe("home page", () => {
+  // UI audit PR 4 (folded into page-home): on a 360 x 740 phone the first
+  // forecast percentage is on the first screen, with or without a team chosen.
+  // Without one, the "Pick your team" prompt and the facts strip come after
+  // the league cards.
+  for (const team of [null, "arsenal"] as const) {
+    test(`360 x 740: the first percentage is on the first screen${team ? " (a team chosen)" : ""}`, async ({
+      page,
+    }) => {
+      if (team)
+        await page.addInitScript(
+          (t) =>
+            localStorage.setItem(
+              "tabletalk-favourite",
+              JSON.stringify({ v: 1, team: t, name: "Arsenal", league: "premier_league" }),
+            ),
+          team,
+        );
+      await openAs(page, "/", LIGHT, 360);
+      await page.setViewportSize({ width: 360, height: 740 });
+      const bottom = await page.evaluate(() =>
+        Math.min(
+          ...[...document.querySelectorAll(".your-team .chances dd, .card .chance")]
+            .filter((e) => e.checkVisibility())
+            .map((e) => e.getBoundingClientRect().bottom + scrollY),
+        ),
+      );
+      expect(bottom).toBeLessThanOrEqual(740);
+      if (!team) {
+        const prompt = await page.locator(".prompt").boundingBox();
+        const cards = await page.locator(".cards").boundingBox();
+        expect(prompt!.y, "the prompt comes after the league cards on a phone").toBeGreaterThan(cards!.y);
+      }
+    });
+  }
+
   test("a card per league: title races at a glance, three per race, with bars", async ({ page }) => {
     await openAs(page, "/", LIGHT, 1440);
     const pl = page.locator('[data-league-card="premier_league"]');
@@ -155,9 +190,11 @@ test.describe("home page", () => {
     await expect(relegation.locator("li").first()).toContainText("Coventry City");
     await expect(relegation.locator("li .chance").first()).toHaveText("80%");
     // The bar's length is the chance; it is decorative (the number is printed).
-    await expect(title.locator("li").first().locator("svg line")).toHaveAttribute("x2", "58.7");
+    await expect(title.locator("li").first().locator("svg rect")).toHaveAttribute("width", "58.7%");
     await expect(title.locator("svg").first()).toHaveAttribute("aria-hidden", "true");
-    await expect(pl).toContainText("Results up to 20 Sept");
+    // The page's hero says when the numbers were made; a card whose league
+    // matches it adds no line of its own (the home page design shows none).
+    await expect(pl).not.toContainText("Results up to");
     // The direct relegation places, in a league with a play-off place too.
     const bl = page.locator('[data-league-card="bundesliga"]');
     await expect(race(bl, "Relegation (17th–18th)").locator("li")).toHaveCount(3);
@@ -166,7 +203,7 @@ test.describe("home page", () => {
   test("the bars grow in only when motion is allowed", async ({ page }) => {
     const animation = () =>
       page
-        .locator('[data-league-card="premier_league"] svg.bar line')
+        .locator('[data-league-card="premier_league"] svg.bar .grow')
         .first()
         .evaluate((el) => getComputedStyle(el).animationName);
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -178,10 +215,31 @@ test.describe("home page", () => {
 
   test("the heading and lede say what the site is and what a season chance means", async ({ page }) => {
     await openAs(page, "/", LIGHT, 1440);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Season forecasts for five leagues");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Who’s most likely to win this season?");
     await expect(page.locator(".lede")).toHaveText(
-      "Season chances are the share of 10,000 simulated seasons that ended that way. Updated every night.",
+      "Independent forecasts for the title race, top four and relegation in five major leagues.",
     );
+    await expect(page.locator(".hero .info")).toHaveText(
+      "Season percentages are the share of 10,000 simulated seasons that ended that way.",
+    );
+    // The two lines of the design, from 768 px.
+    const lines = await page
+      .locator(".home-headline .line")
+      .evaluateAll((spans) => spans.map((s) => Math.round(s.getBoundingClientRect().top)));
+    expect(lines).toHaveLength(2);
+    expect(lines[1]!).toBeGreaterThan(lines[0]!);
+    // The facts strip under the hero (wide screens; phones show the copy after the cards).
+    await expect(page.locator(".promises-top")).toBeVisible();
+    await expect(page.locator(".promises-bottom")).toBeHidden();
+    await expect(page.locator(".promises-top")).toContainText("Updated nightly");
+    await expect(page.locator(".promises-top")).toContainText("10,000 simulated seasons");
+    // Its line icons are styled (26 px, outline only), not raw black shapes.
+    const icons = await page
+      .locator(".promises-top svg")
+      .evaluateAll((svgs) =>
+        svgs.map((s) => ({ w: Math.round(s.getBoundingClientRect().width), fill: getComputedStyle(s).fill })),
+      );
+    expect(icons).toEqual(Array(4).fill({ w: 26, fill: "none" }));
     await page.getByRole("link", { name: "How to read the numbers" }).click();
     await expect(page).toHaveURL(/\/methodology\/#reading$/);
     await expect(page.getByRole("heading", { name: "5. How to read the numbers" })).toBeInViewport();
@@ -189,11 +247,13 @@ test.describe("home page", () => {
 
   test("last update and the track record line, linking to its page", async ({ page }) => {
     await openAs(page, "/", LIGHT, 1440);
-    await expect(page.locator(".facts")).toContainText("Last update 29 Sept, 18:56");
-    await expect(page.locator(".track-record")).toContainText(
-      "183 matches scored. Compared with league-average forecasts: model better. Compared with bookmakers' odds: too few to judge so far.",
+    await expect(page.locator(".facts")).toContainText("Updated 29 Sept, 18:56");
+    const record = page.locator(".track-record");
+    await expect(record.getByRole("heading", { level: 2 })).toHaveText("183 matches scored.");
+    await expect(record).toContainText(
+      "Compared with league-average forecasts: model better. Compared with bookmakers' odds: too few to judge so far.",
     );
-    await page.getByRole("link", { name: "How the predictions have done" }).click();
+    await page.getByRole("link", { name: "See the full track record" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Track record");
   });
 
@@ -235,7 +295,7 @@ test.describe("home page", () => {
     await openAs(page, "/", LIGHT, 1440);
     // Real text, added before the first paint (staleNote, filled by fillAll).
     await expect(page.locator(".facts [data-stale-message]")).toHaveText(
-      /^Last update .+ \(36 hours ago\): these numbers may be out of date$/,
+      /^Updated .+ \(36 hours ago\): these numbers may be out of date$/,
     );
     // A card with the page's own update time doesn't repeat it...
     await expect(page.locator('[data-league-card="premier_league"] [data-stale-message]')).toHaveCount(0);

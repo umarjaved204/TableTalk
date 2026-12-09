@@ -14,7 +14,18 @@
 //     (Safari: 7 days of Safari use), so the team's own page is the bookmark to keep
 //     (it needs no stored data);
 //   - an app added to the home screen keeps its own settings.
+import { LEAGUES } from "../data/leagues.ts";
+import { loadTeamIndex } from "../data/teams.ts";
 import { FAV_STORAGE_KEY } from "../scripts/theme-script.ts";
+import ClubCrest from "./ClubCrest.astro";
+import LeagueMark from "./LeagueMark.astro";
+// The approved artwork for the picker: every club's 24 px crest and every
+// league's mark, made by ClubCrest and LeagueMark (the only way a page shows
+// them) into one inert <template>. team-picker.ts copies each into its tile
+// or league button when the picker is built; nothing in a template is
+// downloaded, and a copied crest is lazy, so only the shown league's crests
+// load. The home page's next-match crests come from here too.
+const teams = loadTeamIndex().teams;
 ---
 
 <button type="button" class="open" data-open-favourite aria-haspopup="dialog" data-needs-js>
@@ -22,6 +33,18 @@ import { FAV_STORAGE_KEY } from "../scripts/theme-script.ts";
   <span class="open-label">Your team</span>
 </button>
 
+<template id="picker-art">
+  {teams.map((team) => (
+    <span data-art={`crest:${team.slug}`}>
+      <ClubCrest slug={team.slug} name={team.name} size={24} />
+    </span>
+  ))}
+  {LEAGUES.map((league) => (
+    <span data-art={`mark:${league.id}`}>
+      <LeagueMark slug={league.slug} name={league.name} size={20} loading="lazy" />
+    </span>
+  ))}
+</template>
 <dialog id="favourite" aria-labelledby="favourite-title">
   <div class="head">
     <h2 id="favourite-title">Your team</h2>
@@ -226,6 +249,9 @@ import { FAV_STORAGE_KEY } from "../scripts/theme-script.ts";
   }
 
   .picker :global(.league) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
     min-height: var(--tap-main);
     padding: 0 var(--space-4);
     border: 1px solid var(--border-strong);
@@ -235,6 +261,11 @@ import { FAV_STORAGE_KEY } from "../scripts/theme-script.ts";
     font-size: var(--step-0);
     font-weight: 600;
     cursor: pointer;
+  }
+
+  /* Each team tile carries its approved crest (the league buttons their marks, above). */
+  .picker :global(.team .crest) {
+    flex: none;
   }
 
   /* The league shown: filled, with an inner ring so it doesn't rely on colour alone. */

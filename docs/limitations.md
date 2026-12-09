@@ -77,3 +77,30 @@ Contents:
   league-phase-then-bracket format, a European results source, and a way to put
   teams from different leagues on one strength scale.
 - **Later** — API, website. Not in scope here.
+- **Website: season rollover and identity maintenance** (recorded 9 Dec 2026,
+  not started). Clubs change every summer through promotion and relegation, so
+  the club identity library must outlive one season: keep every approved
+  crest permanently, separate a club's identity from the season's league
+  membership, keep club identifiers stable across seasons, reuse approved
+  artwork when a club returns, and design and approve new artwork only for
+  clubs never covered before. Also: keep crests on historical matches and
+  predictions, keep a visitor's favourite when their club leaves the covered
+  leagues (with a fitting message), check active-club coverage automatically,
+  carry theme variants and fingerprints over, keep the public/private artwork
+  safeguards, check the pipeline's existing promoted-team handling, and
+  handle a club's identity changing in a controlled way. Today's 400 approved
+  artwork fingerprints are the baseline for the current library, not a
+  ceiling. Start by checking what the current architecture already supports.
+- **Website: relegation status ("The Drop Zone")** (recorded 9 Dec 2026, an
+  idea, not started; design and thresholds need separate approval). An
+  accessible indicator beside clubs in a relegation fight (for example amber
+  for a relegation battle, red for the automatic relegation places, a
+  distinct mark for a play-off place, and a separate confirmed-relegation
+  mark), opening a popover with the crest, position, relegation and survival
+  chances, points from safety, remaining fixtures, play-off status and any
+  confirmed status. It must keep four things apart: current position,
+  model-estimated risk, play-off position, and mathematically or officially
+  confirmed relegation (a 100% simulated chance is not confirmation). Not
+  colour alone; all eight themes; static site only. Possible places: home
+  league cards, the Your team panel, standings, forecast tables, team pages,
+  historical records.
