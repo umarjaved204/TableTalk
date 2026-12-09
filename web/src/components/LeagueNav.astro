@@ -4,18 +4,26 @@
 // is "All matches" (the matches page), so the two never share a name.
 import type { LeagueInfo } from "../data/leagues.ts";
 
+//
+// variant="tabs" is the league page's design: two folder tabs on top of the
+// table's panel ("Table & chances" filled, "Matches" pale).
 interface Props {
   league: LeagueInfo;
   current: "overview" | "matches";
+  variant?: "links" | "tabs";
 }
-const { league, current } = Astro.props;
+const { league, current, variant = "links" } = Astro.props;
 const links = [
-  { id: "overview", href: `/${league.slug}/`, text: "Table and chances" },
-  { id: "matches", href: `/${league.slug}/matches/`, text: "All matches" },
+  {
+    id: "overview",
+    href: `/${league.slug}/`,
+    text: variant === "tabs" ? "Table & chances" : "Table and chances",
+  },
+  { id: "matches", href: `/${league.slug}/matches/`, text: variant === "tabs" ? "Matches" : "All matches" },
 ];
 ---
 
-<nav class="league-nav" aria-label={`${league.name} pages`}>
+<nav class:list={["league-nav", { tabs: variant === "tabs" }]} aria-label={`${league.name} pages`}>
   <ul>
     {links.map((link) => (
       <li>
@@ -59,5 +67,66 @@ const links = [
   a[aria-current="page"] {
     color: var(--text);
     border-bottom-color: var(--accent);
+  }
+
+  /* ---------- The league page's tabs ---------- */
+
+  /* Measured in the design: 188 and 142 px wide, both drawn 33 px tall,
+     rounded on top, heavy capitals; the current page's tab filled, the
+     other pale. Each is a 44 px target, drawn in its lower 33 px. */
+  .tabs ul {
+    align-items: flex-end;
+    gap: 2px;
+    border-bottom: 0;
+  }
+
+  .tabs a {
+    justify-content: center;
+    min-width: 142px;
+    min-height: 44px;
+    padding: 0 22px;
+    border: 0;
+    border-top: 11px solid transparent;
+    border-radius: 12px 12px 0 0;
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface)) padding-box;
+    color: var(--text);
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    line-height: 1;
+  }
+
+  .tabs a:hover {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  .tabs a[aria-current="page"] {
+    min-width: 188px;
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  /* Phones (no design): both tabs fit beside each other at 320 px. */
+  @media (width < 600px) {
+    .tabs a,
+    .tabs a[aria-current="page"] {
+      min-width: 0;
+      padding-inline: 14px;
+      font-size: 1.0625rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .tabs a {
+      border: 1px solid CanvasText;
+      border-bottom: 0;
+    }
+
+    .tabs a[aria-current="page"] {
+      border-width: 3px 3px 0;
+      border-color: Highlight;
+    }
   }
 </style>

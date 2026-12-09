@@ -1,0 +1,176 @@
+// The league page as in the owner's league page design (Premier League,
+// 1448 px), with the approved identity artwork the design leaves out: the
+// league's mark beside its name (48 px) and in every league pill (24 px),
+// both clubs' crests on every next-match card (24 px), a crest beside every
+// team in the race charts' legends (20 px). At the design's width the
+// table, positions and race sit beside the match column with nothing
+// scrolling sideways; every chance column and finishing position of the
+// league's data is there.
+import { expect, test } from "./test.ts";
+import { LIGHT, openAs } from "./helpers.ts";
+import { LEAGUES } from "../../src/data/leagues.ts";
+
+const PAGE = "/premier-league/";
+
+/** Rendered width and height of every visible image in a scope. */
+async function sizes(scope: import("@playwright/test").Locator): Promise<[number, number][]> {
+  return scope.evaluateAll((imgs) =>
+    imgs
+      .filter((img) => (img as HTMLElement).checkVisibility())
+      .map((img) => {
+        const r = img.getBoundingClientRect();
+        return [Math.round(r.width), Math.round(r.height)] as [number, number];
+      }),
+  );
+}
+
+test("the league's mark beside its name (48 px), and a mark in every league pill (24 px)", async ({
+  page,
+}) => {
+  await openAs(page, PAGE, LIGHT, 1448);
+  const hero = page.locator(".league-hero");
+  await expect(hero.getByRole("heading", { level: 1 })).toContainText("Premier League");
+  expect(await sizes(hero.locator("h1 img.league-mark"))).toEqual([[48, 48]]);
+  const pills = hero.getByRole("navigation", { name: "Leagues" }).getByRole("link");
+  await expect(pills).toHaveCount(LEAGUES.length);
+  for (const pill of await pills.all())
+    expect(await sizes(pill.locator("img.league-mark"))).toEqual([[24, 24]]);
+  await expect(hero.locator('.switcher a[aria-current="page"]')).toContainText("Premier League");
+  // The explanation box and the tabs to the league's two pages.
+  await expect(hero.getByRole("heading", { name: "How to read the table" })).toBeVisible();
+  await expect(page.locator(".league-nav.tabs a")).toHaveText(["Table & chances", "Matches"]);
+});
+
+test("next matches: at most five cards, each with both clubs' crests (24 px), and a link to every match", async ({
+  page,
+}) => {
+  await openAs(page, PAGE, LIGHT, 1448);
+  const cards = page.locator("#matches .next-match");
+  const count = await cards.count();
+  expect(count).toBeGreaterThan(0);
+  expect(count).toBeLessThanOrEqual(5);
+  for (const card of await cards.all()) {
+    expect(await sizes(card.locator(".fixture img.crest"))).toEqual([
+      [24, 24],
+      [24, 24],
+    ]);
+    await expect(card.locator(".outcomes strong")).toHaveCount(3);
+  }
+  await expect(
+    page.locator("#matches").getByRole("link", { name: "All Premier League matches" }),
+  ).toHaveAttribute("href", "/premier-league/matches/");
+});
+
+test("the race charts' legends show each team's crest (20 px), its latest value and change", async ({
+  page,
+}) => {
+  await openAs(page, PAGE, LIGHT, 1448);
+  const legends = page.locator(".race-chart .legend li");
+  expect(await legends.count()).toBeGreaterThan(0);
+  for (const item of await legends.all()) {
+    expect(await sizes(item.locator("img.crest"))).toEqual([[20, 20]]);
+    await expect(item.locator(".value")).toContainText(/\(([+−]\d+|±0)( pts)?\)/);
+  }
+});
+
+for (const league of LEAGUES) {
+  test(`${league.name} at 1448 px: the design's two columns, nothing scrolls sideways, every chance and position`, async ({
+    page,
+  }) => {
+    await openAs(page, `/${league.slug}/`, LIGHT, 1448);
+    if ((await page.locator("#table").count()) === 0) {
+      // A test-site data state without numbers: no table to lay out.
+      await expect(page.locator(".notice").first()).toBeVisible();
+      return;
+    }
+    const fits = await page.evaluate(() =>
+      ["#table .scroll", "#positions .scroll"].map((s) => {
+        const el = document.querySelector(s)!;
+        return el.scrollWidth <= el.clientWidth;
+      }),
+    );
+    expect(fits).toEqual([true, true]);
+    const table = (await page.locator(".table-block").boundingBox())!;
+    const matches = (await page.locator("#matches").boundingBox())!;
+    expect(matches.x).toBeGreaterThanOrEqual(table.x + table.width);
+    // One pill and one column per zone in the data; one heatmap column per position.
+    const zones = await page.locator("[data-league-table] thead th.chance").count();
+    await expect(page.locator('[data-league-table] input[name="table-chance"]')).toHaveCount(zones);
+    const rows = await page.locator("[data-league-table] tbody tr").count();
+    await expect(page.locator("#positions thead th")).toHaveCount(rows + 1);
+  });
+}
+
+test("all five league pills are whole on screen at 1448 px, each with its 24 px mark", async ({ page }) => {
+  await openAs(page, PAGE, LIGHT, 1448);
+  const pills = page.locator(".league-hero .switcher a");
+  await expect(pills).toHaveCount(LEAGUES.length);
+  for (const pill of await pills.all()) await expect(pill).toBeInViewport({ ratio: 1 });
+  // Not under the box beside the title, either.
+  const how = (await page.locator(".league-hero .how").boundingBox())!;
+  const last = (await pills.last().boundingBox())!;
+  expect(last.y + last.height).toBeLessThanOrEqual(how.y + 1);
+});
+
+test("the two page tabs are drawn the same height, side by side", async ({ page }) => {
+  await openAs(page, PAGE, LIGHT, 1448);
+  const drawn = await page.locator(".league-nav.tabs a").evaluateAll((links) =>
+    links.map((a) => {
+      const r = a.getBoundingClientRect();
+      const top = parseFloat(getComputedStyle(a).borderTopWidth);
+      return [Math.round(r.top + top), Math.round(r.bottom)];
+    }),
+  );
+  expect(drawn[0]).toEqual(drawn[1]);
+});
+
+test("the next matches column is as tall as its matches, not the main column", async ({ page }) => {
+  await openAs(page, PAGE, LIGHT, 1448);
+  const column = (await page.locator("#matches").boundingBox())!;
+  const content = await page
+    .locator("#matches .next-matches")
+    .evaluate((el) => el.getBoundingClientRect().height);
+  expect(Math.abs(column.height - content - 2)).toBeLessThanOrEqual(2);
+  const main = (await page.locator("section.race").boundingBox())!;
+  expect(column.y + column.height).toBeLessThan(main.y + main.height);
+});
+
+test("Full shows the design's principal chances and the picked one; All shows every chance", async ({
+  page,
+}) => {
+  await openAs(page, PAGE, LIGHT, 1448);
+  const shown = () =>
+    page
+      .locator("[data-league-table] thead th.chance:visible")
+      .evaluateAll((ths) => ths.map((th) => th.getAttribute("data-zone")));
+  expect(await shown()).toEqual(["title", "top_four", "relegation"]);
+  // Picking an extra chance adds its column (and it is the bold one). Visitors click the pill (the label).
+  await page.locator('label[for="chance-top_half"]').click();
+  expect(await shown()).toEqual(["title", "top_four", "top_half", "relegation"]);
+  // All: every chance in the data, together.
+  await page.getByText("All", { exact: true }).click();
+  expect(await shown()).toEqual(["title", "top_four", "top_five", "top_half", "relegation"]);
+  await page.reload();
+  expect(await shown()).toEqual(["title", "top_four", "top_five", "top_half", "relegation"]);
+});
+
+for (const width of [1280, 1366]) {
+  test(`two columns at ${width} px: every league's Full table and heatmap fit beside the match column`, async ({
+    page,
+  }) => {
+    for (const league of LEAGUES) {
+      await openAs(page, `/${league.slug}/`, LIGHT, width);
+      if ((await page.locator("#table").count()) === 0) continue;
+      const fits = await page.evaluate(() =>
+        ["#table .scroll", "#positions .scroll"].map((s) => {
+          const el = document.querySelector(s)!;
+          return el.scrollWidth <= el.clientWidth;
+        }),
+      );
+      expect(fits, league.name).toEqual([true, true]);
+      const table = (await page.locator(".table-block").boundingBox())!;
+      const matches = (await page.locator("#matches").boundingBox())!;
+      expect(matches.x, league.name).toBeGreaterThanOrEqual(table.x + table.width);
+    }
+  });
+}

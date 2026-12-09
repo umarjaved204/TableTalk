@@ -232,9 +232,11 @@ test.describe("where the favourite shows", () => {
   }) => {
     await seed(page, { [KEY]: saved("mainz-05", { league: "bundesliga" }) });
     await open(page, "/bundesliga/");
-    const extras = page.locator(".race-chart .panel.extra");
+    // Under each chart: the favourite's legend entry and its own small line.
+    const extras = page.locator(".race-chart .legend-row");
     await expect(extras).toHaveCount(3);
-    for (const panel of await extras.all()) await expect(panel).toContainText("Mainz 05 (your team)");
+    for (const row of await extras.all()) await expect(row).toContainText("Mainz 05 (your team)");
+    await expect(page.locator(".race-chart .fav-plot path.line")).toHaveCount(3);
     const chart = page.locator(".race-chart").first();
     await chart.getByText("Show the numbers").click();
     await expect(chart.getByRole("columnheader", { name: "Mainz 05 (your team)" })).toBeVisible();
@@ -247,10 +249,11 @@ test.describe("where the favourite shows", () => {
   test("a favourite already in a race gets no extra panel in that chart", async ({ page }) => {
     await seed(page, { [KEY]: saved("bayern-munich", { league: "bundesliga" }) });
     await open(page, "/bundesliga/");
-    // Bayern are in the title race (and so in projected points), not the relegation race.
-    await expect(page.locator("#race-title-heading ~ ul .panel.extra:visible")).toHaveCount(0);
-    await expect(page.locator("#race-points-heading ~ ul .panel.extra:visible")).toHaveCount(0);
-    await expect(page.locator("#race-relegation-heading ~ ul .panel.extra:visible")).toHaveCount(1);
+    // Bayern lead the title race (and so the projected points chart), not the relegation race.
+    const chart = (id: string) => page.locator(`figure:has(#${id}-heading)`);
+    await expect(chart("race-title").locator(".legend-row")).toHaveCount(0);
+    await expect(chart("race-points").locator(".legend-row")).toHaveCount(0);
+    await expect(chart("race-relegation").locator(".legend-row")).toHaveCount(1);
     expect(await stars(page.locator('.race-chart li[data-team="bayern-munich"]').first())).toBe(1);
   });
 

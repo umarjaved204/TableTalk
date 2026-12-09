@@ -1,85 +1,144 @@
 ---
-// One "How the race has moved" chart, as small multiples: a small panel per
-// team, all on the same scale, each headed with the team's name and its
-// latest value. The team's own line is drawn thick; the other teams in the
-// same race are faint lines behind it, so the panel still shows the race.
+// One "How the race has moved" chart, as in the owner's league page design:
+// a heading, one line on what is plotted, a legend of the race's leaders
+// (their crest, name, latest value and change since the first update of
+// the season), and their lines over the season, with a value scale on the
+// left and the months below. "Show the numbers" opens a table with every
+// team in the race, one row per round of results.
 //
-// Why panels rather than one chart with every line: on a phone there is no
-// room to write long team names at the end of crossing lines, and lines
-// that cross can't be told apart without colour. In a panel each line is
-// labelled by its heading, and nothing relies on colour.
+// The lines differ in more than colour: the leader's is solid, the second
+// team's dashed, and the legend shows each line's own pattern beside the
+// name. Drawn as SVG at build time: no chart library and no browser
+// JavaScript. The SVG is decorative (aria-hidden); the legend and the table
+// say the same in words.
 //
-// Drawn as SVG at build time: no chart library and no browser JavaScript.
-// The SVG is decorative (aria-hidden); the same numbers are in the table.
-//
-// The visitor's favourite team is always included: a panel (and a table
-// column) is pre-built for every team NOT in this race, inside <template>
-// elements, which cost nothing until used. The early script copies in the
-// favourite's, if it has one (FILL_SCRIPT, see src/scripts/favourite-head.js).
-// The race teams' faint lines are drawn once (a <g> reused with <use>), not
-// once per panel: with 9 teams that is 9 paths instead of 72. Each panel's
-// own line then also has a faint copy, hidden under its thick line. (With
-// only 2 or 3 teams and no pre-built panels, drawing them in each panel takes
-// fewer elements, so then they are.)
-import { tableRows, type Series } from "../data/race.ts";
+// The scale fits the teams drawn, as in the design. The visitor's favourite
+// is always included: for every team the chart doesn't draw (the rest of
+// the race and the teams not in it) a legend entry and a small line of its
+// own (same months, its own scale) are pre-built under the chart, inside
+// <template> elements, which cost nothing until used. The early script
+// copies in the favourite's, if it has one (FILL_SCRIPT, see
+// src/scripts/favourite-head.js), and adds its column to the table when it
+// isn't already there.
+import { RACE_SHOWN, tableRows, type Series } from "../data/race.ts";
 import { teamHref } from "../data/team-page.ts";
 import { teamSlug } from "../data/teams.ts";
 import { FILL_SCRIPT } from "../scripts/theme-script.ts";
-import FavName from "./FavName.astro";
-import { chanceTop, lastPoint, linePath, pointsRange, scale, xPositions, type Box } from "../format/chart.ts";
-import { formatPoints } from "../format/number.ts";
+import ClubCrest from "./ClubCrest.astro";
+import TeamName from "./TeamName.astro";
+import { lastPoint, linePath, pointsRange, scale, xPositions, type Box } from "../format/chart.ts";
+import { formatPoints, formatSigned } from "../format/number.ts";
 import { formatChance } from "../format/probability.ts";
 import { formatShortDate } from "../format/time.ts";
 
 interface Props {
-  /** Used for ids, e.g. "title". */
+  /** Used for ids, e.g. "race-title". */
   id: string;
   heading: string;
-  /** One sentence under the heading: what's plotted. */
+  /** One line under the heading: what's plotted (the design's sub-line). */
   intro: string;
+  /** Which teams are in this race (said under the chart, with the numbers). */
+  about: string;
   kind: "chance" | "points";
+  /** Line colours: the table's top-zone blue or bottom-zone red. */
+  palette: "top" | "bottom";
+  /** Every team in the race, highest latest value first. */
   series: Series[];
-  /** Teams not in this race: one pre-built panel each, for the favourite. */
+  /** Teams not in this race: pre-built for the favourite. */
   extra?: Series[];
+  /** The teams to draw (default: the race's first RACE_SHOWN). */
+  shownTeams?: string[];
   runDates: string[];
   dataThrough: (string | null)[];
 }
-const { id, heading, intro, kind, series, extra = [], runDates, dataThrough } = Astro.props;
+const {
+  id,
+  heading,
+  intro,
+  about,
+  kind,
+  palette,
+  series,
+  extra = [],
+  shownTeams,
+  runDates,
+  dataThrough,
+} = Astro.props;
 
-const BOX: Box = { width: 200, height: 72, pad: 5 };
+// Plot units; the SVG is stretched to its box (lines keep their width).
+const BOX: Box = { width: 300, height: 80, pad: 0 };
+const FAV_BOX: Box = { width: 300, height: 36, pad: 0 };
 const xs = xPositions(runDates, BOX);
-// The scale covers the pre-built panels too, so the favourite's line always fits.
-const values = [...series, ...extra].flatMap((s) => s.values.filter((v): v is number => v !== null));
-const [low, high] = kind === "chance" ? [0, chanceTop(Math.max(...values))] : pointsRange(values);
-const y = scale(low, high, BOX.height - BOX.pad, BOX.pad);
+/** A value scale fitting these series: 0 up to 20/40/60/80/100% for chances
+ *  (so the middle line is a round 10-50%, as in the design's 0/40/80), whole
+ *  tens for points. */
+function range(list: Series[]): [number, number] {
+  const values = list.flatMap((s) => s.values.filter((v): v is number => v !== null));
+  if (values.length === 0) return kind === "chance" ? [0, 0.2] : [0, 10];
+  if (kind === "points") return pointsRange(values);
+  const max = Math.max(...values);
+  return [0, [0.2, 0.4, 0.6, 0.8, 1].find((top) => max <= top) ?? 1];
+}
+const tick = (v: number) => (kind === "chance" ? `${Math.round(v * 100)}%` : `${Math.round(v)}`);
 
 const show = (v: number | null) => (v === null ? "–" : kind === "chance" ? formatChance(v) : formatPoints(v));
-const scaleText =
-  kind === "chance"
-    ? `from 0% at the bottom to ${Math.round(high * 100)}% at the top`
-    : `from ${low} points at the bottom to ${high} at the top`;
-const firstDate = runDates[0]?.slice(0, 10);
-const lastDate = runDates.at(-1)?.slice(0, 10);
+const firstValue = (s: Series) => s.values.find((v) => v !== null) ?? null;
+/** The change since the first update: percentage points for a chance, points for points. */
+function change(s: Series): string {
+  const first = firstValue(s);
+  const last = s.values.at(-1) ?? null;
+  if (first === null || last === null) return "";
+  const d =
+    kind === "chance"
+      ? Math.round(last * 100) - Math.round(first * 100)
+      : Math.round(last) - Math.round(first);
+  const signed = d === 0 ? "±0" : formatSigned(d);
+  return kind === "chance" ? `${signed} pts` : signed;
+}
 
-const panels = series.map((s) => ({
-  team: s.team,
-  latest: s.values.at(-1) ?? null,
-  first: s.values.find((v) => v !== null) ?? null,
-  path: linePath(s.values, xs, y),
-  dot: lastPoint(s.values, xs, y),
-  others: series.filter((o) => o.team !== s.team).map((o) => linePath(o.values, xs, y)),
-}));
+const drawn = shownTeams ? series.filter((s) => shownTeams.includes(s.team)) : series.slice(0, RACE_SHOWN);
+const [low, high] = range(drawn);
+const y = scale(low, high, BOX.height, 0);
+const mid = (low + high) / 2;
+const drawnNames = new Set(drawn.map((s) => s.team));
+const restOfRace = series.filter((s) => !drawnNames.has(s.team));
+/** Pre-built for the favourite: the race's other teams (already in the table) and the teams outside it. */
+const prebuilt = [
+  ...restOfRace.map((s) => ({ s, inTable: true })),
+  ...extra.map((s) => ({ s, inTable: false })),
+];
 
-const extraPanels = extra.map((s) => ({
+const line = (s: Series, yOf = y) => ({
   team: s.team,
   slug: teamSlug(s.team),
   latest: s.values.at(-1) ?? null,
-  first: s.values.find((v) => v !== null) ?? null,
-  path: linePath(s.values, xs, y),
-  dot: lastPoint(s.values, xs, y),
-}));
-const raceLines = series.map((s) => linePath(s.values, xs, y));
-const shareLines = extraPanels.length > 0 || series.length >= 4;
+  change: change(s),
+  path: linePath(s.values, xs, yOf),
+  dot: lastPoint(s.values, xs, yOf),
+});
+/** The favourite's own small line: its own scale, the same months. */
+function favLine(s: Series) {
+  const [lo, hi] = range([s]);
+  const yFav = scale(lo, hi, FAV_BOX.height, 0);
+  return { ...line(s, yFav), lo, hi, yLo: yFav(lo), yHi: yFav(hi) };
+}
+const lines = drawn.map((s) => line(s));
+
+// The months under the chart, each at its first day.
+const t0 = new Date(runDates[0] ?? 0).getTime();
+const t1 = new Date(runDates.at(-1) ?? 0).getTime();
+const months: { label: string; at: string }[] = [];
+if (t1 > t0) {
+  const d = new Date(t0);
+  d.setUTCDate(1);
+  d.setUTCHours(0, 0, 0, 0);
+  for (d.setUTCMonth(d.getUTCMonth() + 1); d.getTime() <= t1; d.setUTCMonth(d.getUTCMonth() + 1)) {
+    months.push({
+      label: d.toLocaleString("en-GB", { month: "short", timeZone: "UTC" }).slice(0, 3),
+      at: `${(((d.getTime() - t0) / (t1 - t0)) * 100).toFixed(1)}%`,
+    });
+  }
+}
 
 /** Table rows: one per round of results, newest first (tableRows). */
 const rows = tableRows(dataThrough).map((i) => ({
@@ -89,89 +148,122 @@ const rows = tableRows(dataThrough).map((i) => ({
 }));
 ---
 
-<figure class="race-chart" aria-labelledby={`${id}-heading`}>
+<figure class:list={["race-chart", palette]} aria-labelledby={`${id}-heading`} data-fav-slot="team">
   <h3 id={`${id}-heading`}>{heading}</h3>
-  <p class="intro">
-    {intro} Each panel runs {scaleText}, {firstDate && formatShortDate(firstDate)} to{" "}
-    {lastDate && formatShortDate(lastDate)}.
-  </p>
-
-  {shareLines && (
-    <svg class="sprite" aria-hidden="true" focusable="false">
-      <g id={`${id}-race-lines`}>
-        {raceLines.map((d) => (
-          <path class="other" d={d} />
-        ))}
-      </g>
-    </svg>
-  )}
-  <ul class="panels" data-fav-slot={extraPanels.length > 0 ? "team" : undefined}>
-    {panels.map((panel) => (
-      <li class="panel" data-team={teamSlug(panel.team)}>
-        <p class="panel-head">
-          <span class="team">
-            <FavName name={panel.team} />
-          </span>
-          <span class="value">
-            {show(panel.latest)} <span class="was">(was {show(panel.first)})</span>
-          </span>
-        </p>
-        <svg viewBox={`0 0 ${BOX.width} ${BOX.height}`} aria-hidden="true" focusable="false">
-          <line class="grid" x1="0" x2={BOX.width} y1={y(low)} y2={y(low)} />
-          <line class="grid" x1="0" x2={BOX.width} y1={y(high)} y2={y(high)} />
-          {shareLines ? (
-            <use href={`#${id}-race-lines`} />
-          ) : (
-            panel.others.map((d) => <path class="other" d={d} />)
-          )}
-          <path class="line" d={panel.path} />
-          {panel.dot && <circle class="dot" cx={panel.dot.x} cy={panel.dot.y} r="4" />}
+  <p class="intro">{intro}</p>
+  <ul class="legend">
+    {lines.map((l, i) => (
+      <li data-team={l.slug}>
+        <svg class:list={["swatch", `s${i + 1}`]} viewBox="0 0 22 10" aria-hidden="true" focusable="false">
+          <path d="M2 5h18"></path>
         </svg>
+        <TeamName name={l.team} />
+        <span class="value">
+          <strong>{show(l.latest)}</strong> <span class="change">({l.change})</span>
+        </span>
       </li>
     ))}
-    {extraPanels.map((panel) => (
-      <template data-for={panel.slug}>
-        <p class="panel-head" data-team={panel.slug}>
-          <span class="team">
-            <a class="fav-name" href={teamHref(panel.team)}>
-              {panel.team}
-            </a>{" "}
-            <span class="your">(your team)</span>
+  </ul>
+  <div class="scale" aria-hidden="true">
+    <span>{tick(high)}</span>
+    <span>{tick(mid)}</span>
+    <span>{tick(low)}</span>
+  </div>
+  <svg
+    class="plot"
+    viewBox={`0 0 ${BOX.width} ${BOX.height}`}
+    preserveAspectRatio="none"
+    aria-hidden="true"
+    focusable="false"
+  >
+    <line class="grid" x1="0" x2={BOX.width} y1={y(high)} y2={y(high)}></line>
+    <line class="grid" x1="0" x2={BOX.width} y1={y(mid)} y2={y(mid)}></line>
+    <line class="axis" x1="0" x2={BOX.width} y1={y(low)} y2={y(low)}></line>
+    {lines.map((l, i) => (
+      <>
+        <path class:list={["line", `s${i + 1}`]} d={l.path}></path>
+        {l.dot && <path class:list={["dot", `s${i + 1}`]} d={`M${l.dot.x} ${l.dot.y}h0`}></path>}
+      </>
+    ))}
+  </svg>
+  <svg class="months" aria-hidden="true" focusable="false">
+    {months.map((m) => (
+      <text x={m.at} y="12">
+        {m.label}
+      </text>
+    ))}
+  </svg>
+  <div class="fav-extra" data-fav-target hidden></div>
+
+  {prebuilt.map(({ s, inTable }) => {
+    const l = favLine(s);
+    return (
+      <template data-for={l.slug}>
+        <p class="legend-row" data-team={l.slug}>
+          <svg class="swatch sf" viewBox="0 0 22 10" aria-hidden="true" focusable="false">
+            <path d="M2 5h18"></path>
+          </svg>
+          <span class="crest-row">
+            <ClubCrest slug={l.slug} name={l.team} size={20} />
+            <span class="crest-row-name">
+              {teamHref(l.team) ? (
+                <a class="fav-name" href={teamHref(l.team)}>
+                  {l.team}
+                </a>
+              ) : (
+                l.team
+              )}{" "}
+              <span class="your">(your team)</span>
+            </span>
           </span>
           <span class="value">
-            {show(panel.latest)} <span class="was">(was {show(panel.first)})</span>
+            <strong>{show(l.latest)}</strong> <span class="change">({l.change})</span>
           </span>
         </p>
-        <svg viewBox={`0 0 ${BOX.width} ${BOX.height}`} aria-hidden="true" focusable="false">
-          <line class="grid" x1="0" x2={BOX.width} y1={y(low)} y2={y(low)} />
-          <line class="grid" x1="0" x2={BOX.width} y1={y(high)} y2={y(high)} />
-          <use href={`#${id}-race-lines`} />
-          <path class="line" d={panel.path} />
-          {panel.dot && <circle class="dot" cx={panel.dot.x} cy={panel.dot.y} r="4" />}
-        </svg>
-        <table hidden data-fav-columns-for={`${id}-table`}>
-          <thead>
-            <tr>
-              <th scope="col" data-fav-cell>
-                {panel.team} (your team)
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
+        <div class="fav-plot" aria-hidden="true">
+          <div class="scale small">
+            <span>{tick(l.hi)}</span>
+            <span>{tick(l.lo)}</span>
+          </div>
+          <svg
+            class="plot small"
+            viewBox={`0 0 ${FAV_BOX.width} ${FAV_BOX.height}`}
+            preserveAspectRatio="none"
+            focusable="false"
+          >
+            <line class="grid" x1="0" x2={FAV_BOX.width} y1={l.yHi} y2={l.yHi}></line>
+            <line class="axis" x1="0" x2={FAV_BOX.width} y1={l.yLo} y2={l.yLo}></line>
+            <path class="line sf" d={l.path}></path>
+            {l.dot && <path class="dot sf" d={`M${l.dot.x} ${l.dot.y}h0`}></path>}
+          </svg>
+        </div>
+        {!inTable && (
+          <table hidden data-fav-columns-for={`${id}-table`}>
+            <thead>
               <tr>
-                <td data-fav-cell>{show(extra.find((e) => e.team === panel.team)?.values[row.i] ?? null)}</td>
+                <th scope="col" data-fav-cell>
+                  {l.team} (your team)
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr>
+                  <td data-fav-cell>{show(s.values[row.i] ?? null)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </template>
-    ))}
-    {extraPanels.length > 0 && <li class="panel extra" data-fav-target hidden></li>}
-  </ul>
+    );
+  })}
 
   <details class="numbers">
-    <summary>Show the numbers</summary>
+    <summary>
+      Show the numbers<span aria-hidden="true">&nbsp;→</span>
+    </summary>
+    <p class="about">{about}</p>
     <div class="scroll" role="region" aria-labelledby={`${id}-caption`} tabindex="0">
       <table id={`${id}-table`}>
         <caption id={`${id}-caption`}>{heading}, after each round of results (newest first)</caption>
@@ -199,109 +291,285 @@ const rows = tableRows(dataThrough).map((i) => ({
     </div>
   </details>
   {
-    /* After the table, not the panels: the favourite's column goes into that
-       table, so it must have been parsed when the block is filled. */
-    extraPanels.length > 0 && <script is:inline set:html={FILL_SCRIPT} />
+    /* After the table: the favourite's column goes into that table, so it
+       must have been parsed when the block is filled. */
+    prebuilt.length > 0 && <script is:inline set:html={FILL_SCRIPT} />
   }
 </figure>
 
 <style>
+  /* Measured in the design at 1448 px: a 17 px bold condensed heading, a
+     12 px line under it, the legend in 13.5 px, a plot about 80 px tall with
+     its scale on the left and the months below, and "Show the numbers" as a
+     green link. Rows are shared with the other charts (subgrid, see
+     RaceSection.astro), so the three plots line up when a heading or legend
+     wraps: 1 heading, 2 what's plotted, 3 legend, 4 scale and plot,
+     5 months, 6 "Show the numbers" (right under its chart), 7 and 8 the
+     favourite's entry and small line, last, so they don't push the other
+     charts' links away from their graphs. */
   .race-chart {
     display: grid;
-    gap: var(--space-3);
+    grid-row: span 8;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    align-content: start;
+    gap: 0 6px;
+    min-width: 0;
     margin: 0;
-    padding: var(--space-4);
-    border-bottom: 1px solid var(--border);
+  }
+
+  h3 {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: 0;
+    text-transform: none;
   }
 
   .intro {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin-top: 2px;
     color: var(--text-muted);
-    font-size: var(--step--1);
+    font-size: 0.75rem;
+    line-height: 1.3;
   }
 
-  /* Name on top, chart at the bottom: panels line up even when a long name wraps. */
-  .panel {
+  .legend {
+    grid-row: 3;
+    grid-column: 1 / -1;
     display: grid;
-    grid-template-rows: 1fr auto;
-    gap: var(--space-1);
-  }
-
-  .panels {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: var(--space-3) var(--space-4);
-    margin: 0;
+    gap: 4px;
+    margin: 6px 0 0;
     padding: 0;
     list-style: none;
   }
 
-  .panel-head {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 0 var(--space-2);
-    font-size: var(--step--1);
-    line-height: 1.3;
+  /* Line, crest and name (which may wrap), then the value with its change
+     under it: long real names keep the values in one column. */
+  .legend li,
+  .legend-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 6px;
+    font-size: 0.8438rem;
+    line-height: 1.2;
   }
 
-  .team {
-    font-weight: 600;
-    overflow-wrap: anywhere;
+  .legend-row {
+    grid-row: 7;
+    grid-column: 1 / -1;
+    margin-top: 8px;
+  }
+
+  .fav-plot {
+    grid-row: 8;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 6px;
+  }
+
+  .legend :global(.crest-row),
+  .legend-row .crest-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+  }
+
+  /* Each name a 24 px target (20 px line, 2 px above and below), the
+     rows 4 px apart, so no two links' targets overlap. */
+  .legend :global(.fav-name),
+  .legend-row .fav-name {
+    display: inline-block;
+    padding-block: 2px;
+    line-height: 20px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .legend :global(.fav-name:hover),
+  .legend-row .fav-name:hover {
+    text-decoration: underline;
   }
 
   .value {
-    font-weight: 600;
+    display: grid;
+    justify-items: end;
+    white-space: nowrap;
   }
 
-  .was,
+  .change,
   .your {
     color: var(--text-muted);
     font-weight: 400;
   }
 
-  /* Holds the race lines reused by the favourite's pre-built panel. Not
-     display: none, which stops <use> from drawing it in some browsers. */
-  .sprite {
-    position: absolute;
-    width: 0;
-    height: 0;
-    overflow: hidden;
+  .value .change {
+    font-size: 0.75rem;
   }
 
-  svg {
+  /* The favourite's pre-built entry: its parts go straight into the chart's
+     grid (its legend row and small line under the chart). */
+  .fav-extra {
+    display: contents;
+  }
+
+  .fav-extra[hidden] {
+    display: none;
+  }
+
+  .swatch {
+    flex: none;
+    width: 22px;
+    height: 10px;
+  }
+
+  .swatch path {
+    fill: none;
+    stroke-width: 3;
+    stroke-linecap: round;
+  }
+
+  .scale {
+    grid-row: 4;
+    grid-column: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 80px;
+    margin-block: 10px 0;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    line-height: 1;
+    text-align: right;
+  }
+
+  /* The labels sit on their lines: the top and bottom ones half above and
+     below the plot's edges. */
+  .scale span:first-child {
+    margin-top: -0.5em;
+  }
+
+  .scale span:last-child {
+    margin-bottom: -0.5em;
+  }
+
+  .scale.small {
+    grid-row: auto;
+    grid-column: auto;
+    height: 36px;
+    margin-top: 6px;
+  }
+
+  .plot {
+    grid-row: 4;
+    grid-column: 2;
     display: block;
     width: 100%;
-    height: auto;
+    height: 80px;
+    margin-top: 10px;
     overflow: visible;
   }
 
-  .grid {
+  .months {
+    grid-row: 5;
+    grid-column: 2;
+    display: block;
+    width: 100%;
+    height: 1.2em;
+    margin-top: 4px;
+    overflow: visible;
+    font-size: 0.75rem;
+  }
+
+  .months text {
+    fill: var(--text-muted);
+    text-anchor: middle;
+  }
+
+  .grid,
+  .axis {
     stroke: var(--border);
     stroke-width: 1;
     vector-effect: non-scaling-stroke;
   }
 
-  path {
+  .axis {
+    stroke: var(--border-strong);
+  }
+
+  .line,
+  .dot {
     fill: none;
     stroke-linejoin: round;
     stroke-linecap: round;
     vector-effect: non-scaling-stroke;
   }
 
-  .other {
-    stroke: var(--border-strong);
-    stroke-width: 1;
-  }
-
   .line {
-    stroke: var(--data-home);
     stroke-width: 2.5;
   }
 
   .dot {
-    fill: var(--data-home);
-    stroke: var(--surface);
-    stroke-width: 2;
+    stroke-width: 7;
+  }
+
+  /* Leader solid, second dashed, the favourite dotted. */
+  .top {
+    --s1: var(--zone-top);
+    --s2: var(--data-draw);
+  }
+
+  .bottom {
+    --s1: var(--zone-rel);
+    --s2: var(--data-draw);
+  }
+
+  .s1 :is(path),
+  .line.s1,
+  .dot.s1 {
+    stroke: var(--s1);
+  }
+
+  .s2 :is(path),
+  .line.s2,
+  .dot.s2 {
+    stroke: var(--s2);
+  }
+
+  .s2 path,
+  .line.s2 {
+    stroke-dasharray: 6 4;
+  }
+
+  .sf path,
+  .line.sf,
+  .dot.sf {
+    stroke: var(--text);
+  }
+
+  .sf path,
+  .line.sf {
+    stroke-dasharray: 1 4;
+  }
+
+  .plot.small {
+    grid-row: auto;
+    grid-column: auto;
+    height: 36px;
+    margin-top: 6px;
+  }
+
+  .numbers {
+    grid-row: 6;
+    grid-column: 1 / -1;
+    margin-top: 4px;
   }
 
   summary {
@@ -309,7 +577,18 @@ const rows = tableRows(dataThrough).map((i) => ({
     align-items: center;
     min-height: var(--tap-main);
     color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
     cursor: pointer;
+  }
+
+  .about {
+    color: var(--text-muted);
+    font-size: var(--step--1);
   }
 
   .scroll {
@@ -348,15 +627,12 @@ const rows = tableRows(dataThrough).map((i) => ({
   }
 
   @media (forced-colors: active) {
-    .line {
+    .line,
+    .dot,
+    .swatch path {
       stroke: CanvasText;
     }
 
-    .dot {
-      fill: CanvasText;
-    }
-
-    .other,
     .grid {
       stroke: GrayText;
     }
