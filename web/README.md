@@ -128,6 +128,25 @@ Oct is the record from before them): performance 99-100, accessibility 100,
 best practices 100, SEO 92 (the same `robots.txt` fetch); LCP 1.41-1.84 s,
 CLS 0.000-0.003, TBT 0-105 ms.
 
+## Measuring another build folder
+
+`npm run lighthouse -- <folder>` measures that folder instead of `dist/` (for
+example a private-artwork review build). It prints the folder it measures,
+records it in `lighthouse/summary.json` (`target`), and stops if the folder
+doesn't exist.
+
+Until 9 Dec 2026 a folder named this way was ignored and `dist/` (the public
+build) was measured instead. Local Lighthouse figures from before that date
+that were described as a private build's are really the public build's, and
+are not private-build results. `tests/unit/lighthouse-args.test.ts` now
+guards this.
+
+Home page baseline after the fix (9 Dec 2026, home page redesign, local, gzip,
+median of 3, runs alternated with the commit before the redesign): private
+build LCP 1.06-1.07 s (before the redesign 1.06 s), TBT 0 ms, CLS 0.002,
+performance 100, accessibility 100; public build LCP 1.06 s. Every measured
+page was within budget in both builds.
+
 ## How it fits together
 
 ```

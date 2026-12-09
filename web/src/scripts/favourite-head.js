@@ -217,14 +217,23 @@
       hole.textContent = text(hole.getAttribute("data-fav-text"));
     });
     if (values) fillValues(content, values);
-    // The club's crest (home page card): the page has one small template per
-    // club ("crest:<slug>", made by ClubCrest), copied into data-fav-crest.
-    var crestHole = content.querySelector("[data-fav-crest]");
-    if (crestHole) {
-      var crest = findTemplate(slot, "crest:" + current.team);
-      if (crest) crestHole.replaceWith(crest.content.cloneNode(true));
-      else crestHole.remove();
-    }
+    // Crests (home page), all made by ClubCrest, copied into each hole.
+    // data-fav-crest="": the favourite's 48 px crest, from this slot's own
+    // template ("crest:<slug>"). data-fav-crest="mhs" (a value's key): that
+    // club's 24 px crest, from the picker's template (#picker-art, in the
+    // header, before this slot). A club with none (no longer covered) gets none.
+    content.querySelectorAll("[data-fav-crest]").forEach(function (hole) {
+      var which = hole.getAttribute("data-fav-crest");
+      var slug = which ? values && values[which] : current.team;
+      var art = document.getElementById("picker-art");
+      var crest = !slug
+        ? null
+        : which
+          ? art && art.content.querySelector('[data-art="crest:' + slug + '"]')
+          : findTemplate(slot, "crest:" + slug);
+      if (crest) hole.replaceWith(which ? crest.cloneNode(true) : crest.content.cloneNode(true));
+      else hole.remove();
+    });
     // A table column for this team: the template holds one cell per row of
     // the table named by data-fav-columns-for, in the same row order.
     var columns = content.querySelector("[data-fav-columns-for]");

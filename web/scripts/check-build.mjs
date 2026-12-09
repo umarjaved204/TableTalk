@@ -240,16 +240,19 @@ export function privateArt(web = WEB) {
       stems.add(stemOf(name));
     }
   }
-  for (const folder of ["crests", "marks"]) {
+  // Scene artwork (supplied/art: the home page's photographs) is private too,
+  // but it is not a crest or a mark, so its names are kept apart (check 6).
+  const artStems = new Set();
+  for (const folder of ["crests", "marks", "art"]) {
     const dir = join(web, "src/identity/supplied", folder);
     if (!existsSync(dir)) continue;
     for (const file of readdirSync(dir)) {
       if (file === "README.md") continue;
       hashes.set(sha256(readFileSync(join(dir, file))), `supplied/${folder}/${file}`);
-      stems.add(stemOf(file));
+      (folder === "art" ? artStems : stems).add(stemOf(file));
     }
   }
-  return { hashes, stems };
+  return { hashes, stems, artStems };
 }
 
 /** The names of the site's own crest and mark files and of the private ones:
@@ -271,7 +274,7 @@ function checkPrivateArt(name, path, known, allowTestPage) {
   else if (
     name.startsWith("_astro/") &&
     RASTER.has(extname(name).toLowerCase()) &&
-    known.stems.has(stemOf(name))
+    (known.stems.has(stemOf(name)) || known.artStems?.has(stemOf(name)))
   )
     problems.push(`${name}: private artwork in a public build (named like supplied ${stemOf(name)})`);
   if (!allowTestPage && TEST_PAGE.test(name))
@@ -315,6 +318,10 @@ function checkIdentityImages(name, html, stems) {
  * TABLETALK_ART, as the build read it); private artwork is looked for in a
  * public build. `known`: what is private (default: privateArt()).
  * `allowTestPage`: the browser tests' build may hold the identity check page.
+ * @param {string} dir
+ * @param {{ mode?: import("../src/identity/art-mode.ts").ArtMode,
+ *   known?: { hashes: Map<string, string>, stems: Set<string>, artStems?: Set<string> },
+ *   allowTestPage?: boolean }} [options]
  */
 export function checkBuild(
   dir,

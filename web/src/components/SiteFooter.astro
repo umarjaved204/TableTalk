@@ -8,6 +8,11 @@ import { LEAGUES } from "../data/leagues.ts";
 import { dataSource } from "../data/source.ts";
 import LeagueMark from "./LeagueMark.astro";
 
+interface Props {
+  /** The home page's reference design words the storage line more briefly. */
+  page?: "home" | undefined;
+}
+const { page } = Astro.props;
 const source = dataSource();
 ---
 
@@ -19,8 +24,9 @@ const source = dataSource();
         Football data provided by the <a href="https://www.football-data.org/">Football-Data.org API</a>.
       </p>
       <p>
-        No trackers, no cookies, no analytics scripts. Your theme, table settings and favourite team are
-        stored only in your own browser.
+        {page === "home"
+          ? "No trackers, no cookies, no analytics scripts. Your preferences are stored in your browser."
+          : "No trackers, no cookies, no analytics scripts. Your theme, table settings and favourite team are stored only in your own browser."}
       </p>
     </div>
     <nav class="links" aria-label="Footer">

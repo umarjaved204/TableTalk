@@ -1,5 +1,5 @@
 ---
-// The home page's "Your team" card, as ONE template with named holes. The
+// The home page's "Your team" panel, as ONE template with named holes. The
 // values for every team are in a small data block on the page
 // (cardFields in src/data/your-team.ts); the early script copies this
 // template and fills it for the visitor's favourite, before the page paints
@@ -10,23 +10,42 @@
 // Same display rules as everywhere: whole percentages, "<1%" and ">99%",
 // never 0% or 100% (the values are formatted at build time).
 //
-// The club's crest (48 px, the full artwork) is not a field: the page holds
-// one small template per club with its ClubCrest (index.astro), and the fill
-// script copies the favourite's into data-fav-crest (favourite-head.js).
+// Laid out as in the owner's home page design: the green "Your team" tab,
+// the starred name, its league, place and points, and two buttons; the
+// season chances in ruled columns; the next match with its three-part bar.
+// The design predates the club crests; the approved ones are added: the
+// favourite's 48 px full crest beside its name and context line (no extra
+// height), and each club's 24 px crest in the next match. The page holds one
+// small ClubCrest template per club and size; the fill script copies the
+// right ones into the data-fav-crest holes (favourite-head.js), so only the
+// crests shown are downloaded.
 const CHANCES = [0, 1, 2, 3]; // title, top four or five, relegation, play-off place
 ---
 
 <article class="your-team" aria-labelledby="your-team-heading">
-  <div class="top">
-    <span class="crest-hole" data-fav-crest></span>
-    <div class="who">
-      <p class="eyebrow">Your team</p>
-      <h2 id="your-team-heading">
-        <span class="star-icon" aria-hidden="true"></span>
-        <a class="name" data-fav-attrs="href:th" data-fav-field="n"></a>
-      </h2>
-      <p class="context" data-fav-field="x"></p>
+  <div class="who">
+    <p class="tab">Your team</p>
+    <div class="identity">
+      <span class="crest-hole" data-fav-crest></span>
+      <div class="titles">
+        <h2 id="your-team-heading">
+          <span class="star-icon" aria-hidden="true"></span>
+          <a class="name" data-fav-attrs="href:th" data-fav-field="n"></a>
+        </h2>
+        <p class="context" data-fav-field="x"></p>
+      </div>
     </div>
+    <p class="links">
+      <a class="button primary" data-fav-attrs="href:th">
+        <span>
+          View <span data-fav-field="n"></span>
+        </span>
+        <span aria-hidden="true">→</span>
+      </a>
+      <button type="button" class="button change" data-fav-action="open-picker">
+        Change team
+      </button>
+    </p>
   </div>
 
   <dl class="chances">
@@ -34,7 +53,12 @@ const CHANCES = [0, 1, 2, 3]; // title, top four or five, relegation, play-off p
       <div class="chance" data-fav-if={`c${i}s`}>
         <dt>
           <span data-fav-field={`c${i}s`} />
-          <span class="places" data-fav-field={`c${i}p`} />
+          {/* Which places, for screen readers ("1st–4th"); the design shows
+              the label only. */}
+          <span class="visually-hidden">
+            {" ("}
+            <span data-fav-field={`c${i}p`} />)
+          </span>
         </dt>
         <dd>
           <span data-fav-field={`c${i}v`} />
@@ -51,8 +75,19 @@ const CHANCES = [0, 1, 2, 3]; // title, top four or five, relegation, play-off p
       <span data-fav-unless="mk">time to be confirmed</span>
     </p>
     <p class="fixture" data-fav-if="mh">
-      <span data-fav-field="mh"></span> <span class="v">v</span> <span data-fav-field="ma"></span>
+      <span class="side">
+        <span data-fav-crest="mhs"></span>
+        <span data-fav-field="mh"></span>
+      </span>
+      <span class="v">v</span>
+      <span class="side">
+        <span data-fav-crest="mas"></span>
+        <span data-fav-field="ma"></span>
+      </span>
     </p>
+    {/* Home, draw and away, as three rounded parts with small gaps (the
+        gaps are a stroke in the panel's colour). Decorative: the
+        percentages are printed under it. */}
     <svg
       class="bar"
       viewBox="0 0 100 8"
@@ -61,9 +96,9 @@ const CHANCES = [0, 1, 2, 3]; // title, top four or five, relegation, play-off p
       focusable="false"
       data-fav-if="mh"
     >
-      <rect class="home" x="0" y="0" height="8" data-fav-attrs="width:b1w"></rect>
-      <rect class="draw" y="0" height="8" data-fav-attrs="x:b2x width:b2w"></rect>
-      <rect class="away" y="0" height="8" data-fav-attrs="x:b3x width:b3w"></rect>
+      <rect class="home" x="0" y="0" height="8" rx="1.6" ry="3" data-fav-attrs="width:b1w"></rect>
+      <rect class="draw" y="0" height="8" rx="1.6" ry="3" data-fav-attrs="x:b2x width:b2w"></rect>
+      <rect class="away" y="0" height="8" rx="1.6" ry="3" data-fav-attrs="x:b3x width:b3w"></rect>
     </svg>
     <p class="outcomes" data-fav-if="mh">
       <span>
@@ -80,157 +115,240 @@ const CHANCES = [0, 1, 2, 3]; // title, top four or five, relegation, play-off p
       No matches in the next four weeks.
     </p>
   </div>
-
-  <p class="links">
-    <a class="button primary" data-fav-attrs="href:th">
-      <span>
-        View <span data-fav-field="n"></span>
-      </span>
-    </a>
-    <button type="button" class="button" data-fav-action="open-picker">
-      Change team
-    </button>
-    <a class="table-link" data-fav-attrs="href:lh" data-fav-field="lt"></a>
-  </p>
 </article>
 
 <style>
+  /* The design's panel at 1122 px: 1062 x 182, white, a 1.5 px green edge,
+     10 px corners; three parts 325, 344 and 393 px wide, with rules between. */
   .your-team {
     display: grid;
-    gap: var(--space-3);
-    padding: var(--space-4);
-    border: 2px solid var(--accent);
-    border-radius: var(--radius-2);
+    gap: var(--space-4);
+    padding: 15px 20px 18px;
+    border: 1.5px solid var(--accent);
+    border-radius: 10px;
     background: var(--surface);
-  }
-
-  /* The crest beside the eyebrow, the name and the context line. */
-  .top {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
-  .top :global(.crest) {
-    flex: none;
   }
 
   .who {
     display: grid;
-    gap: var(--space-1);
+    justify-items: start;
     min-width: 0;
   }
 
-  .eyebrow {
-    color: var(--text-muted);
+  /* The green tab, its right edge cut on a slant. */
+  .tab {
+    padding: 3px 19px 3px 13px;
+    background: var(--accent);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+    color: var(--on-accent);
     font-family: var(--font-display);
-    font-size: var(--step--1);
-    font-weight: 600;
-    letter-spacing: 0.1em;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    line-height: 1.4;
     text-transform: uppercase;
+  }
+
+  /* The crest beside the name and context line, centred on both. */
+  .identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    max-width: 100%;
+    margin-top: 6px;
+  }
+
+  .identity :global(.crest) {
+    flex: none;
+  }
+
+  .titles {
+    display: grid;
+    min-width: 0;
   }
 
   h2 {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    font-size: var(--step-3);
-    line-height: 1.05;
-    text-transform: uppercase;
-    letter-spacing: 0.01em;
+    gap: 10px;
+    max-width: 100%;
+    font-size: 2.1875rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0;
+    text-transform: none;
     overflow-wrap: anywhere;
   }
 
-  /* The name links to the team's page: the heading's colour, a light underline. */
+  h2 .star-icon {
+    width: 22px;
+    height: 22px;
+    background: var(--accent);
+  }
+
+  /* The name links to the team's page (as "View" does): no underline until
+     hovered, as in the design. */
   .name {
     color: inherit;
-    text-decoration-color: var(--border-strong);
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.15em;
+    text-decoration: none;
   }
 
   .name:hover {
-    text-decoration-color: currentcolor;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.12em;
   }
 
   .context {
+    margin-top: 5px;
     color: var(--text-muted);
-    font-size: var(--step--1);
+    font-size: 1rem;
+    line-height: 1.3;
   }
 
+  /* The design's buttons are 36 and 33 px tall; each is drawn that size
+     inside the site's 44 px target (a transparent border), so it keeps its
+     touch size. */
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 13px;
+    margin-top: 12px;
+    margin-bottom: -4px;
+  }
+
+  .links .button {
+    padding-inline: 19px;
+    border: 5px solid transparent;
+    border-inline-width: 0;
+    border-radius: 12px;
+    background-clip: padding-box;
+    font-size: 1rem;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  .links .button.primary {
+    gap: 8px;
+    padding-inline: 24px 22px;
+    border-width: 4px 0;
+    background: var(--accent) padding-box;
+    font-weight: 700;
+  }
+
+  .links .change {
+    background: var(--surface) padding-box;
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* Title, top four, relegation (and a play-off place, in the leagues that
+     have one): a label in small capitals over a big figure. Narrow screens
+     (not in the design): as many columns as fit, so a league with a
+     play-off place (four figures) wraps instead of running off a 320 px
+     screen. Wide screens: one ruled row, as in the design. */
   .chances {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
-    gap: var(--space-3);
+    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+    gap: var(--space-3) var(--space-4);
     margin: 0;
   }
 
   .chance {
     display: grid;
     align-content: start;
+    gap: 9px;
+    min-width: 0;
+    padding: 1px 0 6px;
   }
 
   dt {
-    display: grid;
     color: var(--text-muted);
     font-family: var(--font-display);
-    font-size: var(--step--1);
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    line-height: 1.2;
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1;
     text-transform: uppercase;
   }
 
-  .places {
-    font-family: var(--font-text);
-    font-weight: 400;
-    letter-spacing: 0;
-    text-transform: none;
-  }
-
-  /* Scoreboard digits: equal width, "%" at half size. */
+  /* Scoreboard digits: heavy, equal width, "%" small. */
   dd {
     margin: 0;
     font-family: var(--font-display);
-    font-size: var(--step-4);
-    font-weight: 700;
+    font-size: 2.8125rem;
+    font-weight: 800;
     font-variant-numeric: tabular-nums;
     line-height: 1;
+    white-space: nowrap;
   }
 
   dd small {
-    margin-left: 1px;
-    font-size: 0.5em;
-    font-weight: 600;
+    margin-left: 3px;
+    font-size: 1.25rem;
+    font-weight: 700;
   }
 
   .next {
     display: grid;
-    gap: var(--space-2);
-    padding-top: var(--space-3);
+    gap: 6px;
+    min-width: 0;
+    padding-top: var(--space-4);
     border-top: 1px solid var(--border);
   }
 
   .label {
     color: var(--text-muted);
-    font-size: var(--step--1);
+    font-family: var(--font-display);
+    font-size: 0.9062rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    text-transform: uppercase;
   }
 
+  /* "[crest] Arsenal v [crest] Manchester City", each crest 24 px. */
   .fixture {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+    margin-top: 3px;
+    font-size: 1.0938rem;
     font-weight: 600;
+    line-height: 1.2;
   }
 
-  .v {
-    color: var(--text-muted);
-    font-weight: 400;
+  .side {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
   }
 
-  /* Home / draw / away bar, drawn as in ProbabilityBar.astro (decorative:
-     the percentages are printed under it). */
+  .side :global(.crest) {
+    flex: none;
+  }
+
+  /* The copied crest's wrapper (from the picker's template). */
+  .side :global([data-art]) {
+    display: flex;
+  }
+
   .bar {
     display: block;
-    width: 100%;
-    height: 10px;
+    width: calc(100% + 4px);
+    height: 16px;
+    margin: 4px -2px 0;
+  }
+
+  .bar rect {
+    stroke: var(--surface);
+    stroke-width: 4px;
+    vector-effect: non-scaling-stroke;
   }
 
   .bar .home {
@@ -251,63 +369,44 @@ const CHANCES = [0, 1, 2, 3]; // title, top four or five, relegation, play-off p
     justify-content: space-between;
     gap: var(--space-1) var(--space-3);
     color: var(--text-muted);
-    font-size: var(--step--1);
+    font-size: 0.9062rem;
+    line-height: 1.2;
   }
 
   .outcomes strong {
     color: var(--text);
+    font-weight: 700;
   }
 
-  .links {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2) var(--space-3);
-  }
-
-  .links .button {
-    text-decoration: none;
-  }
-
-  .table-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap-main);
-    margin-left: var(--space-1);
-  }
-
-  /* Wide screens: three parts side by side, as in a match programme's team
-     panel: who (with the buttons), the season chances, the next match. */
+  /* Wide screens: the three parts side by side, as in the design. */
   @media (width >= 960px) {
     .your-team {
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.15fr);
-      grid-template-areas:
-        "top chances next"
-        "links chances next";
-      align-items: start;
-      column-gap: var(--space-6);
-      padding: var(--space-5) var(--space-6);
-    }
-
-    .top {
-      grid-area: top;
-    }
-
-    .links {
-      grid-area: links;
+      grid-template-columns: minmax(0, 305fr) minmax(0, 344fr) minmax(0, 372fr);
+      align-items: center;
+      gap: 0;
+      padding: 15px 21px 18px 20px;
     }
 
     .chances {
-      grid-area: chances;
+      display: flex;
+      gap: 0;
       align-self: center;
-      padding-left: var(--space-6);
+      margin-top: -12px;
+      border-left: 1px solid var(--border);
+    }
+
+    .chance {
+      flex: 1 1 0;
+      padding-left: 22px;
+    }
+
+    .chance + .chance {
       border-left: 1px solid var(--border);
     }
 
     .next {
-      grid-area: next;
       align-self: center;
-      padding: 0 0 0 var(--space-6);
+      padding: 0 0 6px 22px;
       border-top: 0;
       border-left: 1px solid var(--border);
     }
@@ -316,6 +415,7 @@ const CHANCES = [0, 1, 2, 3]; // title, top four or five, relegation, play-off p
   @media (forced-colors: active) {
     .bar rect {
       fill: CanvasText;
+      stroke: Canvas;
     }
   }
 </style>

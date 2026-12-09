@@ -1,0 +1,66 @@
+---
+// A decorative scene on the home page: the owner's photograph from their
+// design (supplied/art, private builds only), or TableTalk's own drawing in
+// a public build, which has no supplied files (identity/art-mode.ts).
+//
+// The photograph is fetched only where it is shown: `media` is the screen
+// width it appears from, and a <picture> source that doesn't match is never
+// downloaded (an <img> hidden with CSS would be). Always decoration: alt="",
+// no clicks.
+import { suppliedArt, type SceneArtName } from "../identity/scene-art.ts";
+import type { ArtName, ArtTone } from "../art/artwork.ts";
+import Artwork from "./Artwork.astro";
+
+interface Props {
+  name: SceneArtName;
+  /** TableTalk's own artwork, drawn when the photograph isn't in the build. */
+  fallback: ArtName;
+  tone?: ArtTone;
+  width: number;
+  height: number;
+  /** The media query the scene is shown from, e.g. "(min-width: 768px)". */
+  media: string;
+  /** The hero's photograph: fetched first (it is a large part of the first screen). */
+  priority?: boolean;
+}
+
+const { name, fallback, tone = "scene", width, height, media, priority = false } = Astro.props;
+const src = suppliedArt(name);
+---
+
+{src ? (
+  <picture class="scene-photo" data-scene={name}>
+    <source media={media} srcset={src} width={width} height={height} type="image/webp" />
+    <img
+      alt=""
+      width={width}
+      height={height}
+      decoding="async"
+      fetchpriority={priority ? "high" : undefined}
+    />
+  </picture>
+) : (
+  <Artwork name={fallback} tone={tone} />
+)}
+
+<style>
+  .scene-photo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .scene-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  @media (forced-colors: active) {
+    .scene-photo {
+      display: none;
+    }
+  }
+</style>

@@ -201,3 +201,61 @@ test("the favourite's row keeps its star, its label and its tint with a crest", 
     .evaluate((th) => getComputedStyle(th).backgroundColor);
   expect(tinted).not.toBe(plain);
 });
+
+test("the home Your team panel: the club's 48 px full crest, 24 px crests for both next-match clubs, and no other full crest fetched", async ({
+  page,
+}) => {
+  const requested: string[] = [];
+  page.on("request", (r) => requested.push(new URL(r.url()).pathname.split("/").pop()!));
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "tabletalk-favourite",
+      JSON.stringify({ v: 1, team: "arsenal", name: "Arsenal", league: "premier_league" }),
+    ),
+  );
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const panel = page.locator(".your-team");
+  const shown = () =>
+    panel.locator("img.crest").evaluateAll((imgs) =>
+      imgs
+        .filter((i) => (i as HTMLImageElement).checkVisibility())
+        .map((i) => ({
+          file: new URL((i as HTMLImageElement).src).pathname.split("/").pop()!,
+          size: i.getAttribute("width"),
+          inFixture: !!i.closest(".fixture"),
+          loaded: (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0,
+        })),
+    );
+  const before = await shown();
+  const own = before.filter((c) => !c.inFixture);
+  expect(own).toHaveLength(1);
+  expect(own[0]!.file).toMatch(/^arsenal\./); // the full crest, not arsenal-small
+  expect(own[0]!.size).toBe("48");
+  const fixture = before.filter((c) => c.inFixture);
+  if (await panel.locator(".fixture").count()) {
+    expect(fixture).toHaveLength(2);
+    for (const c of fixture) {
+      expect(c.size).toBe("24");
+      expect(c.file).toMatch(/-small\./);
+    }
+  }
+  // They are lazy images, copied in before the first paint: each loads.
+  await expect.poll(async () => (await shown()).every((c) => c.loaded), { timeout: 5000 }).toBe(true);
+  // Only the favourite's full crest is fetched, not one per club (the
+  // templates are inert until copied).
+  const slugs = await page
+    .locator('template[data-for^="crest:"]')
+    .evaluateAll((ts) => ts.map((t) => t.getAttribute("data-for")!.slice("crest:".length)));
+  expect(slugs.length).toBeGreaterThan(40);
+  const fullCrests = requested.filter((f) => slugs.some((s) => f.startsWith(`${s}.`)));
+  expect(fullCrests.map((f) => f.split(".")[0])).toEqual(["arsenal"]);
+  // Another team: its crest replaces Arsenal's.
+  await page.evaluate(() =>
+    (window as unknown as { tabletalkFavourite: { choose(s: string): boolean } }).tabletalkFavourite.choose(
+      "chelsea",
+    ),
+  );
+  const after = (await shown()).filter((c) => !c.inFixture);
+  expect(after.map((c) => c.file.split(".")[0])).toEqual(["chelsea"]);
+});

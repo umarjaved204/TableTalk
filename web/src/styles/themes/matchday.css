@@ -37,3 +37,15 @@
   --art-line: rgb(255 255 255 / 75%);
   --art-light: #fffbe8;
 }
+
+/* The home page's own design (Homepage Reference Fidelity Review): a cooler
+   paper, lighter rules and a deeper green than the rest of Matchday. Scoped
+   to the home page: the league and team designs use other papers. */
+[data-theme="matchday"] body[data-page="home"],
+:root:not([data-theme]) body[data-page="home"] {
+  --bg: #f7f9f5;
+  --border: #e3e6e1;
+  --accent: #065f35;
+  --focus: #065f35;
+  --info-bg: #e8eee8;
+}

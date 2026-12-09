@@ -10,8 +10,9 @@ import { describe, expect, it } from "vitest";
 const SRC = resolve("src");
 /** The only files outside src/identity/ that may use the asset lookup. */
 const COMPONENTS = new Set(["components/ClubCrest.astro", "components/LeagueMark.astro"]);
-/** What may be imported from src/identity/ by anything else. */
-const SHARED = /identity\/(art-mode|sizes|types|clubs\/index|leagues)\.ts$/;
+/** What may be imported from src/identity/ by anything else. scene-art: the
+ *  home page's private photographs (SceneArt.astro); it reaches no crest or mark. */
+const SHARED = /identity\/(art-mode|sizes|types|clubs\/index|leagues|scene-art)\.ts$/;
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
