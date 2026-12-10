@@ -2496,6 +2496,18 @@
    "recorded_at": "2026-10-20T17:50:20Z",
    "season": "2026-27"
   },
+  "la_liga|2026-27|Rayo Vallecano|Athletic Bilbao": {
+   "away_goals": 5,
+   "away_team": "Athletic Bilbao",
+   "competition": "la_liga",
+   "date": "2026-10-10",
+   "home_goals": 0,
+   "home_team": "Rayo Vallecano",
+   "kickoff_utc": "2026-12-09T19:00:00Z",
+   "match_id": "fdorg:564698",
+   "recorded_at": "2026-12-10T15:58:32Z",
+   "season": "2026-27"
+  },
   "la_liga|2026-27|Rayo Vallecano|Celta Vigo": {
    "away_goals": 0,
    "away_team": "Celta Vigo",
