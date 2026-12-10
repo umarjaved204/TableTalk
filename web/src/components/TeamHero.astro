@@ -363,7 +363,8 @@ const season = data.season.replace("-", "/");
   }
 
   /* On a narrow screen W – D – L keeps its three numbers on one line, even
-     the widest (12 – 13 – 13) at 200% text on 320 px: proportional numerals
+     a double-digit one such as 12 – 13 – 13, at 200% text on 320 px:
+     proportional numerals
      and closer spaces round the dashes, the text no smaller. */
   @media (width < 600px) {
     .figures .wdl {

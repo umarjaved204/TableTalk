@@ -174,6 +174,19 @@ Tests for stale data and kick-offs move the clock on.
 | Heatmap: runs of blank cells merged                                            | `heat.test.ts`                        | `a11y-matrix`                                 |
 | No layout shift with every font 1.5 s late; out-of-date warning at first paint | `favourite-core.test.ts` (`staleCss`) | `layout-shift.spec.ts`                        |
 
+**Artwork against club bands** (`scripts/artwork-suitability.mjs`, run by
+hand, not in CI): a diagnostic, separate from checking which file loads at
+which size. On every club's team page, in Matchday, Floodlights, High
+Contrast and System (light and dark device), the band's crest and league mark
+are photographed shown and hidden; the 90th percentile of the contrast
+between the artwork's own pixels and the band behind them is compared with
+WCAG's 3:1 guide for meaningful graphics. It is not a WCAG certification.
+Run it on a private build (`TABLETALK_ART=private`) for the supplied artwork:
+`node scripts/artwork-suitability.mjs <build folder> [report.json]`. On 10-11
+Dec 2026: 480 crest measurements, none below 3:1; 480 league-mark
+measurements, 16 below (the La Liga mark on four club bands, recorded in
+`docs/limitations.md`).
+
 ## Motion (`e2e/animations.spec.ts`)
 
 Every built page at 390 and 1280px, in Chromium (`desktop-chrome`) and WebKit

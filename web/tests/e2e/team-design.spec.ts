@@ -177,7 +177,8 @@ for (const width of [320, 360, 390]) {
       // Only a word wider than the band itself may break inside it.
       for (const word of await brokenWords(page)) expect(["Mönchengladbach"]).toContain(word);
       // Each figure keeps its number on one line (one figure to a row here),
-      // W – D – L too at its widest (the test data's values are short ones).
+      // W – D – L too with double digits, such as 12 – 13 – 13 (the test data's
+      // values are single digits).
       expect(await figureLines(page)).toEqual([1, 1, 1, 1]);
       await page.locator(".team-band .figures dd.wdl").evaluate((dd) => (dd.textContent = "12 – 13 – 13"));
       expect(await figureLines(page)).toEqual([1, 1, 1, 1]);
