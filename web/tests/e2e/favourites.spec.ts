@@ -441,7 +441,7 @@ test.describe("the team page's Make this my team", () => {
     await expect(button(page)).toHaveAccessibleName("Your team · Change");
     await expect(button(page)).toBeFocused();
     await expect(page.locator("[data-fav-status]")).toHaveText("Saved. Arsenal is your team on this device.");
-    expect(await stars(page.locator(".team-head h1"))).toBe(1);
+    expect(await stars(page.locator(".team-band h1"))).toBe(1);
     expect(await hasSidewaysScroll(page)).toBe(false);
   });
 

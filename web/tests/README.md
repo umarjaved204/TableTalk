@@ -174,6 +174,19 @@ Tests for stale data and kick-offs move the clock on.
 | Heatmap: runs of blank cells merged                                            | `heat.test.ts`                        | `a11y-matrix`                                 |
 | No layout shift with every font 1.5 s late; out-of-date warning at first paint | `favourite-core.test.ts` (`staleCss`) | `layout-shift.spec.ts`                        |
 
+**Artwork against club bands** (`scripts/artwork-suitability.mjs`, run by
+hand, not in CI): a diagnostic, separate from checking which file loads at
+which size. On every club's team page, in Matchday, Floodlights, High
+Contrast and System (light and dark device), the band's crest and league mark
+are photographed shown and hidden; the 90th percentile of the contrast
+between the artwork's own pixels and the band behind them is compared with
+WCAG's 3:1 guide for meaningful graphics. It is not a WCAG certification.
+Run it on a private build (`TABLETALK_ART=private`) for the supplied artwork:
+`node scripts/artwork-suitability.mjs <build folder> [report.json]`. On 10-11
+Dec 2026: 480 crest measurements, none below 3:1; 480 league-mark
+measurements, 16 below (the La Liga mark on four club bands, recorded in
+`docs/limitations.md`).
+
 ## Motion (`e2e/animations.spec.ts`)
 
 Every built page at 390 and 1280px, in Chromium (`desktop-chrome`) and WebKit
@@ -325,6 +338,27 @@ Recorded failures still open (kept as they happened, not retried away):
   the environment, or rules out a small effect of the redesign. Accepted as
   an unreproduced limitation for that review. If it comes back, keep the
   trace and compare with the commit before.
+
+- **Seven desktop-Chrome timeouts, 10 Dec 2026** (team page redesign, local
+  full run: 883 passed, 7 failed, 4 skipped as designed). Keyboard walks and
+  accessibility-matrix runs on the league and matches pages ran past the
+  30-second limit inside `page.evaluate`, with no failed assertion; all seven
+  passed on their own. Controlled comparison of the 13 heaviest of those tests:
+  the branch 99 and 118 s, the commit before it (a worktree in the temporary
+  folder) 80 and 88 s, and the branch again with its test output moved to the
+  temporary folder 84 s. The pages themselves loaded and scanned with axe in
+  the same time on both builds (3.3-3.6 s). The evidence points to file
+  contention when every test's trace is written into `test-results/` inside
+  the project folder, which the computer's security software scans; it does
+  not isolate the exact cause. Final full run with the output in the
+  temporary folder: 897 passed, 0 failed, 0 flaky, 4 skipped as designed.
+
+**Controlled local verification:** for a full run whose timing matters, write
+Playwright's output outside the project folder, changing nothing else (no
+test, timeout, retry or skip changes):
+`./node_modules/.bin/playwright test --output=<a temporary folder>`. Compare
+with another commit only when both write to the same kind of place. CI is
+unaffected (its runners don't scan the files).
 
 `unit/encoding.test.ts` checks that every source file is clean UTF-8 (no
 byte-order mark, no garbled characters).

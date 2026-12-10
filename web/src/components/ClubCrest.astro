@@ -33,10 +33,27 @@ interface Props {
   label?: boolean;
   inline?: boolean;
   loading?: "lazy" | "eager";
+  /** The background the crest sits on, where it isn't the page's (a club's
+   *  own band): the crest's variant for that background, as one image,
+   *  whatever the theme. Without it, a crest with variants follows the theme. */
+  on?: "dark" | "light";
+  /** The page's largest image (the team page's hero crest): fetched first
+   *  (fetchpriority="high"). For one crest on a page at most. */
+  priority?: boolean;
   class?: string;
 }
 
-const { slug, name, size, label = false, inline = false, loading = "lazy", class: extra } = Astro.props;
+const {
+  slug,
+  name,
+  size,
+  label = false,
+  inline = false,
+  loading = "lazy",
+  on,
+  priority = false,
+  class: extra,
+} = Astro.props;
 if (!(size >= CREST_MIN)) {
   throw new Error(`ClubCrest for ${name}: size ${size} px is below the ${CREST_MIN} px minimum`);
 }
@@ -56,7 +73,18 @@ if (svg === undefined) {
 // hidden lazy image is never fetched, so each visitor downloads only one.
 ---
 
-{files?.pair ? (
+{files?.pair && on ? (
+  <img
+    class={cls}
+    src={on === "dark" ? files.dark : files.light}
+    width={size}
+    height={size}
+    alt={alt}
+    loading={loading}
+    fetchpriority={priority ? "high" : undefined}
+    decoding="async"
+  />
+) : files?.pair ? (
   <>
     <img
       class={`${cls} crest--light`}
@@ -85,6 +113,7 @@ if (svg === undefined) {
     height={size}
     alt={alt}
     loading={loading}
+    fetchpriority={priority ? "high" : undefined}
     decoding="async"
   />
 ) : (

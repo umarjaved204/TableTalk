@@ -104,3 +104,22 @@ Contents:
   colour alone; all eight themes; static site only. Possible places: home
   league cards, the Your team panel, standings, forecast tables, team pages,
   historical records.
+- **Website: font preloads** (recorded 10 Dec 2026, a possible Phase 6
+  performance task, not started). Every page preloads four font files (about
+  95 KB: Barlow Condensed 600, 700 and 800, and Source Sans 3). On a slow
+  connection they share the line with the first images, which is why the
+  team page's 120 px crest (its largest content) paints later than first
+  paint in the private build. Check which weights each page needs before
+  its first paint, and whether some preloads can go, without the title
+  appearing in the fallback face on a first visit.
+- **Website: competition-mark contrast on club bands** (recorded 11 Dec
+  2026, a Phase 6 task, not started). The team page's band shows the
+  league's 24 px mark in its dark-background variant. The approved red La
+  Liga mark has no variant, and on four club bands its artwork suitability
+  diagnostic (the 90th-percentile pixel contrast between the mark and the
+  band behind it; a diagnostic, not a WCAG certification) falls just under
+  the 3:1 guide for meaningful graphics: Athletic Bilbao 2.84:1, Real
+  Sociedad 2.93:1, Espanyol 2.94:1, Rayo Vallecano 2.94:1. Investigate first
+  whether a restrained neutral surface behind the mark helps without
+  changing the approved artwork or departing materially from the design; a
+  new artwork variant would need separate artistic approval.

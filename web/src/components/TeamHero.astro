@@ -1,0 +1,488 @@
+---
+// The top of a team page, as in the owner's Arsenal team page design: the
+// club's band in its own approved colours (identity.css, data-club), with
+// the club's full crest (120 px), its name and the favourite star, the
+// league's mark, name and season, the club's place, and four figures:
+// points, won-drawn-lost, projected points with their 80% range, and goal
+// difference. In a private build a stadium photograph sits in the band's top
+// right, stored in grey and lightened over the club's colour, so one image
+// serves every club (decoration, not the club's own ground); a public build
+// has the plain band.
+//
+// Every club's band is dark (a unit test checks it), so the crest is always
+// its dark-background variant here, whatever the page's theme.
+//
+// Also in the band: "Make this my team" (the existing control and its
+// behaviour), and when the numbers were made, with any warning about them.
+import type { ReadyLeague, TeamRow } from "../data/models.ts";
+import { formatOrdinal, formatPoints, formatRange, formatSigned } from "../format/number.ts";
+import ClubCrest from "./ClubCrest.astro";
+import FavName from "./FavName.astro";
+import LeagueMark from "./LeagueMark.astro";
+import Notice from "./Notice.astro";
+import SceneArt from "./SceneArt.astro";
+import UpdatedStamp from "./UpdatedStamp.astro";
+
+interface Props {
+  data: ReadyLeague;
+  row: TeamRow;
+  name: string;
+  slug: string;
+}
+const { data, row, name, slug } = Astro.props;
+const { league } = data;
+const season = data.season.replace("-", "/");
+---
+
+<div class="team-hero">
+  <header class="band team-band" data-club={slug} data-team={slug}>
+    <div class="scene" aria-hidden="true">
+      <SceneArt
+        name="team-stadium"
+        fallback="stadium"
+        tone="band"
+        width={540}
+        height={97}
+        media="(min-width: 768px)"
+      />
+    </div>
+    <ClubCrest
+      slug={slug}
+      name={name}
+      size={120}
+      loading="eager"
+      on="dark"
+      inline
+      priority
+      class="hero-crest"
+    />
+    <div class="identity">
+      <h1>
+        <FavName name={name} link={false} />
+      </h1>
+      <p class="league">
+        <LeagueMark slug={league.slug} name={league.name} size={24} on="dark" />
+        <a href={`/${league.slug}/`}>{league.name}</a>
+        <span aria-hidden="true">·</span>
+        <span>{season}</span>
+      </p>
+      <div class="place-row">
+        <p class="place">
+          {formatOrdinal(row.position)} of {data.rows.length}
+        </p>
+        {/* The existing control: both labels are in the button, and the
+            favourite's rule (favouriteCss) shows one before the page paints. */}
+        <div class="actions">
+          <p class="make-fav" data-needs-js>
+            <button type="button" class="button make" data-fav-action="choose-this" data-team-slug={slug}>
+              <span class="not-fav">
+                <span class="star-outline" aria-hidden="true"></span>Make this my team
+              </span>
+              <span class="is-fav">
+                <span class="star-icon" aria-hidden="true"></span>Your team · Change
+              </span>
+            </button>
+          </p>
+          {/* What the press did, shown (screen readers hear it from the page's
+              status region, so this copy is aria-hidden). */}
+          <p class="make-status" aria-hidden="true" data-make-status></p>
+        </div>
+      </div>
+    </div>
+    <dl class="figures">
+      <div>
+        <dt>Points</dt>
+        <dd>{row.points}</dd>
+      </div>
+      <div>
+        <dt>
+          <abbr title="Won, drawn, lost">W – D – L</abbr>
+        </dt>
+        <dd class="wdl">
+          {row.won} – {row.drawn} – {row.lost}
+        </dd>
+      </div>
+      <div>
+        <dt>
+          Projected points <span class="range">({formatRange(row.pointsP10, row.pointsP90)})</span>
+        </dt>
+        <dd>{formatPoints(row.projectedPoints)}</dd>
+      </div>
+      <div>
+        <dt>Goal difference</dt>
+        <dd>{formatSigned(row.goalDifference)}</dd>
+      </div>
+    </dl>
+  </header>
+  <div class="meta">
+    <UpdatedStamp
+      generatedAt={data.generatedAt}
+      dataThrough={data.dataThrough}
+      runStatus={data.runStatus}
+      resultsComplete={data.resultsComplete}
+    />
+    {row.pointsDeducted !== 0 && (
+      <p class="deduction">Points include a {formatSigned(row.pointsDeducted)} points adjustment.</p>
+    )}
+    {data.provisional && (
+      <Notice title="Provisional" tone="warn">
+        <p>The table includes a result that is not confirmed yet.</p>
+      </Notice>
+    )}
+    {data.notices.map((notice) => (
+      <Notice title="Note">
+        <p>{notice}</p>
+      </Notice>
+    ))}
+  </div>
+</div>
+
+<style>
+  /* Measured in the design (at its 1200 px width): a band 199 px tall with
+     12 px corners; the crest 120 px, 46 px in; the name in 51 px heavy sans,
+     the league line 22 px, the place in a 39 px outlined pill; four figures
+     from x 538 to the right edge (622 px), low in the band under the roof,
+     in 42 px condensed over 16 px labels, a thin rule before each. */
+  .team-band {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "crest"
+      "identity"
+      "figures";
+    place-items: center start;
+    gap: 16px 28px;
+    padding: 24px 14px;
+    border-radius: 12px;
+    background: var(--club-1);
+  }
+
+  /* Darker towards the crest and in the bottom right corner, the club's own
+     colour between: the band colour dimmed, fading out towards the middle. */
+  .team-band::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--club-1);
+    filter: brightness(0.6);
+    mask:
+      linear-gradient(to right, currentcolor, transparent 62%),
+      radial-gradient(ellipse 60% 90% at 100% 100%, currentcolor 20%, transparent);
+    pointer-events: none;
+  }
+
+  /* From 600px the crest beside the name (phones: above it, at the same
+     120 px, so the name keeps the band's width). */
+  @media (width >= 600px) {
+    .team-band {
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas:
+        "crest identity"
+        "figures figures";
+    }
+  }
+
+  @media (width >= 1180px) {
+    .team-band {
+      /* The name, league and place take what they need, up to 45% of the
+         band (room for the longest word of any club's name, so a name
+         wraps only between its words); the figures, never narrower than
+         they need, spread over the rest: for most clubs from about where
+         the design's begin (x 538 at 1200 px) to the right. */
+      grid-template-columns: auto fit-content(45%) minmax(min-content, 1fr);
+      grid-template-areas: "crest identity figures";
+      gap: 6px 24px;
+      min-height: 199px;
+      padding: 24px 28px 16px 46px;
+    }
+  }
+
+  /* The photograph (grey) takes the band's own colour: its light and shade
+     in the club's hue (luminosity), so the roof reads in the club's colour
+     as in the design, and a black or white band gets a grey roof. */
+  .scene {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 640px;
+    height: 116px;
+    pointer-events: none;
+    mix-blend-mode: luminosity;
+    opacity: 0.85;
+    mask:
+      linear-gradient(to right, transparent, currentcolor 40%),
+      linear-gradient(to top, transparent, currentcolor 55%);
+    mask-composite: intersect;
+  }
+
+  .scene :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+
+  .team-band > :global(.hero-crest) {
+    grid-area: crest;
+    position: relative;
+  }
+
+  .identity {
+    grid-area: identity;
+    position: relative;
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  /* The star after the name, as in the design (FavName writes it first;
+     the reading order stays name first, the star is decorative). */
+  h1 {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: flex-end;
+    font-family: var(--font-text);
+    font-size: clamp(2rem, 1.2rem + 2.6vw, 3.2rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: 0;
+    text-transform: none;
+
+    /* A name wraps between its words. Only a word wider than the band itself
+       (Mönchengladbach at 200% text on 320 px) breaks inside it, rather than
+       widening the band past the screen ("anywhere" still prefers the
+       spaces; unlike break-word it lets the heading's flex item shrink). */
+    max-width: 100%;
+    overflow-wrap: anywhere;
+
+    /* Lines of a long name evened out. */
+    text-wrap: balance;
+  }
+
+  /* The favourite's star, beside the name, in the band's own ink. */
+  h1 :global(.fav-star) {
+    --fav-star-colour: var(--club-ink);
+
+    width: 0.6em;
+    height: 0.6em;
+    margin-left: 0.3em;
+    vertical-align: 0.1em;
+  }
+
+  .league {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    color: var(--club-muted);
+    font-size: 1.375rem;
+    line-height: 1.3;
+  }
+
+  .league a {
+    color: var(--club-ink);
+    text-decoration-color: color-mix(in srgb, var(--club-ink) 45%, transparent);
+    text-underline-offset: 0.18em;
+  }
+
+  .place-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-top: 8px;
+  }
+
+  .place {
+    padding: 4px 18px;
+    border: 2px solid color-mix(in srgb, var(--club-ink) 70%, transparent);
+    border-radius: var(--radius-pill);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  /* As many figures to a row as fit: two on a phone, one when the text is
+     enlarged on a narrow screen (each figure keeps its own line), four from
+     600px; from 1180px all four in one row, low in the band, as in the
+     design. */
+  .figures {
+    grid-area: figures;
+    justify-self: stretch;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8em), 1fr));
+    gap: 12px 0;
+    margin: 0;
+  }
+
+  @media (width >= 600px) {
+    .figures {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
+    }
+  }
+
+  @media (width >= 1180px) {
+    .figures {
+      grid-template-columns: repeat(4, auto);
+      align-self: end;
+    }
+  }
+
+  .figures div {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    padding-inline: 12px;
+    text-align: center;
+  }
+
+  @media (width >= 600px) {
+    .figures div + div {
+      border-left: 1px solid color-mix(in srgb, var(--club-ink) 45%, transparent);
+    }
+  }
+
+  /* From 1180px a rule before every figure, the first too, as in the design. */
+  @media (width >= 1180px) {
+    .figures div {
+      padding-inline: 16px;
+      border-left: 1px solid color-mix(in srgb, var(--club-ink) 45%, transparent);
+    }
+  }
+
+  .figures dd {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 2.25rem;
+    font-weight: 600;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* On a narrow screen W – D – L keeps its three numbers on one line, even
+     a double-digit one such as 12 – 13 – 13, at 200% text on 320 px:
+     proportional numerals
+     and closer spaces round the dashes, the text no smaller. */
+  @media (width < 600px) {
+    .figures .wdl {
+      font-variant-numeric: proportional-nums;
+      word-spacing: -0.12em;
+    }
+  }
+
+  @media (width >= 1180px) {
+    .figures dd {
+      font-size: 2.625rem;
+      white-space: nowrap;
+    }
+  }
+
+  .figures dt {
+    color: var(--club-muted);
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+
+  .figures abbr {
+    text-decoration: none;
+  }
+
+  .range {
+    display: block;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+  }
+
+  /* The control drawn in the band's colours (a ghost button in the ink). */
+  .actions :global(.button) {
+    min-height: var(--tap-main);
+    border-color: color-mix(in srgb, var(--club-ink) 70%, transparent);
+    background: transparent;
+    color: var(--club-ink);
+  }
+
+  .actions :global(.button:hover) {
+    background: color-mix(in srgb, var(--club-ink) 12%, transparent);
+  }
+
+  /* "Make this my team" (moved here with the control from the team page).
+     One label shows: --fav-mark and --fav-unmark are set only inside the
+     favourite's data-team element (favouriteCss in favourite-core.js). */
+  .make {
+    border: 2px solid;
+  }
+
+  /* Shown as inline-block (the value --fav-mark carries), so the stars are
+     spaced with a margin rather than a flex gap. */
+  .not-fav {
+    display: var(--fav-unmark, inline-block);
+  }
+
+  .is-fav {
+    display: var(--fav-mark, none);
+  }
+
+  .make :is(.star-outline, .star-icon) {
+    display: inline-block;
+    width: 0.9em;
+    height: 0.9em;
+    margin-right: var(--space-2);
+    vertical-align: -0.1em;
+    background: currentcolor;
+  }
+
+  .star-outline {
+    mask: var(--star-outline-mask) center / contain no-repeat;
+  }
+
+  .make-status {
+    color: var(--club-muted);
+    font-size: var(--step--1);
+  }
+
+  .make-status:empty {
+    display: none;
+  }
+
+  .meta {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+
+  .deduction {
+    color: var(--text-muted);
+    font-size: var(--step--1);
+  }
+
+  /* High Contrast: the plain band (its own black and white), no
+     photograph, no shading. */
+  :global([data-theme="contrast"]) .scene,
+  :global([data-theme="contrast"]) .team-band::before {
+    display: none;
+  }
+
+  @media (forced-colors: active) {
+    .team-band {
+      background: Canvas;
+    }
+
+    .star-outline,
+    .make .star-icon {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+
+    .scene {
+      display: none;
+    }
+  }
+</style>

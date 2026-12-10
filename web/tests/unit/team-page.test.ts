@@ -1,16 +1,18 @@
 // Team pages: which pages exist (in every data state) and what each shows.
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { loadLeague } from "../../src/data/league.ts";
 import { LEAGUES, type LeagueInfo } from "../../src/data/leagues.ts";
-import { loadRecords } from "../../src/data/matches.ts";
+import { loadRecords, recentViews } from "../../src/data/matches.ts";
 import type { LeagueData, ReadyLeague } from "../../src/data/models.ts";
 import { MIN_RESULT_DATES, loadLeagueHistory, type RunPoint } from "../../src/data/race.ts";
 import {
-  TEAM_MATCHES,
+  TEAM_RECENT,
+  TEAM_UPCOMING,
   buildStubs,
   buildTeamPages,
   mostLikely,
+  predictionCheck,
   rosterFor,
   sitemapPaths,
   teamDescription,
@@ -22,7 +24,7 @@ import {
 import { robotsTxt, sitemapXml } from "../../src/data/site-files.ts";
 import { TeamSlugError } from "../../src/data/teams.ts";
 import { cardFields, yourTeamCards } from "../../src/data/your-team.ts";
-import { writeIllustratedHistory } from "../fixtures/illustrated.ts";
+import { writeIllustratedHistory, writeMatureTrackRecord } from "../fixtures/illustrated.ts";
 import { REAL, copyOfReal, useDataDir } from "./helpers.ts";
 
 const info = (id: string) => LEAGUES.find((l) => l.id === id) as LeagueInfo;
@@ -145,8 +147,55 @@ describe("one team's page", () => {
       "Relegation",
     ]);
     expect(view.upcoming.length).toBeGreaterThan(0);
-    expect(view.upcoming.length).toBeLessThanOrEqual(TEAM_MATCHES);
+    // The owner's design: the next three matches and the last five results.
+    expect(view.upcoming.length).toBeLessThanOrEqual(TEAM_UPCOMING);
+    expect(TEAM_UPCOMING).toBe(3);
+    expect(TEAM_RECENT).toBe(5);
+    expect((view.recent ?? []).length).toBeLessThanOrEqual(TEAM_RECENT);
     for (const m of [...view.upcoming, ...(view.recent ?? [])]) expect([m.home, m.away]).toContain(team);
+    // Results only: played (or played but not counted / missed), never a match awaiting its result.
+    for (const m of view.recent ?? []) expect(["played", "invalid", "missed"]).toContain(m.status.kind);
+  });
+
+  it("lists the last five results of the season, not only the last four weeks'", () => {
+    // The mature track record: weeks of results, some older than four weeks.
+    const dir = copyOfReal();
+    writeMatureTrackRecord(dir);
+    useDataDir(dir);
+    const records = loadRecords();
+    if (records.status !== "ok") throw new Error("track record unreadable");
+    // Read 27 days after the last result, so all but its last day's are more
+    // than four weeks old.
+    const last = Math.max(
+      ...recentViews(ready("la_liga"), records.records, Number.POSITIVE_INFINITY).map((m) =>
+        new Date(m.kickoffUtc ?? 0).getTime(),
+      ),
+    );
+    const pl = { ...ready("la_liga"), generatedAt: new Date(last + 27 * 86_400_000).toISOString() };
+    let full = 0;
+    let older = 0;
+    for (const { team } of pl.rows) {
+      const view = teamView(pl, team, records, []);
+      const played = [...records.records.values()].filter(
+        (r) => r.competition === pl.league.id && (r.home === team || r.away === team),
+      );
+      const results = recentViews(pl, records.records, Number.POSITIVE_INFINITY).filter(
+        (m) =>
+          (m.home === team || m.away === team) && ["played", "invalid", "missed"].includes(m.status.kind),
+      );
+      expect(played.length).toBeGreaterThanOrEqual(results.length);
+      expect(view.recent).toEqual(results.slice(0, TEAM_RECENT));
+      if (results.length >= TEAM_RECENT) full++;
+      // A result older than the matches page's four weeks still counts.
+      const in28 = recentViews(pl, records.records).filter(
+        (m) =>
+          (m.home === team || m.away === team) && ["played", "invalid", "missed"].includes(m.status.kind),
+      );
+      if (in28.length < Math.min(TEAM_RECENT, results.length)) older++;
+    }
+    rmSync(dir, { recursive: true, force: true });
+    expect(full).toBeGreaterThan(0);
+    expect(older).toBeGreaterThan(0);
   });
 
   it("says recent matches can't be shown when the track record can't be read", () => {
@@ -177,7 +226,7 @@ describe("chances over time (the race charts' rules)", () => {
     expect(trend.enoughForTrend).toBe(false);
   });
 
-  it("one point per day this season, with the card's zones and projected points", () => {
+  it("one point per day this season, with every zone in the league's data and projected points", () => {
     dir = copyOfReal();
     writeIllustratedHistory(dir, "premier_league");
     useDataDir(dir);
@@ -186,7 +235,7 @@ describe("chances over time (the race charts' rules)", () => {
     const trend = teamTrend(pl, "Arsenal", history);
     expect(trend.resultDates).toBeGreaterThanOrEqual(MIN_RESULT_DATES);
     expect(trend.enoughForTrend).toBe(true);
-    expect(trend.chances.map((c) => c.id)).toEqual(["title", "top_four", "relegation"]);
+    expect(trend.chances.map((c) => c.id)).toEqual(pl.zones.map((z) => z.id));
     for (const c of trend.chances) expect(c.values).toHaveLength(trend.runDates.length);
     expect(trend.points.at(-1)).toBe(pl.rows.find((r) => r.team === "Arsenal")!.projectedPoints);
     expect(trend.chances[0]!.chance).toBe(pl.rows.find((r) => r.team === "Arsenal")!.zoneChances["title"]);
@@ -282,5 +331,73 @@ describe("sitemap.xml and robots.txt", () => {
     expect(robotsTxt(new URL("https://example.org"))).toBe(
       "User-agent: *\nAllow: /\n\nSitemap: https://example.org/sitemap.xml\n",
     );
+  });
+});
+
+describe("a recent result against the prediction locked before kick-off", () => {
+  const base = {
+    key: "m1",
+    home: "Arsenal",
+    away: "Chelsea",
+    kickoffUtc: "2026-11-01T15:00:00Z",
+    date: null,
+    earlierVoided: [],
+  };
+  const played = (probabilities: { home: number; draw: number; away: number }, score: [number, number]) => ({
+    ...base,
+    prediction: { probabilities, expectedGoals: null, likelyScorelines: [] },
+    status: {
+      kind: "played" as const,
+      predictedAt: "2026-10-31T04:40:00Z",
+      score: { home: score[0], away: score[1] },
+    },
+  });
+
+  it("correct when the likeliest of home win, draw and away win happened", () => {
+    expect(predictionCheck(played({ home: 0.5, draw: 0.3, away: 0.2 }, [2, 0]))).toBe("correct");
+    expect(predictionCheck(played({ home: 0.3, draw: 0.4, away: 0.3 }, [1, 1]))).toBe("correct");
+    expect(predictionCheck(played({ home: 0.2, draw: 0.3, away: 0.5 }, [0, 3]))).toBe("correct");
+  });
+
+  it("incorrect when another outcome happened (the score itself is not judged)", () => {
+    expect(predictionCheck(played({ home: 0.5, draw: 0.3, away: 0.2 }, [1, 1]))).toBe("incorrect");
+    expect(predictionCheck(played({ home: 0.2, draw: 0.3, away: 0.5 }, [2, 1]))).toBe("incorrect");
+  });
+
+  it("unavailable without a prediction that counts, or with no single likeliest outcome", () => {
+    expect(predictionCheck({ ...base, prediction: null, status: { kind: "missed" } })).toBe("unavailable");
+    expect(
+      predictionCheck({
+        ...played({ home: 0.5, draw: 0.3, away: 0.2 }, [2, 0]),
+        status: { kind: "invalid", predictedAt: "2026-11-01T15:05:00Z", actualKickoffUtc: null },
+      }),
+    ).toBe("unavailable");
+    expect(
+      predictionCheck({
+        ...played({ home: 0.5, draw: 0.3, away: 0.2 }, [2, 0]),
+        status: { kind: "locked", predictedAt: "2026-10-31T04:40:00Z" },
+      }),
+    ).toBe("unavailable");
+    expect(predictionCheck(played({ home: 0.4, draw: 0.2, away: 0.4 }, [2, 0]))).toBe("unavailable");
+  });
+});
+
+describe("the team page's band", () => {
+  // TeamHero draws each crest's dark-background variant on the club's band
+  // (ClubCrest on="dark"), so every club's band colour must be dark.
+  it("every club's band colour is dark (relative luminance under 0.18)", () => {
+    const css = readFileSync(new URL("../../src/styles/identity.css", import.meta.url), "utf8");
+    const clubs = [...css.matchAll(/\[data-club="([^"]+)"\] \{([^}]*)\}/g)];
+    expect(clubs.length).toBeGreaterThanOrEqual(96);
+    const channel = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    const luminance = (hex: string) => {
+      const h = hex.length === 4 ? [...hex.slice(1)].map((c) => c + c).join("") : hex.slice(1);
+      const [r, g, b] = [0, 2, 4].map((i) => channel(parseInt(h.slice(i, i + 2), 16) / 255));
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const light = clubs
+      .map(([, slug, body]) => [slug, /--club-1: (#[0-9a-f]+)/i.exec(body ?? "")?.[1] ?? ""] as const)
+      .filter(([, hex]) => luminance(hex) >= 0.18);
+    expect(light).toEqual([]);
   });
 });

@@ -5,18 +5,19 @@
 // whose header has no Leagues menu (no popover support). One column on
 // phones, two from 800px.
 //
-// The home and league pages have the footer of their reference designs
-// (page="home" | "league"): what the numbers are on the left, a rule, then
-// the site's pages and the data version, in the text face. Those two pages
-// leave the league list out: each links every league itself, in every
-// browser (the home page's league cards, the league page's league pills).
+// The home, league and team pages have the footer of their reference designs
+// (page="home" | "league" | "team"): what the numbers are on the left, a
+// rule, then the site's pages and the data version, in the text face. The
+// home and league pages leave the league list out: each links every league
+// itself, in every browser (the home page's league cards, the league page's
+// league pills). The team page keeps it.
 import { LEAGUES } from "../data/leagues.ts";
 import { dataSource } from "../data/source.ts";
 import LeagueMark from "./LeagueMark.astro";
 
 interface Props {
   /** A page with a reference design for the footer (see above). */
-  page?: "home" | "league" | undefined;
+  page?: "home" | "league" | "team" | undefined;
 }
 const { page } = Astro.props;
 const source = dataSource();
@@ -181,7 +182,8 @@ const source = dataSource();
     border-top: 0;
   }
 
-  .on-league {
+  .on-league,
+  .on-team {
     margin-top: 17px;
   }
 
@@ -198,7 +200,9 @@ const source = dataSource();
     font-weight: 700;
   }
 
-  .designed :is(.title, .leagues) {
+  /* The home and league pages link every league themselves; the team
+     page keeps the footer's list. */
+  :is(.on-home, .on-league) :is(.title, .leagues) {
     display: none;
   }
 

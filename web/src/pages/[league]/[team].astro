@@ -1,7 +1,10 @@
 ---
-// A team page: where the team stands, its projected points and zone chances,
-// its chance of each finishing position, how its chances have moved, and its
-// next and recent matches. Which pages exist, and their numbers, come from
+// A team page, as in the owner's Arsenal team page design (1200 px wide):
+// the club's band (TeamHero), links to the page's sections (Overview,
+// Matches, Trends, Statistics), the season outlook and chances over time on
+// the left, where the club could finish and its key numbers on the right,
+// then its next three matches and last five results, and a note on what the
+// numbers are. Which pages exist, and their numbers, come from
 // src/data/team-page.ts. When the league has no numbers in this build, the
 // page still exists and says so (as the league page does).
 //
@@ -9,14 +12,14 @@
 // covered this season (stubPages): a short noindex page that says so, with
 // the breadcrumb and links back into the site.
 import Breadcrumb from "../../components/Breadcrumb.astro";
-import FavName from "../../components/FavName.astro";
 import FinishingChart from "../../components/FinishingChart.astro";
 import LeagueUnavailable from "../../components/LeagueUnavailable.astro";
-import MatchList from "../../components/MatchList.astro";
 import Notice from "../../components/Notice.astro";
+import TeamHero from "../../components/TeamHero.astro";
+import TeamMatchCard from "../../components/TeamMatchCard.astro";
+import TeamResultCard from "../../components/TeamResultCard.astro";
 import TeamTrend from "../../components/TeamTrend.astro";
-import UpdatedStamp from "../../components/UpdatedStamp.astro";
-import { RECENT_DAYS, UPCOMING_DAYS } from "../../data/matches.ts";
+import { UPCOMING_DAYS } from "../../data/matches.ts";
 import {
   cachedHistory,
   cachedLeague,
@@ -28,8 +31,10 @@ import {
   type StubEntry,
   type TeamPageEntry,
 } from "../../data/team-page.ts";
-import { formatOrdinal, formatPlaces, formatPoints, formatRange, formatSigned } from "../../format/number.ts";
+import { formatOrdinal, formatPoints, formatRange, formatSigned } from "../../format/number.ts";
+import { isOffSchedule } from "../../format/match-status.ts";
 import { formatChance } from "../../format/probability.ts";
+import { formatDateTime } from "../../format/time.ts";
 import Base from "../../layouts/Base.astro";
 
 export function getStaticPaths() {
@@ -60,6 +65,34 @@ const description = stub
     ? teamDescription(data, view)
     : `${name}: ${league.name} season predictions from TableTalk.`;
 const simulations = data.state === "ready" ? new Intl.NumberFormat("en-GB").format(data.nSimulations) : "";
+// "What does 72% mean?": the club's most likely finishing position, as a
+// count of the simulated seasons (rounded to the hundred, "about").
+const explain =
+  data.state === "ready" && view
+    ? {
+        chance: formatChance(view.mostLikely.chance),
+        count: new Intl.NumberFormat("en-GB").format(
+          Math.round((view.mostLikely.chance * data.nSimulations) / 100) * 100,
+        ),
+        place: formatOrdinal(view.mostLikely.position),
+      }
+    : null;
+// "All Arsenal matches" and "All Arsenal results": the league's matches page,
+// showing only this club (?club=, matches page script; not ?team=, which old personal links used and which must change nothing), on the right list.
+const matchesHref = (part: "upcoming" | "recent") => `/${league.slug}/matches/?club=${slug}#${part}`;
+// When every upcoming prediction was made at the same time (the nightly
+// run's, normally), it is said once, above the cards, as on the league page;
+// each card then says only that it locks at kick-off. Otherwise each card
+// keeps its own time.
+const upcomingTimes =
+  data.state === "ready" && view
+    ? view.upcoming.map((m) =>
+        m.status.kind === "upcoming" && !isOffSchedule(m.status.fixtureStatus) ? m.status.predictedAt : null,
+      )
+    : [];
+const firstTime = upcomingTimes[0] ?? null;
+const sharedPredictedAt =
+  firstTime !== null && upcomingTimes.every((t) => t === firstTime) ? firstTime : null;
 const crumbs = [
   { href: "/", text: "Home" },
   { href: `/${league.slug}/`, text: league.name },
@@ -67,7 +100,7 @@ const crumbs = [
 ];
 ---
 
-<Base title={title} description={description} noindex={stub !== null} league={league}>
+<Base title={title} description={description} noindex={stub !== null} league={league} page="team">
   <div class="container page">
     <Breadcrumb items={crumbs} />
     {stub && (
@@ -94,340 +127,710 @@ const crumbs = [
         </p>
       </>
     )}
-    {data.state === "ready" && view && (
+    {data.state === "ready" && view && explain && (
       <>
-        <header class="team-head" data-team={slug}>
-          <h1>
-            <FavName name={name} link={false} />
-          </h1>
-          <p class="league">
-            {league.name} <span class="season">{data.season}</span>
-          </p>
-          {/* Both labels are in the button; the favourite's rule (favouriteCss)
-              shows one before the page paints, so it never changes late. */}
-          <p class="make-fav" data-needs-js>
-            <button type="button" class="button make" data-fav-action="choose-this" data-team-slug={slug}>
-              <span class="not-fav">
-                <span class="star-outline" aria-hidden="true"></span>Make this my team
-              </span>
-              <span class="is-fav">
-                <span class="star-icon" aria-hidden="true"></span>Your team · Change
-              </span>
-            </button>
-          </p>
-          {/* What the press did, shown (one press can replace another team).
-              Screen readers already hear it from the page's status region, so
-              this copy is aria-hidden to avoid reading it twice. */}
-          <p class="make-status" aria-hidden="true" data-make-status></p>
-          <UpdatedStamp
-            generatedAt={data.generatedAt}
-            dataThrough={data.dataThrough}
-            runStatus={data.runStatus}
-            resultsComplete={data.resultsComplete}
-          />
-          {data.provisional && (
-            <Notice title="Provisional" tone="warn">
-              <p>The table includes a result that is not confirmed yet.</p>
-            </Notice>
-          )}
-          {data.notices.map((notice) => (
-            <Notice title="Note">
-              <p>{notice}</p>
-            </Notice>
-          ))}
-        </header>
+        <TeamHero data={data} row={view.row} name={name} slug={slug} />
 
-        <div class="top">
-          <section class="card" aria-labelledby="now-heading">
-            <h2 id="now-heading">Now and projected</h2>
-            <dl class="tiles">
-              <div class="tile">
-                <dt>Position</dt>
-                <dd class="v">{formatOrdinal(view.row.position)}</dd>
-                <dd class="s">after {view.row.played} played</dd>
-              </div>
-              <div class="tile">
-                <dt>Points</dt>
-                <dd class="v">{view.row.points}</dd>
-                <dd class="s">
-                  won {view.row.won}, drawn {view.row.drawn}, lost {view.row.lost}
-                  {view.row.pointsDeducted !== 0 && (
-                    <>; includes a {formatSigned(view.row.pointsDeducted)} points adjustment</>
-                  )}
-                </dd>
-              </div>
-              <div class="tile">
-                <dt>Proj. pts</dt>
-                <dd class="v">{formatPoints(view.row.projectedPoints)}</dd>
-                <dd class="s">range {formatRange(view.row.pointsP10, view.row.pointsP90)}</dd>
-              </div>
-              <div class="tile">
-                <dt>Goals</dt>
-                <dd class="v">
-                  {view.row.goalsFor}–{view.row.goalsAgainst}
-                </dd>
-                <dd class="s">difference {formatSigned(view.row.goalDifference)}</dd>
-              </div>
-            </dl>
-            <h3 class="tiles-head" id="chances-heading">
-              Chances
-            </h3>
-            <dl class="tiles" aria-labelledby="chances-heading">
-              {view.chances.map((c) => (
-                <div class="tile">
-                  <dt>{c.name}</dt>
-                  <dd class="v">
-                    {/* Every chance ends in "%" ("<1%", "34%"): shown at half size. */}
-                    {formatChance(c.chance).slice(0, -1)}
-                    <small>%</small>
-                  </dd>
-                  <dd class="s">{formatPlaces(c.positions)}</dd>
-                </div>
-              ))}
-            </dl>
-            <p class="note">
-              <strong>Proj. pts</strong>: average final points across {simulations} simulated seasons;{" "}
-              <strong>range</strong>: 80% of them end between these totals. <strong>Chances</strong> are the
-              share of simulated seasons that end in that zone; “&lt;1%” is rare, not impossible.
-            </p>
-          </section>
+        <nav class="sections-nav" aria-label={`${name} page sections`}>
+          <ul>
+            <li>
+              <a href="#outlook">
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                  <path d="M4 16v-3M8 16V9M12 16V6M16 16V3"></path>
+                </svg>
+                Overview
+              </a>
+            </li>
+            <li>
+              <a href="#matches">
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                  <rect x="3" y="4.5" width="14" height="12" rx="2"></rect>
+                  <path d="M3 8.5h14M7 2.8v3.4M13 2.8v3.4"></path>
+                </svg>
+                Matches
+              </a>
+            </li>
+            <li>
+              <a href="#trends">
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                  <path d="M3 14l5-5 3 3 6-6M13 6h4v4"></path>
+                </svg>
+                Trends
+              </a>
+            </li>
+            <li>
+              <a href="#key-numbers">
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                  <path d="M3 17h14M5 14v-3M8.5 14V8M12 14v-5M15.5 14V5"></path>
+                </svg>
+                Statistics
+              </a>
+            </li>
+          </ul>
+        </nav>
 
-          <div class="card">
-            <FinishingChart
-              team={name}
-              finishing={view.row.finishing}
-              mostLikely={view.mostLikely}
-              bands={view.bands}
-              zones={data.zones}
-              nSimulations={data.nSimulations}
-            />
+        <div class="columns">
+          <div class="column">
+            <section class="card outlook" id="outlook" aria-labelledby="outlook-heading">
+              <h2 id="outlook-heading">Season outlook</h2>
+              <p class="intro">
+                Chances for {name}'s main season outcomes, from {simulations} simulated seasons.
+              </p>
+              <dl class="tiles">
+                {view.chances.map((c) => (
+                  <div class:list={["tile", c.end]}>
+                    <dt>{c.id === "title" ? "Win the title" : c.name}</dt>
+                    <dd>{formatChance(c.chance)}</dd>
+                  </div>
+                ))}
+              </dl>
+              <a class="what-means" href="/methodology/#reading">
+                <svg class="info" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M12 10.5v6.5"></path>
+                  <circle class="dot" cx="12" cy="7.3" r="1.3"></circle>
+                </svg>
+                <span>
+                  <strong>What does {explain.chance} mean?</strong>
+                  <span class="line">
+                    {name} finished {explain.place} in about {explain.count} of the {simulations} simulated
+                    seasons.
+                  </span>
+                </span>
+                <svg class="chevron" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                  <path d="M4.5 2.5 8 6l-3.5 3.5"></path>
+                </svg>
+              </a>
+            </section>
+
+            <TeamTrend team={name} trend={view.trend} />
+          </div>
+
+          <div class="column">
+            <div class="card">
+              <FinishingChart
+                team={name}
+                finishing={view.row.finishing}
+                mostLikely={view.mostLikely}
+                bands={view.bands}
+                zones={data.zones}
+                nSimulations={data.nSimulations}
+              />
+            </div>
+
+            <section class="card key-numbers" id="key-numbers" aria-labelledby="key-heading">
+              <h2 id="key-heading">
+                <svg class="info" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <path d="M12 10.5v6.5"></path>
+                  <circle class="dot" cx="12" cy="7.3" r="1.3"></circle>
+                </svg>
+                Key numbers
+              </h2>
+              <div class="key-body">
+                <dl class="key-list">
+                  <div>
+                    <dt>Current position</dt>
+                    <dd>{formatOrdinal(view.row.position)}</dd>
+                  </div>
+                  <div>
+                    <dt>Projected points</dt>
+                    <dd>
+                      {formatPoints(view.row.projectedPoints)}{" "}
+                      <span class="range">({formatRange(view.row.pointsP10, view.row.pointsP90)})</span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Goal difference</dt>
+                    <dd>{formatSigned(view.row.goalDifference)}</dd>
+                  </div>
+                </dl>
+                <p class="key-note">
+                  Projected points are the average final points across all {simulations} simulations, with a
+                  likely range covering the middle 80% of outcomes.
+                </p>
+              </div>
+            </section>
           </div>
         </div>
 
-        <TeamTrend team={name} trend={view.trend} />
-
-        <div class="matches">
+        <div class="columns matches-row" id="matches">
           <section class="card" aria-labelledby="upcoming-heading">
-            <h2 id="upcoming-heading">Next matches</h2>
+            <h2 id="upcoming-heading" class="with-icon">
+              <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                <rect x="3" y="4.5" width="14" height="12" rx="2"></rect>
+                <path d="M3 8.5h14M7 2.8v3.4M13 2.8v3.4"></path>
+              </svg>
+              Next matches
+            </h2>
+            <p class="intro">
+              {name}'s upcoming fixtures with model predictions
+              {sharedPredictedAt ? (
+                <>
+                  , made{" "}
+                  <time datetime={sharedPredictedAt} data-format="datetime">
+                    {formatDateTime(sharedPredictedAt, "UTC")} UTC
+                  </time>
+                  . Each locks at kick-off.
+                </>
+              ) : (
+                "."
+              )}
+            </p>
             {view.upcoming.length > 0 ? (
-              <MatchList matches={view.upcoming} />
+              <ol class="cards">
+                {view.upcoming.map((match) => (
+                  <li>
+                    <TeamMatchCard match={match} league={league} sharedPredictedAt={sharedPredictedAt} />
+                  </li>
+                ))}
+              </ol>
             ) : (
               <p class="empty">No matches in the next {UPCOMING_DAYS / 7} weeks.</p>
             )}
+            <p class="more">
+              <a href={matchesHref("upcoming")}>
+                All {name} matches<span aria-hidden="true">&nbsp;→</span>
+              </a>
+            </p>
+            <p class="tz">
+              Times in <span data-tz-label>UTC</span>.
+            </p>
           </section>
-          <section class="card" aria-labelledby="recent-heading">
-            <h2 id="recent-heading">Recent matches</h2>
+          <section class="card" id="results" aria-labelledby="recent-heading">
+            <h2 id="recent-heading" class="with-icon">
+              <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                <path d="M4 16v-3M8 16V9M12 16V6M16 16V3"></path>
+              </svg>
+              Recent matches
+            </h2>
+            <p class="intro">
+              {name}'s {view.recent && view.recent.length > 0 ? `last ${view.recent.length}` : "recent"}{" "}
+              matches and how the model saw them: a tick when its likeliest outcome (home win, draw or away
+              win) happened, a minus when it didn't.
+            </p>
             {view.recent === null ? (
               <p class="empty">
-                The track record can't be read right now, so recent matches aren't shown. Upcoming predictions
+                The track record can't be read right now, so recent results aren't shown. Upcoming predictions
                 are not affected.
               </p>
             ) : view.recent.length > 0 ? (
-              <MatchList matches={view.recent} />
+              <ol class="cards">
+                {view.recent.map((match) => (
+                  <li>
+                    <TeamResultCard match={match} league={league} />
+                  </li>
+                ))}
+              </ol>
             ) : (
-              <p class="empty">
-                No locked predictions for {name} in the last {RECENT_DAYS / 7} weeks.
-              </p>
+              <p class="empty">No results with a locked prediction for {name} yet this season.</p>
             )}
+            <p class="more">
+              <a href={matchesHref("recent")}>
+                All {name} results<span aria-hidden="true">&nbsp;→</span>
+              </a>
+            </p>
           </section>
         </div>
-        <p class="more">
-          <a href={`/${league.slug}/`}>{league.name} table and chances</a>
-          <a href={`/${league.slug}/matches/`}>All {league.name} matches</a>
-        </p>
+
+        <aside class="about-numbers" aria-label="About these numbers">
+          <svg class="info" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 10.5v6.5"></path>
+            <circle class="dot" cx="12" cy="7.3" r="1.3"></circle>
+          </svg>
+          <p>
+            <strong>Model probabilities, not certainties.</strong> Match predictions come from a statistical
+            model (Dixon–Coles) fitted to past results. Season chances are from {simulations} simulated
+            seasons. Updated{" "}
+            <time datetime={data.generatedAt} data-format="datetime">
+              {formatDateTime(data.generatedAt, "UTC")} UTC
+            </time>
+            .
+          </p>
+          <a href="/methodology/#reading">
+            How to read the numbers<span aria-hidden="true">&nbsp;→</span>
+          </a>
+        </aside>
       </>
     )}
   </div>
 </Base>
 
+<script>
+  import "../../scripts/local-times.ts";
+
+  // The section links: the link of the section in view is marked (an
+  // underline, and aria-current="location"). Without JavaScript the links
+  // work and none is marked.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>(".sections-nav a")];
+  const sections = links
+    .map((a) => document.getElementById(a.hash.slice(1)))
+    .filter((s): s is HTMLElement => s !== null);
+  let marked = "";
+  const mark = (id: string) => {
+    marked = id;
+    for (const a of links) {
+      if (a.hash === `#${id}`) a.setAttribute("aria-current", "location");
+      else a.removeAttribute("aria-current");
+    }
+  };
+  if (sections.length > 0 && "IntersectionObserver" in window) {
+    const visible = new Set<string>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) visible.add(e.target.id);
+          else visible.delete(e.target.id);
+        }
+        // Two sections can be in view side by side (two columns): the
+        // marked one stays while it is in view; otherwise the first in view.
+        if (visible.has(marked)) return;
+        const current = sections.find((s) => visible.has(s.id));
+        if (current) mark(current.id);
+      },
+      { rootMargin: "-20% 0px -55% 0px" },
+    );
+    for (const s of sections) observer.observe(s);
+    // A section link followed: that section is the one being read.
+    for (const a of links) a.addEventListener("click", () => mark(a.hash.slice(1)));
+    const fromAddress = sections.find((s) => `#${s.id}` === window.location.hash);
+    const firstSection = fromAddress ?? sections[0];
+    if (firstSection) mark(firstSection.id);
+  }
+</script>
+
 <style>
-  .page {
-    display: grid;
-    gap: var(--space-5);
-    padding-block: var(--space-4) 0;
+  /* Measured in the design at its 1200 px width (drawn at 0.85 in the
+     image): content 1165 px wide, 17 px from each edge; cards with 12 px
+     corners, a soft shadow and 18 px between them; headings in 32 px heavy
+     condensed, mixed case; body text 15-17 px. */
+  :global(body[data-page="team"]) {
+    --team-max: 1166px;
+    --team-gutter: var(--space-4);
+    --shell-start: calc(var(--team-gutter) + 14px);
+    --shell-end: var(--team-gutter);
+    --shell-footer: var(--team-gutter);
   }
 
-  .team-head {
-    display: grid;
-    gap: var(--space-2);
-  }
-
-  .league {
-    font-family: var(--font-display);
-    font-size: var(--step-1);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .season {
-    color: var(--text-muted);
-  }
-
-  /* "Make this my team": outlined in the accent, quieter than a filled
-     button so it doesn't compete with the numbers. One label shows:
-     --fav-mark and --fav-unmark are set only inside the favourite's
-     data-team element (favouriteCss in src/scripts/favourite-core.js). */
-  .make {
-    border: 2px solid var(--accent);
-  }
-
-  /* Shown as inline-block (the value --fav-mark carries), so the stars are
-     spaced with a margin rather than a flex gap. */
-  .not-fav {
-    display: var(--fav-unmark, inline-block);
-  }
-
-  .is-fav {
-    display: var(--fav-mark, none);
-  }
-
-  .make :is(.star-outline, .star-icon) {
-    display: inline-block;
-    width: 0.9em;
-    height: 0.9em;
-    margin-right: var(--space-2);
-    vertical-align: -0.1em;
-  }
-
-  .make-status {
-    color: var(--text-muted);
-    font-size: var(--step--1);
-  }
-
-  .make-status:empty {
-    display: none;
-  }
-
-  .star-outline {
-    background: currentcolor;
-    mask: var(--star-outline-mask) center / contain no-repeat;
-  }
-
-  @media (forced-colors: active) {
-    .star-outline {
-      forced-color-adjust: none;
-      background: CanvasText;
+  @media (width >= 600px) {
+    :global(body[data-page="team"]) {
+      --team-gutter: 17px;
     }
   }
 
-  .top,
-  .matches {
+  /* Every container, the header's row too, is the page's width; the
+     header's row keeps its own padding (--shell-*). */
+  :global(body[data-page="team"] .container) {
+    max-width: calc(var(--team-max) + 2 * var(--team-gutter));
+  }
+
+  :global(body[data-page="team"] .container:not(.bar)) {
+    padding-inline: var(--team-gutter);
+  }
+
+  .page {
     display: grid;
-    gap: var(--space-5);
     grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding-block: 10px 0;
+  }
+
+  .page > :global(nav:first-child) {
+    margin-bottom: -6px;
+  }
+
+  /* The section links close under the band and its update line. */
+  .page > .sections-nav {
+    margin-top: -10px;
+  }
+
+  /* Two columns from 900px, each a stack (as in the design, the left and
+     right cards don't line up in rows). */
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
     align-items: start;
   }
 
   @media (width >= 900px) {
-    .top,
-    .matches {
+    .columns {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  .card {
+  .column {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr); /* an opened table scrolls in its box, never widens the column */
+    gap: 18px;
     min-width: 0;
-    overflow: hidden;
+  }
+
+  .card,
+  .column > :global(.card) {
+    min-width: 0;
+    padding: 18px 20px;
     border: 1px solid var(--border);
-    border-radius: var(--radius-2);
+    border-radius: 12px;
     background: var(--surface);
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--shadow-color) 6%, transparent),
+      0 4px 14px color-mix(in srgb, var(--shadow-color) 6%, transparent);
   }
 
-  .card > h2 {
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--border);
-    font-size: var(--step-1);
+  .column > .card:has(> :global(.finishing)) {
+    padding: 0;
   }
 
-  /* Scoreboard tiles: a small label, the number in the display face (bold,
-     equal-width digits, "%" at half size), a line under it, and a solid top
-     rule in the text colour like a scoreboard's frame. Text colour only,
-     never a data colour, so contrast is the normal text contrast. */
+  .card h2 {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /* Explanations at body size (the site's rule; the design's are 15 px). */
+  .intro {
+    margin-top: 4px;
+    color: var(--text-muted);
+    font-size: var(--step-0);
+  }
+
+  /* The design's largest card heading. */
+  .outlook h2 {
+    font-size: 2.625rem;
+    line-height: 1;
+  }
+
+  /* Season outlook: one tile per chance, the number big and green (an
+     achievement); a bottom zone's (relegation) in the text colour, as in the
+     design, since a high chance of it is no achievement. */
   .tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr));
-    gap: var(--space-2);
-    margin: 0;
-    padding: var(--space-4) var(--space-4) 0;
-  }
-
-  .tiles-head {
-    padding: var(--space-4) var(--space-4) 0;
-    color: var(--text-muted);
-    font-size: var(--step--1);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .tiles-head + .tiles {
-    padding-top: var(--space-2);
+    grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+    gap: 10px;
+    margin: 16px 0 0;
   }
 
   .tile {
-    display: grid;
-    align-content: start;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
     gap: 2px;
-    min-width: 0;
-    padding: var(--space-2) var(--space-3) var(--space-3);
+    padding: 12px 6px;
     border: 1px solid var(--border);
-    border-top: 3px solid var(--text);
-    border-radius: var(--radius-1);
-    background: var(--surface-2);
+    border-radius: 10px;
+    background: var(--surface);
+    text-align: center;
   }
 
-  dt {
-    color: var(--text-muted);
+  .tile dd {
+    margin: 0;
+    color: var(--accent);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bottom dd {
+    color: var(--text);
+  }
+
+  .tile dt {
+    font-size: 0.9375rem;
+    line-height: 1.2;
+  }
+
+  .what-means {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: 16px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--info-bg);
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .what-means strong {
+    display: block;
     font-family: var(--font-display);
-    font-size: var(--step--1);
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 1.25rem;
+    font-weight: 700;
   }
 
-  dd {
+  .what-means:hover strong {
+    text-decoration: underline;
+  }
+
+  .what-means .line {
+    display: block;
+    font-size: 0.875rem;
+  }
+
+  /* A long club name in the explanation or the "All … matches" links
+     (Borussia Mönchengladbach at 200% text on 320 px) wraps inside the word
+     rather than pushing the page wider than the screen. */
+  .what-means > span,
+  .more a {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .info {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .info .dot {
+    fill: var(--accent);
+    stroke: none;
+  }
+
+  .chevron {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-left: auto;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Key numbers: three rows on the left, what projected points are on the
+     right, divided by a rule. */
+  .key-numbers h2 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 1.625rem;
+  }
+
+  .key-body {
+    display: grid;
+    gap: 12px 20px;
+    margin-top: 12px;
+  }
+
+  @media (width >= 560px) {
+    .key-body {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    }
+
+    .key-note {
+      padding-left: 20px;
+      border-left: 1px solid var(--border);
+    }
+  }
+
+  .key-list {
     margin: 0;
   }
 
-  .v {
-    font-family: var(--font-display);
-    font-size: var(--step-4);
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    line-height: 0.95;
-    letter-spacing: -0.01em;
+  .key-list div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 4px;
+    border-bottom: 1px solid var(--border);
   }
 
-  .v small {
-    margin-left: 1px;
-    font-size: 0.5em;
+  .key-list div:first-child {
+    border-top: 1px solid var(--border);
+  }
+
+  .key-list dt {
     font-weight: 600;
   }
 
-  .s {
-    color: var(--text-muted);
-    font-size: var(--step--1);
+  .key-list dd {
+    margin: 0;
+    font-weight: 700;
   }
 
-  .note {
-    padding: var(--space-3) var(--space-4) var(--space-4);
+  .range {
+    font-weight: 400;
+  }
+
+  .key-note {
     color: var(--text-muted);
+    font-size: var(--step-0);
+  }
+
+  /* Next and recent matches. */
+  .with-icon {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .with-icon svg {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .cards {
+    display: grid;
+    gap: 10px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
   }
 
   .empty {
-    padding: var(--space-4);
+    margin-top: 12px;
     color: var(--text-muted);
-  }
-
-  .more {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--space-5);
   }
 
   .more a {
     display: inline-flex;
     align-items: center;
     min-height: var(--tap-main);
+    margin-top: 6px;
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 1.1875rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+
+  .tz {
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+  }
+
+  /* The note at the end: what the numbers are, and how to read them. */
+  .about-numbers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    padding: 14px 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .about-numbers p {
+    flex: 1 1 28rem;
+    font-size: 0.9375rem;
+  }
+
+  .about-numbers a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-main);
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 1.1875rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+
+  /* The stub and unavailable pages keep their own short layout. */
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-5);
+  }
+
+  /* The section links: four across under the band, an icon and a word
+     each, the first underlined in green as in the design. In-page links,
+     not tabs: every section is always on the page. */
+  .sections-nav ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    border-bottom: 1px solid var(--border);
+    list-style: none;
+  }
+
+  @media (width >= 600px) {
+    .sections-nav ul {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  /* The design's labels: 21 px condensed, the icons 22 px in the text
+     colour, the marked link's icon green. */
+  .sections-nav a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 52px;
+    border-bottom: 4px solid transparent;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 1.3125rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .sections-nav a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .sections-nav a[aria-current] {
+    border-bottom-color: var(--accent);
+    font-weight: 700;
+  }
+
+  .sections-nav svg {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: var(--text);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .sections-nav a[aria-current] svg {
+    stroke: var(--accent);
+    stroke-width: 2.6;
+  }
+
+  @media (forced-colors: active) {
+    .sections-nav a[aria-current] {
+      border-bottom-color: Highlight;
+    }
+
+    .info,
+    .chevron,
+    .with-icon svg,
+    .sections-nav svg {
+      stroke: CanvasText;
+    }
+
+    .info .dot {
+      fill: CanvasText;
+    }
   }
 </style>

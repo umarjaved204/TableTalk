@@ -379,15 +379,63 @@ describe("assets", () => {
     }
   });
 
+  it("on a club's band (on), one image: the crest's variant for that background, whatever the theme", () => {
+    const component = readFileSync(resolve("src/components/ClubCrest.astro"), "utf8");
+    const one = component.slice(
+      component.indexOf("{files?.pair && on ? ("),
+      component.indexOf(") : files?.pair ? ("),
+    );
+    expect(one.match(/<img/g)).toHaveLength(1);
+    expect(one).toContain('src={on === "dark" ? files.dark : files.light}');
+    expect(one).not.toContain("crest--light");
+    expect(one).toContain("width={size}");
+  });
+
   it("writes both theme files only for a crest that has a variant, both lazy so the hidden one is never fetched", () => {
     const component = readFileSync(resolve("src/components/ClubCrest.astro"), "utf8");
-    const pair = component.slice(component.indexOf("{files?.pair ?"), component.indexOf(") : files ?"));
+    // The theme pair (after the one-background branch, see the next test).
+    const start = component.indexOf(") : files?.pair ? (");
+    expect(start).toBeGreaterThan(0);
+    const pair = component.slice(start, component.indexOf(") : files ? ("));
     expect(pair).toContain("crest--light");
     expect(pair).toContain("crest--dark");
     expect(pair.match(/loading="lazy"/g)).toHaveLength(2);
     expect(pair.match(/alt=\{alt\}/g)).toHaveLength(2);
     expect(pair.match(/width=\{size\}/g)).toHaveLength(2);
     expect(pair.match(/height=\{size\}/g)).toHaveLength(2);
+    // Never fetched first: a hidden theme image must not compete for bandwidth.
+    expect(pair).not.toContain("fetchpriority");
+  });
+
+  it("a league mark on a club's band (on): one image, the mark's variant for that background, whatever the theme", () => {
+    const component = readFileSync(resolve("src/components/LeagueMark.astro"), "utf8");
+    const one = component.slice(
+      component.indexOf("(files.pair && on ? ("),
+      component.indexOf(") : files.pair ? ("),
+    );
+    expect(one.match(/<img/g)).toHaveLength(1);
+    expect(one).toContain('src={on === "dark" ? files.dark : files.light}');
+    expect(one).not.toContain("league-mark--light");
+    expect(one).toContain("width={size}");
+    // Everywhere else the theme pair is unchanged: both files, both lazy.
+    const pair = component.slice(component.indexOf(") : files.pair ? ("), component.lastIndexOf(") : ("));
+    expect(pair).toContain("league-mark--light");
+    expect(pair).toContain("league-mark--dark");
+    expect(pair.match(/loading="lazy"/g)).toHaveLength(2);
+    // Only the team band asks for a background (every club's band is dark).
+    const hero = readFileSync(resolve("src/components/TeamHero.astro"), "utf8");
+    expect(hero).toMatch(/<LeagueMark [^>]*size=\{24\} on="dark"/);
+  });
+
+  it("asks for fetchpriority=high only on a single visible image with priority (the team hero crest)", () => {
+    const component = readFileSync(resolve("src/components/ClubCrest.astro"), "utf8");
+    expect(component.match(/fetchpriority=\{priority \? "high" : undefined\}/g)).toHaveLength(2);
+    const hero = readFileSync(resolve("src/components/TeamHero.astro"), "utf8");
+    const crest = hero.slice(hero.indexOf("<ClubCrest"), hero.indexOf("/>", hero.indexOf("<ClubCrest")));
+    // TableTalk's SVG crests are written into the page (no request); a
+    // supplied crest file is fetched first.
+    expect(crest).toMatch(/\binline\b/);
+    expect(crest).toMatch(/\bpriority\b/);
   });
 
   it("returns the fallback crest and warns once for a club with none, without throwing", () => {

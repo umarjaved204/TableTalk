@@ -6,7 +6,7 @@
 // SceneArt.astro draws TableTalk's own artwork instead.
 import { SUPPLIED_URLS } from "./supplied-files.ts";
 
-export type SceneArtName = "home-stadium" | "home-goal-net" | "league-stadium";
+export type SceneArtName = "home-stadium" | "home-goal-net" | "league-stadium" | "team-stadium";
 
 /** The photograph's URL in a private build, or undefined. */
 export function suppliedArt(name: SceneArtName): string | undefined {
