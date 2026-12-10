@@ -1,33 +1,51 @@
 ---
-// "How the race has moved": title chances, relegation chances and projected
-// points over the season's updates. Until there are enough different rounds
-// of results (MIN_RESULT_DATES), it says it is too early instead.
-import { RELEGATION_THRESHOLD, TITLE_THRESHOLD, type RaceData } from "../data/race.ts";
+// "How the race has moved", as in the owner's league page design: what the
+// charts show on the left, then three charts side by side (title chances,
+// relegation chances, projected points), each with a legend of its leading
+// teams (crest, name, latest value and change). Until there are enough
+// different rounds of results (MIN_RESULT_DATES), it says it is too early
+// instead.
+import { RACE_SHOWN, RELEGATION_THRESHOLD, TITLE_THRESHOLD, type RaceData } from "../data/race.ts";
 import type { Zone } from "../data/models.ts";
 import { formatPlaces } from "../format/number.ts";
+import { formatShortDate } from "../format/time.ts";
 import RaceChart from "./RaceChart.astro";
 import TooEarly from "./TooEarly.astro";
 
 interface Props {
   race: RaceData;
   zones: Zone[];
+  nSimulations: number;
 }
-const { race, zones } = Astro.props;
+const { race, zones, nSimulations } = Astro.props;
 const relegation = zones.find((z) => z.id === "relegation");
 const playoff = zones.find((z) => z.id === "relegation_playoff");
 const relegationPlaces = relegation ? formatPlaces(relegation.positions) : "";
 const percent = (p: number) => `${Math.round(p * 100)}%`;
+const since = race.runDates[0] ? formatShortDate(race.runDates[0].slice(0, 10)) : "";
+const simulations = new Intl.NumberFormat("en-GB").format(nSimulations);
+// The projected points chart follows the title chart's teams, as in the design.
+const titleShown = race.title.slice(0, RACE_SHOWN).map((s) => s.team);
 ---
 
 <section class="race" aria-labelledby="race-heading">
-  <h2 id="race-heading">How the race has moved</h2>
+  <div class="side">
+    <h2 id="race-heading">How the race has moved</h2>
+    <p>
+      How key chances and projections have changed over time. Each chart shows the value after each nightly
+      update since {since}, the first of this season. The change in brackets is since then (pts: percentage
+      points).
+    </p>
+  </div>
   {race.enoughForTrend ? (
-    <>
+    <div class="charts">
       <RaceChart
         id="race-title"
         heading="Title chances"
-        intro={`Teams whose title chance reached ${percent(TITLE_THRESHOLD)} at any point.`}
+        intro={`Chance of winning the league, since ${since}.`}
+        about={`Teams whose title chance reached ${percent(TITLE_THRESHOLD)} at any point.`}
         kind="chance"
+        palette="top"
         series={race.title}
         extra={race.extra.title}
         runDates={race.runDates}
@@ -37,8 +55,10 @@ const percent = (p: number) => `${Math.round(p * 100)}%`;
         <RaceChart
           id="race-relegation"
           heading={`Relegation chances (${relegationPlaces})`}
-          intro={`Chance of finishing ${relegationPlaces}, for teams whose chance reached ${percent(RELEGATION_THRESHOLD)} at any point.${playoff ? ` The play-off place (${formatPlaces(playoff.positions)}) is not included.` : ""}`}
+          intro="Chance of finishing in the relegation zone."
+          about={`Teams whose chance of finishing ${relegationPlaces} reached ${percent(RELEGATION_THRESHOLD)} at any point.${playoff ? ` The play-off place (${formatPlaces(playoff.positions)}) is not included.` : ""}`}
           kind="chance"
+          palette="bottom"
           series={race.relegation}
           extra={race.extra.relegation}
           runDates={race.runDates}
@@ -48,31 +68,87 @@ const percent = (p: number) => `${Math.round(p * 100)}%`;
       <RaceChart
         id="race-points"
         heading="Projected points"
-        intro="Average final points across the simulated seasons, for the teams in the two charts above."
+        intro={`Average final points, across ${simulations} simulations.`}
+        about="The teams in the title and relegation charts."
         kind="points"
+        palette="top"
         series={race.points}
         extra={race.extra.points}
+        shownTeams={titleShown}
         runDates={race.runDates}
         dataThrough={race.dataThrough}
       />
-    </>
+    </div>
   ) : (
-    <TooEarly resultDates={race.resultDates} latestResults={race.dataThrough.at(-1)} />
+    <div class="charts">
+      <TooEarly resultDates={race.resultDates} latestResults={race.dataThrough.at(-1)} />
+    </div>
   )}
 </section>
 
 <style>
+  /* Measured in the design at 1448 px: the heading and text in a 250 px
+     column, then three charts about 230 px wide, divided by rules. */
   .race {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px 16px;
     min-width: 0;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-2);
-    background: var(--surface);
+    padding: 14px 12px 12px 16px;
+  }
+
+  @media (width >= 900px) {
+    .race {
+      grid-template-columns: 250px minmax(0, 1fr);
+    }
+  }
+
+  .side {
+    display: grid;
+    align-content: start;
+    gap: 8px;
   }
 
   h2 {
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--border);
-    font-size: var(--step-1);
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+
+  .side p {
+    font-size: 0.8438rem;
+    line-height: 1.4;
+  }
+
+  @media (width < 1280px) {
+    .side p {
+      font-size: var(--step-0);
+    }
+  }
+
+  .charts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px 0;
+    min-width: 0;
+  }
+
+  @media (width >= 640px) {
+    .charts {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(8, auto);
+    }
+
+    /* A rule between the charts, as in the design. */
+    .charts > :global(figure + figure) {
+      padding-left: 16px;
+      border-left: 1px solid var(--border);
+    }
+
+    .charts > :global(figure:not(:last-child)) {
+      padding-right: 16px;
+    }
   }
 </style>

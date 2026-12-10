@@ -136,6 +136,13 @@ const current = (href: string) => (path === href ? "page" : undefined);
 </script>
 
 <style>
+  /* The home page design's header, the site's shared header since the
+     league page (9 Dec 2026): 56 px and a hairline; the brand in heavy
+     condensed capitals; the links in the text face; "Your team" a filled
+     pill; Appearance a 36 px ring. The pill and the ring are drawn 34 and
+     36 px inside the site's 44 px targets (a transparent border), so they
+     keep their touch size. A page with its own design lines the row up with
+     its content (--shell-start, --shell-end); other pages use the gutter. */
   .site-header {
     background: var(--surface);
     border-bottom: 1px solid var(--border);
@@ -146,8 +153,9 @@ const current = (href: string) => (path === href ? "page" : undefined);
     align-items: center;
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-2);
-    min-height: 64px;
-    padding-block: var(--space-2);
+    min-height: 56px;
+    padding-block: 6px;
+    padding-inline: var(--shell-start, var(--gutter)) var(--shell-end, var(--gutter));
 
     /* For the enlarged-text rule below (@container, measured in em). */
     container-type: inline-size;
@@ -161,12 +169,22 @@ const current = (href: string) => (path === href ? "page" : undefined);
     min-height: var(--tap-main);
     margin-right: auto;
     font-family: var(--font-display);
-    font-weight: 700;
+    font-weight: 800;
     font-size: var(--step-2);
+    line-height: 1;
     text-transform: uppercase;
-    letter-spacing: 0.02em;
+    letter-spacing: 0;
     color: var(--text);
     text-decoration: none;
+  }
+
+  /* The design's 30 px brand from 800 px; phones keep a smaller one, so the
+     header stays one row at 320 px. */
+  @media (width >= 800px) {
+    .brand {
+      gap: 14px;
+      font-size: 1.875rem;
+    }
   }
 
   .mark {
@@ -174,13 +192,13 @@ const current = (href: string) => (path === href ? "page" : undefined);
     height: 28px;
     fill: none;
     stroke: var(--accent);
-    stroke-width: 1.6;
+    stroke-width: 2.1;
   }
 
   .site-nav ul {
     display: flex;
     align-items: center;
-    gap: 0 var(--space-5);
+    gap: 0 34px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -195,14 +213,11 @@ const current = (href: string) => (path === href ? "page" : undefined);
     min-height: var(--tap-main);
     padding: 0;
     border: 0;
-    border-bottom: 3px solid transparent;
     background: none;
-    color: var(--text-muted);
-    font-family: var(--font-display);
-    font-size: var(--step-0);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    color: var(--text);
+    font-family: var(--font-text);
+    font-size: 1.0312rem;
+    font-weight: 400;
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
@@ -211,13 +226,18 @@ const current = (href: string) => (path === href ? "page" : undefined);
   .page-link a:hover,
   .menu-button:hover,
   .menu-button:has(+ :popover-open) {
-    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 
+  /* The current page (or section: a league's pages) is underlined, thicker
+     and in the accent colour. */
   .page-link a[aria-current="page"],
   .menu-button[data-in-league] {
-    color: var(--text);
-    border-bottom-color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.35em;
   }
 
   .bars,
@@ -251,14 +271,95 @@ const current = (href: string) => (path === href ? "page" : undefined);
     display: none;
   }
 
-  /* "Your team" is an outlined pill on wide screens. */
+  /* "Your team" is a filled pill on wide screens (the star icon only on phones, below). */
   .favourite :global(.open) {
-    border-color: var(--accent);
+    padding-inline: 20px;
+    border: 5px solid transparent;
+    border-inline-width: 0;
+    background: var(--accent) padding-box;
+    color: var(--on-accent);
+    font-family: var(--font-text);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
     white-space: nowrap;
   }
 
   .favourite :global(.open .icon) {
-    background: var(--accent);
+    display: none;
+  }
+
+  @media (width >= 800px) {
+    .favourite {
+      margin-left: 13px;
+    }
+  }
+
+  /* Appearance: a 36 px ring with the design's moon on the light themes
+     (Matchday, Programme, and System by day), a sun on the dark ones. Same
+     button, same name, same eight-theme picker. */
+  .theme :global(.open) {
+    border: 4px solid transparent;
+    background: var(--surface) padding-box;
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+
+  .theme :global(.open:hover) {
+    box-shadow: inset 0 0 0 1px var(--text);
+  }
+
+  .theme :global(.open .icon-default) {
+    display: none;
+  }
+
+  .theme :global(.open .icon-moon) {
+    display: block;
+    fill: currentcolor;
+    stroke: none;
+  }
+
+  :global(
+    :is(
+        [data-theme="floodlights"],
+        [data-theme="tactics"],
+        [data-theme="nightgame"],
+        [data-theme="terrace"],
+        [data-theme="contrast"]
+      )
+      .site-header
+      .theme
+      .open
+      .icon-moon
+  ) {
+    display: none;
+  }
+
+  :global(
+    :is(
+        [data-theme="floodlights"],
+        [data-theme="tactics"],
+        [data-theme="nightgame"],
+        [data-theme="terrace"],
+        [data-theme="contrast"]
+      )
+      .site-header
+      .theme
+      .open
+      .icon-sun
+  ) {
+    display: block;
+  }
+
+  .theme :global(.open .icon-sun circle) {
+    fill: currentcolor;
+  }
+
+  .theme :global(.open .icon-sun path) {
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
   }
 
   /* The menu: a panel under the header, in the browser's top layer. Where
@@ -273,7 +374,7 @@ const current = (href: string) => (path === href ? "page" : undefined);
   .menu {
     position: fixed;
     inset: auto;
-    top: 64px;
+    top: 57px;
     bottom: var(--space-2);
     left: max(var(--gutter), calc((100% - var(--content-max)) / 2 + var(--gutter)));
     width: min(380px, calc(100% - 2 * var(--gutter)));
@@ -444,11 +545,13 @@ const current = (href: string) => (path === href ? "page" : undefined);
       font-size: var(--step-1);
     }
 
-    /* "Your team" is a round star button; its name stays for screen readers. */
+    /* "Your team" is a round star button, filled like the design's pill;
+       its name stays for screen readers. */
     .favourite :global(.open) {
       justify-content: center;
       width: var(--tap-main);
       padding: 0;
+      border-width: 0;
       border-radius: 50%;
     }
 
@@ -462,8 +565,10 @@ const current = (href: string) => (path === href ? "page" : undefined);
     }
 
     .favourite :global(.open .icon) {
+      display: block;
       width: 20px;
       height: 20px;
+      background: var(--on-accent);
     }
   }
 

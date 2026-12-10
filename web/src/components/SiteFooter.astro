@@ -4,19 +4,25 @@
 // links are the way to every league on any page, including in a browser
 // whose header has no Leagues menu (no popover support). One column on
 // phones, two from 800px.
+//
+// The home and league pages have the footer of their reference designs
+// (page="home" | "league"): what the numbers are on the left, a rule, then
+// the site's pages and the data version, in the text face. Those two pages
+// leave the league list out: each links every league itself, in every
+// browser (the home page's league cards, the league page's league pills).
 import { LEAGUES } from "../data/leagues.ts";
 import { dataSource } from "../data/source.ts";
 import LeagueMark from "./LeagueMark.astro";
 
 interface Props {
-  /** The home page's reference design words the storage line more briefly. */
-  page?: "home" | undefined;
+  /** A page with a reference design for the footer (see above). */
+  page?: "home" | "league" | undefined;
 }
 const { page } = Astro.props;
 const source = dataSource();
 ---
 
-<footer class="site-footer">
+<footer class:list={["site-footer", page && ["designed", `on-${page}`]]}>
   <div class="container inner">
     <div class="about">
       <p class="strong">Model probabilities, not certainties. Not betting advice.</p>
@@ -24,7 +30,7 @@ const source = dataSource();
         Football data provided by the <a href="https://www.football-data.org/">Football-Data.org API</a>.
       </p>
       <p>
-        {page === "home"
+        {page
           ? "No trackers, no cookies, no analytics scripts. Your preferences are stored in your browser."
           : "No trackers, no cookies, no analytics scripts. Your theme, table settings and favourite team are stored only in your own browser."}
       </p>
@@ -157,5 +163,75 @@ const source = dataSource();
 
   code {
     font-family: var(--font-mono);
+  }
+
+  /* ---------- The design version (home and league pages) ---------- */
+
+  .designed {
+    padding-block: 37px 24px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  /* Home: straight after the track record band, so no rule above. */
+  .on-home {
+    margin-top: 0;
+    border-top: 0;
+  }
+
+  .on-league {
+    margin-top: 17px;
+  }
+
+  .designed .inner {
+    padding-inline: var(--shell-footer, var(--gutter));
+  }
+
+  .designed .about {
+    gap: 3px;
+    line-height: 1.35;
+  }
+
+  .designed .strong {
+    font-weight: 700;
+  }
+
+  .designed :is(.title, .leagues) {
+    display: none;
+  }
+
+  .designed .pages {
+    gap: 4px 26px;
+    margin-bottom: 0;
+  }
+
+  .designed .pages a {
+    font-size: 0.9062rem;
+    font-weight: 600;
+  }
+
+  .designed .meta {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+  }
+
+  .designed .meta code {
+    font-family: inherit;
+  }
+
+  @media (width >= 800px) {
+    .designed .inner {
+      grid-template-columns: minmax(0, 595fr) minmax(0, 445fr);
+      gap: 0;
+      align-items: start;
+    }
+
+    .designed .links {
+      gap: 8px;
+      padding-left: 28px;
+      border-left-color: var(--border-strong);
+    }
   }
 </style>

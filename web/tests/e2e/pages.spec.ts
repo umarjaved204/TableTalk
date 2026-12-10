@@ -322,10 +322,13 @@ test.describe("how the race has moved", () => {
       "Projected points",
     ]);
     const title = race.locator("figure").first();
+    // The legend: the race's leaders, each with its crest, latest chance and change since the first update.
     // innerText: each name also carries a hidden " (your team)" label, shown only for a favourite.
-    await expect(title.locator(".panel-head .team")).toHaveText(["Manchester City", "Arsenal"], {
+    await expect(title.locator(".legend .crest-row-name")).toHaveText(["Manchester City", "Arsenal"], {
       useInnerText: true,
     });
+    await expect(title.locator(".legend li .crest")).toHaveCount(2);
+    await expect(title.locator(".legend .value").first()).toContainText(/\d+% \([+−±]\d+ pts\)/);
     await title.locator("summary").click();
     // 6 runs, one row per round of results (the last two share results up to
     // 20 Sep, so the newer one is kept), newest first; one column per team.

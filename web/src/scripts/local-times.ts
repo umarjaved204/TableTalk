@@ -10,6 +10,7 @@
 import {
   formatClock,
   formatDateTime,
+  formatDayDateTime,
   formatDayHeading,
   localDateKey,
   timeZoneLabel,
@@ -24,8 +25,13 @@ const now = new Date();
 function localTimes(): void {
   for (const el of document.querySelectorAll<HTMLTimeElement>("time[data-format]")) {
     const utc = el.dateTime;
+    const format = el.dataset["format"];
     el.textContent =
-      el.dataset["format"] === "clock" ? formatClock(utc, timeZone) : formatDateTime(utc, timeZone);
+      format === "clock"
+        ? formatClock(utc, timeZone)
+        : format === "day-datetime"
+          ? formatDayDateTime(utc, timeZone)
+          : formatDateTime(utc, timeZone);
   }
 }
 localTimes();

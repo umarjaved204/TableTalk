@@ -333,10 +333,16 @@ const cardData = scriptJson(
 
   /* Home colours in the default light theme: src/styles/themes/matchday.css. */
 
+  /* The header (SiteHeader) and footer (SiteFooter, page="home") are the
+     design's; here they only line up with the page (--shell-*): the
+     header's brand 28 px in from the content's edge, the footer 10 px. */
   :global(body[data-page="home"]) {
     --home-max: 1070px;
     --home-gutter: var(--space-4);
     --home-inset: 0px;
+    --shell-start: calc(var(--home-gutter) + var(--home-inset));
+    --shell-end: calc(var(--home-gutter) + var(--home-inset) * 0.6);
+    --shell-footer: calc(var(--home-gutter) + 10px);
   }
 
   @media (width >= 600px) {
@@ -351,243 +357,14 @@ const cardData = scriptJson(
     }
   }
 
+  /* Every container, the header's row too, is the page's width; the
+     header's row keeps its own padding (--shell-*). */
   :global(body[data-page="home"] .container) {
     max-width: calc(var(--home-max) + 2 * var(--home-gutter));
+  }
+
+  :global(body[data-page="home"] .container:not(.bar)) {
     padding-inline: var(--home-gutter);
-  }
-
-  /* ---------- Header and footer, as in the home design ---------- */
-
-  /* Header: white, 56 px and a hairline; the brand in heavy condensed
-     capitals; the links in the text face; "Your team" a filled green pill;
-     Appearance a 36 px ring. The pill and the ring are drawn 34 and 36 px
-     inside the site's 44 px targets (a transparent border), so they keep
-     their touch size. */
-  :global(body[data-page="home"] .site-header) {
-    border-bottom-color: var(--border);
-    background: var(--surface);
-  }
-
-  :global(body[data-page="home"] .site-header .bar) {
-    min-height: 56px;
-    padding-block: 6px;
-    padding-inline: calc(var(--home-gutter) + var(--home-inset))
-      calc(var(--home-gutter) + var(--home-inset) * 0.6);
-  }
-
-  :global(body[data-page="home"] .site-header .brand) {
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: 0;
-  }
-
-  /* The design's 30 px brand from 800 px; phones keep the site's size so
-     the header stays one row at 320 px. */
-  @media (width >= 800px) {
-    :global(body[data-page="home"] .site-header .brand) {
-      gap: 14px;
-      font-size: 1.875rem;
-    }
-  }
-
-  :global(body[data-page="home"] .site-header .brand .mark) {
-    stroke-width: 2.1;
-  }
-
-  :global(body[data-page="home"] .site-header .site-nav ul) {
-    gap: 0 34px;
-  }
-
-  :global(body[data-page="home"] .site-header .page-link a),
-  :global(body[data-page="home"] .site-header .menu-button) {
-    border-bottom-width: 0;
-    color: var(--text);
-    font-family: var(--font-text);
-    font-size: 1.0312rem;
-    font-weight: 400;
-    letter-spacing: 0;
-    text-transform: none;
-  }
-
-  :global(body[data-page="home"] .site-header .page-link a:hover),
-  :global(body[data-page="home"] .site-header .menu-button:hover) {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-
-  :global(body[data-page="home"] .site-header .favourite .open) {
-    padding-inline: 20px;
-    border: 5px solid transparent;
-    border-inline-width: 0;
-    background: var(--accent) padding-box;
-    color: var(--on-accent);
-    font-family: var(--font-text);
-    font-size: 1rem;
-    font-weight: 600;
-    letter-spacing: 0;
-    text-transform: none;
-  }
-
-  :global(body[data-page="home"] .site-header .favourite .open .icon) {
-    display: none;
-  }
-
-  :global(body[data-page="home"] .site-header .theme .open) {
-    border: 4px solid transparent;
-    background: var(--surface) padding-box;
-    box-shadow: inset 0 0 0 1px var(--border);
-  }
-
-  :global(body[data-page="home"] .site-header .theme .open:hover) {
-    box-shadow: inset 0 0 0 1px var(--text);
-  }
-
-  /* Appearance: the design's moon on the light themes (Matchday,
-     Programme, and System by day), a sun on the dark ones. Same button,
-     same name, same eight-theme picker. */
-  :global(body[data-page="home"] .site-header .theme .open .icon-default) {
-    display: none;
-  }
-
-  :global(body[data-page="home"] .site-header .theme .open .icon-moon) {
-    display: block;
-    fill: currentcolor;
-    stroke: none;
-  }
-
-  :global(
-    :is(
-        [data-theme="floodlights"],
-        [data-theme="tactics"],
-        [data-theme="nightgame"],
-        [data-theme="terrace"],
-        [data-theme="contrast"]
-      )
-      body[data-page="home"]
-      .site-header
-      .theme
-      .open
-      .icon-moon
-  ) {
-    display: none;
-  }
-
-  :global(
-    :is(
-        [data-theme="floodlights"],
-        [data-theme="tactics"],
-        [data-theme="nightgame"],
-        [data-theme="terrace"],
-        [data-theme="contrast"]
-      )
-      body[data-page="home"]
-      .site-header
-      .theme
-      .open
-      .icon-sun
-  ) {
-    display: block;
-  }
-
-  :global(body[data-page="home"] .site-header .theme .open .icon-sun circle) {
-    fill: currentcolor;
-  }
-
-  :global(body[data-page="home"] .site-header .theme .open .icon-sun path) {
-    fill: none;
-    stroke: currentcolor;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-  }
-
-  :global(body[data-page="home"] .site-header .menu) {
-    top: 57px;
-  }
-
-  @media (width >= 800px) {
-    :global(body[data-page="home"] .site-header .favourite) {
-      margin-left: 13px;
-    }
-  }
-
-  /* Phones: the design has no phone header; the site's round 44 px star
-     button stays, filled green like the design's pill. */
-  @media (width < 800px) {
-    :global(body[data-page="home"] .site-header .favourite .open) {
-      padding-inline: 0;
-      border-width: 0;
-    }
-
-    :global(body[data-page="home"] .site-header .favourite .open .icon) {
-      display: block;
-      background: var(--on-accent);
-    }
-  }
-
-  /* Footer: white, straight after the track record; what the numbers are on
-     the left, a rule, then the site's pages and the data version. The league
-     list is left out here: every league is linked from its card above, in
-     every browser (the footer list is how other pages reach the leagues
-     without the header's menu). */
-  :global(body[data-page="home"] .site-footer) {
-    margin-top: 0;
-    padding-block: 37px 24px;
-    border-top: 0;
-    background: var(--surface);
-    color: var(--text);
-    font-size: 0.8125rem;
-    line-height: 1.45;
-  }
-
-  :global(body[data-page="home"] .site-footer .inner) {
-    padding-inline: calc(var(--home-gutter) + 10px);
-  }
-
-  :global(body[data-page="home"] .site-footer .about) {
-    gap: 3px;
-    line-height: 1.35;
-  }
-
-  :global(body[data-page="home"] .site-footer .strong) {
-    font-weight: 700;
-  }
-
-  :global(body[data-page="home"] .site-footer .title),
-  :global(body[data-page="home"] .site-footer .leagues) {
-    display: none;
-  }
-
-  :global(body[data-page="home"] .site-footer .pages) {
-    gap: 4px 26px;
-    margin-bottom: 0;
-  }
-
-  :global(body[data-page="home"] .site-footer .pages a) {
-    font-size: 0.9062rem;
-    font-weight: 600;
-  }
-
-  :global(body[data-page="home"] .site-footer .meta) {
-    color: var(--text-muted);
-    font-size: 0.875rem;
-  }
-
-  :global(body[data-page="home"] .site-footer .meta code) {
-    font-family: inherit;
-  }
-
-  @media (width >= 800px) {
-    :global(body[data-page="home"] .site-footer .inner) {
-      grid-template-columns: minmax(0, 595fr) minmax(0, 445fr);
-      gap: 0;
-      align-items: start;
-    }
-
-    :global(body[data-page="home"] .site-footer .links) {
-      gap: 8px;
-      padding-left: 28px;
-      border-left-color: var(--border-strong);
-    }
   }
 
   /* ---------- Hero ---------- */

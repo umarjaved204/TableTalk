@@ -6,7 +6,8 @@ import "../styles/global.css";
 // arrive within font-display: optional's ~100 ms (src/styles/fonts.css).
 import displayFont from "@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2?url";
 import displayFontSemibold from "@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2?url";
-// The home page design's headline weight, preloaded on the home page only.
+// The heavy weight: the header's brand on every page (the home page design's
+// header, shared by every page) and the home and league headlines.
 import displayFontHeavy from "@fontsource/barlow-condensed/files/barlow-condensed-latin-800-normal.woff2?url";
 import textFont from "@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2?url";
 import SiteFooter from "../components/SiteFooter.astro";
@@ -23,9 +24,10 @@ interface Props {
   noindex?: boolean;
   /** The league the page belongs to: its share image is used instead of the site's. */
   league?: LeagueInfo;
-  /** A page with its own reference design for the site's header and footer
-   *  (the home page): styled by that page, see src/pages/index.astro. */
-  page?: "home";
+  /** A page with its own reference design (the home and league pages): its
+   *  width and the footer's design version (SiteFooter). The header is the
+   *  same on every page (SiteHeader). */
+  page?: "home" | "league";
 }
 const { title, description, noindex = false, league, page } = Astro.props;
 
@@ -81,9 +83,7 @@ const shareUrl = Astro.site ? new URL(share.path, Astro.site).href : null;
     <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={displayFontSemibold} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={textFont} as="font" type="font/woff2" crossorigin />
-    {page === "home" && (
-      <link rel="preload" href={displayFontHeavy} as="font" type="font/woff2" crossorigin />
-    )}
+    <link rel="preload" href={displayFontHeavy} as="font" type="font/woff2" crossorigin />
   </head>
   <body data-page={page}>
     <!-- First thing in <body>: after Astro's CSP <meta> in <head> (so the policy

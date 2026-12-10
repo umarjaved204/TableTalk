@@ -49,3 +49,18 @@
   --focus: #065f35;
   --info-bg: #e8eee8;
 }
+
+/* The league page's own design (Premier League reference, 1448 px): a warm
+   paper with panels a shade lighter, firmer rules, the design's row
+   stripes and its green. (Pill outlines keep the theme's strong border colour, as the design's
+   lighter grey is under the 3:1 a control's edge needs.) Scoped to the
+   league pages. */
+[data-theme="matchday"] body[data-page="league"],
+:root:not([data-theme]) body[data-page="league"] {
+  --bg: #fbf8f1;
+  --surface: #fdfaf5;
+  --surface-2: #f5f3ed;
+  --border: #dddbd4;
+  --accent: #05652f;
+  --focus: #05652f;
+}

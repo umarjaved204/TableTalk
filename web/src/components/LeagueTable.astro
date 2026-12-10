@@ -1,17 +1,32 @@
 ---
 // The league table with each team's chances.
 //
-// Two views:
+// Three views:
 //   Short: position, team, points and ONE chance column the visitor picks.
-//   Full:  everything (played, W/D/L, goals, Proj. pts, 80% range, all chances).
+//   Full:  everything (played, W/D/L, goals, projected points with their
+//          80% range) with the design's principal chances (title, top four,
+//          the relegation play-off place where a league has one, and
+//          relegation), plus the picked chance if it isn't one of them; the
+//          picked chance in bold.
+//   All:   Full with every chance in the league's data (top five and top
+//          half too), as one table.
 // With no choice made, phones get Short and wide screens get Full (pure CSS,
 // so nothing jumps while the page loads). The Short/Full switch and the
-// chance picker need JavaScript; without it the default for the screen size
-// is shown. The first zone (the title) is the default chance.
+// "Chance shown" pills need JavaScript; without it the default for the
+// screen size is shown (Full on wide screens: the principal chances). The
+// first zone (the title) is the default chance.
+//
+// Drawn as in the owner's league page design: pill controls, condensed
+// capitals in the header, each chance with a bar (its length is the chance;
+// blue for the top zones, the title's darkest; red for the bottom ones, the
+// relegation bar in rounded dashes, as on the home page's cards). Every
+// chance column of the league's data is shown: the design's three plus top
+// five, top half and, where a league has one, the relegation play-off place.
 import type { TeamRow, Zone } from "../data/models.ts";
-import { formatPoints, formatRange, formatSigned } from "../format/number.ts";
+import { formatPlaces, formatPoints, formatRange, formatSigned } from "../format/number.ts";
 import { formatChance } from "../format/probability.ts";
 import { teamSlug } from "../data/teams.ts";
+import { zoneName } from "../data/your-team.ts";
 import TeamName from "./TeamName.astro";
 
 interface Props {
@@ -26,35 +41,53 @@ const zoneLabel = new Map(zones.map((z) => [z.id, z.label]));
 const deductions = rows.filter((r) => r.pointsDeducted !== 0);
 const simulations = new Intl.NumberFormat("en-GB").format(nSimulations);
 const firstZone = zones[0]?.id;
+/** The design's chance columns; the others show in Full only when picked, and always in All. */
+const PRINCIPAL = new Set(["title", "top_four", "relegation_playoff", "relegation"]);
+const extra = (id: string) => !PRINCIPAL.has(id);
 ---
 
-<div class="league-table" data-league-table>
-  <!-- What a chance is, before the numbers (the key to the markers is under the table). -->
-  <p class="intro">
-    <strong>Chances</strong> are the share of simulated seasons that end in that zone. “&lt;1%” means under
-    half a percent: rare or never in the simulations, which is not the same as impossible.
-  </p>
+<div class="league-table" data-league-table data-zones={zones.length}>
   <!-- Needs JavaScript: shown by CSS when the page has it (data-js). -->
   <div class="controls" data-controls>
     <fieldset class="view">
-      <legend class="visually-hidden">Table view</legend>
-      <input type="radio" name="table-view" id="view-short" value="short" data-view />
-      <label for="view-short">Short</label>
-      <input type="radio" name="table-view" id="view-full" value="full" data-view />
-      <label for="view-full">Full</label>
+      <legend class="label">Table view:</legend>
+      <span class="options">
+        <input type="radio" name="table-view" id="view-short" value="short" data-view />
+        <label for="view-short">Short</label>
+        <input type="radio" name="table-view" id="view-full" value="full" data-view />
+        <label for="view-full">Full</label>
+        <input type="radio" name="table-view" id="view-all" value="all" data-view />
+        <label for="view-all">All</label>
+      </span>
     </fieldset>
-    <!-- Only in the Short view: the Full view already shows every chance (CSS below). -->
-    <label class="pick">
-      <span>Chance shown</span>
-      <select data-chance>
+    <fieldset class="pick">
+      <legend class="label">Chance shown:</legend>
+      <span class="options">
         {zones.map((z) => (
-          <option value={z.id}>{z.label}</option>
+          <>
+            <input
+              type="radio"
+              name="table-chance"
+              id={`chance-${z.id}`}
+              value={z.id}
+              checked={z.id === firstZone}
+              data-chance
+            />
+            <label for={`chance-${z.id}`}>{z.id === "title" ? z.label : zoneName(z)}</label>
+          </>
         ))}
-      </select>
-    </label>
+      </span>
+    </fieldset>
   </div>
 
   <div class="scroll" role="region" aria-label={`${leagueName} table (scrolls sideways)`} tabindex="0">
+    <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <pattern id="chance-dashes" width="9.5" height="12" patternUnits="userSpaceOnUse">
+          <rect width="6" height="12" rx="2.5"></rect>
+        </pattern>
+      </defs>
+    </svg>
     <table>
       <caption class="visually-hidden">
         {`${leagueName} table, with each team's chances from ${simulations} simulated seasons`}
@@ -91,17 +124,16 @@ const firstZone = zones[0]?.id;
           <th scope="col">
             <abbr title="Points">Pts</abbr>
           </th>
-          <th scope="col" class="full-only">
-            <abbr title={`Projected points: average final points across ${simulations} simulated seasons`}>
-              Proj. pts
-            </abbr>
-          </th>
-          <th scope="col" class="full-only">
-            <abbr title="80% of simulated seasons end between these points totals">Range</abbr>
+          <th scope="col" class="full-only proj">
+            Projected points <span class="sub">(avg, 80% range)</span>
           </th>
           {zones.map((z) => (
-            <th scope="col" class:list={["chance", { chosen: z.id === firstZone }]} data-zone={z.id}>
-              <abbr title={z.label}>{z.short}</abbr>
+            <th
+              scope="col"
+              class:list={["chance", { chosen: z.id === firstZone, extra: extra(z.id) }]}
+              data-zone={z.id}
+            >
+              <abbr title={z.label}>{zoneName(z)}</abbr>
             </th>
           ))}
         </tr>
@@ -131,13 +163,30 @@ const firstZone = zones[0]?.id;
             <td class="full-only">{r.goalsAgainst}</td>
             <td class="full-only">{formatSigned(r.goalDifference)}</td>
             <td class="pts">{r.points}</td>
-            <td class="full-only">{formatPoints(r.projectedPoints)}</td>
-            <td class="full-only muted">{formatRange(r.pointsP10, r.pointsP90)}</td>
-            {zones.map((z) => (
-              <td class:list={["chance", { chosen: z.id === firstZone }]} data-zone={z.id}>
-                {formatChance(r.zoneChances[z.id] ?? 0)}
-              </td>
-            ))}
+            <td class="full-only proj">
+              <span class="avg">{formatPoints(r.projectedPoints)}</span>{" "}
+              <span class="range">({formatRange(r.pointsP10, r.pointsP90)})</span>
+            </td>
+            {zones.map((z) => {
+              const p = r.zoneChances[z.id] ?? 0;
+              return (
+                <td
+                  class:list={["chance", { chosen: z.id === firstZone, extra: extra(z.id) }]}
+                  data-zone={z.id}
+                  data-end={z.end}
+                >
+                  <span class="value">{formatChance(p)}</span>
+                  <svg class="cbar" aria-hidden="true" focusable="false">
+                    <rect
+                      class:list={[z.id === "title" ? "first" : "rest", { dashes: z.id === "relegation" }]}
+                      width={`${Math.round(p * 1000) / 10}%`}
+                      height="100%"
+                      rx="2.5"
+                    />
+                  </svg>
+                </td>
+              );
+            })}
           </tr>
         ))}
       </tbody>
@@ -149,16 +198,20 @@ const firstZone = zones[0]?.id;
       {markedZones.map((z) => (
         <li>
           <span class="sample" data-marker={z.marker} data-end={z.end} aria-hidden="true" />
-          {z.label}
+          {zoneName(z)} ({formatPlaces(z.positions)})
         </li>
       ))}
       <li>
         <span class="sample rule" aria-hidden="true"></span>Thicker line: zone boundary
       </li>
     </ul>
-    <p>
-      <strong>Proj. pts</strong>: average final points across {simulations} simulated seasons.{" "}
-      <strong>Range</strong>: 80% of simulated seasons end between these totals.
+    <p class="abbrs">
+      P = Played · W = Won · D = Drawn · L = Lost · GF/GA = Goals for/against · GD = Goal difference
+    </p>
+    <p class="proj-note">
+      <strong>Projected points</strong>: average final points across {simulations} simulated seasons; 80% of
+      them end within the range. “&lt;1%” means under half a percent: rare, which is not the same as
+      impossible.
     </p>
     {deductions.length > 0 && (
       <p id="deductions">
@@ -180,33 +233,46 @@ const firstZone = zones[0]?.id;
 </script>
 
 <style>
+  /* Measured in the design at 1448 px: controls 12 px inside the panel,
+     30 px pills; the table 12 px inside the panel, a header in 14 px bold
+     condensed capitals, rows of 13.5 px text with a 6 px zone edge on the
+     left and the favourite's row tinted. Rows here are 24 px, not the
+     design's 19 px: each club's 20 px crest needs the height. */
   .league-table {
     display: grid;
 
-    /* Never wider than the panel: without this the column grows to fit the
-       widest content (the chance picker's longest option) and pushes past
-       the screen edge on narrow phones. */
+    /* Never wider than the panel. */
     grid-template-columns: minmax(0, 1fr);
     min-width: 0;
+    --bar-w: 52px;
   }
 
-  /* Explanations are body size: they matter more than the small print. */
-  .intro {
-    padding: var(--space-3) var(--space-4);
-    color: var(--text-muted);
+  /* 1280-1419px (the two columns with 24 px gutters): shorter bars, so the
+     Full table fits beside the match column in every league. */
+  @media (1280px <= width < 1420px) {
+    .league-table {
+      --bar-w: 32px;
+    }
   }
 
-  .intro strong {
-    color: var(--text);
+  /* All: every chance column at once, so shorter bars (shorter still with a
+     play-off column). */
+  .league-table[data-view="all"] {
+    --bar-w: 28px;
   }
 
-  /* Hidden without JavaScript (the switch and picker can't work without it). */
+  .league-table[data-view="all"][data-zones="6"] {
+    --bar-w: 20px;
+  }
+
+  /* Hidden without JavaScript (the switch and pills can't work without it). */
   .controls {
     display: none;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-2) var(--space-4);
-    padding: var(--space-3) var(--space-4);
+    gap: 4px 0;
+    margin-inline: 12px;
+    padding-block: 6px;
     border-bottom: 1px solid var(--border);
   }
 
@@ -214,116 +280,142 @@ const firstZone = zones[0]?.id;
     display: flex;
   }
 
-  .view {
-    display: inline-flex;
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 12px;
+    min-width: 0;
     margin: 0;
-    padding: 0;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-2);
-    overflow: hidden;
+    padding: 0 0 0 12px;
+    border: 0;
   }
 
-  .view input {
+  /* A rule between the two groups, as in the design. */
+  .pick {
+    margin-left: 16px;
+    padding-left: 20px;
+    border-left: 1px solid var(--border);
+  }
+
+  .label {
+    float: left;
+    padding: 0;
+    color: var(--text);
+    font-family: var(--font-text);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+
+  input {
     position: absolute;
     opacity: 0;
     width: 1px;
     height: 1px;
   }
 
-  .view label {
+  /* 28 px pills inside 44 px targets (8 px transparent border). */
+  .options label {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-width: 64px;
     min-height: var(--tap-main);
-    padding: 0 var(--space-3);
+    padding: 0 16px;
+    border: 8px solid transparent;
+    border-inline-width: 0;
+    border-radius: var(--radius-pill);
+    background: var(--surface) padding-box;
+    box-shadow: inset 0 0 0 1px var(--border-strong);
     font-family: var(--font-display);
-    font-size: var(--step-0);
+    font-size: 0.9375rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    line-height: 1;
+    white-space: nowrap;
     cursor: pointer;
   }
 
-  .view input:checked + label {
-    background: var(--accent);
+  .options label:hover {
+    box-shadow: inset 0 0 0 1px var(--text);
+  }
+
+  .options input:checked + label {
+    background: var(--accent) padding-box;
+    box-shadow: none;
     color: var(--on-accent);
   }
 
-  .view input:focus-visible + label {
+  .options input:focus-visible + label {
     outline: 3px solid var(--focus);
-    outline-offset: -3px;
-  }
-
-  .pick {
-    display: inline-flex;
-    flex: 1 1 14rem;
-    flex-wrap: wrap;
-    align-items: center;
-    min-width: 0;
-    gap: var(--space-2);
-    font-size: var(--step--1);
-    color: var(--text-muted);
-  }
-
-  /* Shrinks to fit; a long option shows truncated here, in full when opened. */
-  select {
-    flex: 1 1 auto;
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    min-height: var(--tap-main);
-    padding: 0 var(--space-2);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-2);
-    background: var(--surface);
-    color: var(--text);
-    font-family: var(--font-text);
-    font-size: var(--step-0);
-    font-weight: 600;
-  }
-
-  /* "Chance shown" picks the Short view's one chance column, so it is hidden
-     in the Full view: when Full is chosen, and by default from 900px (where
-     Full is the default view). CSS, not the script, so it is right from the
-     first paint. */
-  .league-table[data-view="full"] .pick {
-    display: none;
-  }
-
-  @media (width >= 900px) {
-    .league-table:not([data-view]) .pick {
-      display: none;
-    }
+    outline-offset: -5px;
   }
 
   .scroll {
+    margin-inline: 12px;
     overflow-x: auto;
+  }
+
+  .defs {
+    position: absolute;
+  }
+
+  .defs rect {
+    fill: var(--zone-rel);
   }
 
   table {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
-    font-size: var(--step--1);
+    font-size: 0.8438rem;
   }
 
   th,
   td {
-    padding: var(--space-2) var(--space-2);
+    padding: 2px 5px;
+    line-height: 20px;
     text-align: right;
     white-space: nowrap;
     border-bottom: 1px solid var(--border);
   }
 
   thead th {
+    padding-block: 8px 5px;
+    color: var(--text);
     font-family: var(--font-display);
-    font-size: var(--step--1);
-    font-weight: 600;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.15;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-muted);
+    letter-spacing: 0;
     vertical-align: bottom;
+  }
+
+  thead th.proj {
+    text-align: center;
+  }
+
+  .sub {
+    display: block;
+    font-family: var(--font-text);
+    font-size: 0.75rem;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  thead .chance {
+    min-width: 4.5em;
+    white-space: normal;
+    text-align: center;
   }
 
   tr.boundary > * {
@@ -340,24 +432,37 @@ const firstZone = zones[0]?.id;
 
   .pos {
     left: 0;
-    width: 2.6rem;
-    min-width: 2.6rem;
-    padding-left: calc(var(--zone-edge) + var(--space-2));
+    width: 2.4rem;
+    min-width: 2.4rem;
+    padding-left: calc(var(--zone-edge) + 10px);
     text-align: left;
-    color: var(--text-muted);
+    font-weight: 600;
   }
 
   /* The crest and its gap (20 + 8 px) are added to the column, so names get
      the same room as before crests and wrap in the same places. */
   .team {
-    left: 2.6rem;
+    left: 2.4rem;
     min-width: calc(8.5rem + 28px);
     max-width: calc(11rem + 28px);
     white-space: normal;
     text-align: left;
-    font-weight: 600;
-    line-height: 1.25;
-    border-right: 1px solid var(--border);
+    font-weight: 700;
+  }
+
+  /* Names as in the design: bold, underlined only on hover (still links).
+     A 24 px target (20 px line, 2 px above and below) inside the 25 px row,
+     clear of the next row's. */
+  .team :global(.fav-name) {
+    display: inline-block;
+    padding-block: 2px;
+    line-height: 20px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .team :global(.fav-name:hover) {
+    text-decoration: underline;
   }
 
   /* Row backgrounds: striped, and tinted for the visitor's favourite team
@@ -378,14 +483,15 @@ const firstZone = zones[0]?.id;
 
   /* The favourite's name also gets a 2px accent rule above and below. */
   tbody .team {
+    padding-block: 0; /* the name's link fills the row's 24 px itself */
     box-shadow:
       inset 0 2px 0 var(--fav-ring, transparent),
       inset 0 -2px 0 var(--fav-ring, transparent);
   }
 
-  /* The 20 px crest is taller than a line of the name (16.8 px): it overlaps
-     its line by the difference, so it doesn't make the row taller. With
-     enlarged text the line is taller than the crest and nothing changes. */
+  /* The 20 px crest is taller than a line of the name: it overlaps its line
+     by the difference, so it doesn't make the row taller. With enlarged
+     text the line is taller than the crest and nothing changes. */
   .team :global(.crest) {
     margin-block: min(0px, calc((1lh - 20px) / 2));
   }
@@ -400,16 +506,92 @@ const firstZone = zones[0]?.id;
     padding: 0 2px;
   }
 
+  tbody td {
+    color: var(--text-muted);
+  }
+
   .pts {
     font-weight: 700;
   }
 
-  .muted {
+  tbody .pts,
+  .avg {
+    color: var(--text);
+  }
+
+  .avg {
+    display: inline-block;
+    min-width: 2ch;
+    font-weight: 600;
+  }
+
+  .range {
     color: var(--text-muted);
   }
 
-  .chance.chosen {
-    font-weight: 700;
+  tbody .proj {
+    padding-inline: 10px 8px;
+    text-align: left;
+  }
+
+  /* A chance: the number, then its bar (the bar's whole width is 100%). */
+  tbody .chance {
+    padding-right: 8px;
+    color: var(--text);
+  }
+
+  .value {
+    display: inline-block;
+    min-width: 2.4em;
+    font-weight: 600;
+  }
+
+  .cbar {
+    display: inline-block;
+    width: var(--bar-w);
+    height: 12px;
+    margin-left: 6px;
+    vertical-align: -1px;
+  }
+
+  .cbar .first {
+    fill: var(--zone-top);
+  }
+
+  .cbar .rest {
+    fill: color-mix(in srgb, var(--zone-top) 50%, var(--surface));
+  }
+
+  [data-end="bottom"] .cbar .rest {
+    fill: color-mix(in srgb, var(--zone-rel) 55%, var(--surface));
+  }
+
+  [data-end="bottom"] .cbar .dashes {
+    fill: url("#chance-dashes");
+  }
+
+  /* The picked chance in bold (in the Full view, among all the others). */
+  .chance.chosen .value {
+    font-weight: 800;
+  }
+
+  thead .chance.chosen abbr {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+  }
+
+  /* Full: the principal chances and the picked one (explicit choice, or the
+     default on wide screens). */
+  .league-table[data-view="full"] .chance.extra:not(.chosen) {
+    display: none;
+  }
+
+  @media (width >= 900px) {
+    .league-table:not([data-view]) .chance.extra:not(.chosen) {
+      display: none;
+    }
   }
 
   /* Short view: explicit choice, or the default on narrow screens. */
@@ -421,10 +603,6 @@ const firstZone = zones[0]?.id;
     .league-table:not([data-view]) :is(.full-only, .chance:not(.chosen)) {
       display: none;
     }
-  }
-
-  .league-table[data-view="full"] .chance.chosen {
-    font-weight: inherit;
   }
 
   /* Zone markers: a 6px edge on the position cell. Each marker differs in
@@ -443,10 +621,10 @@ const firstZone = zones[0]?.id;
     content: "";
     position: absolute;
     left: 0;
-    top: 3px;
-    bottom: 3px;
+    top: 2px;
+    bottom: 2px;
     width: var(--zone-edge);
-    border-radius: 0 2px 2px 0;
+    border-radius: 2px;
   }
 
   [data-marker="solid"]::before,
@@ -469,17 +647,19 @@ const firstZone = zones[0]?.id;
     background: repeating-linear-gradient(to bottom, var(--zone) 0 4px, transparent 4px 7px);
   }
 
+  /* The key: zones, then the abbreviations after a rule, as in the design. */
   .key {
     display: grid;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    color: var(--text-muted);
+    gap: 4px;
+    margin-inline: 12px;
+    padding-block: 10px 12px;
+    font-size: 0.75rem;
   }
 
   .markers {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1) var(--space-4);
+    gap: 2px 22px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -488,24 +668,70 @@ const firstZone = zones[0]?.id;
   .markers li {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
+    gap: 8px;
   }
 
   .sample {
     display: inline-block;
     width: var(--zone-edge);
-    height: 18px;
+    height: 16px;
     border-radius: 2px;
   }
 
   .sample.rule {
-    width: 18px;
+    width: 16px;
     height: 2px;
     background: var(--border-strong);
   }
 
+  .abbrs,
+  .proj-note,
+  #deductions {
+    color: var(--text-muted);
+  }
+
   .key strong {
     color: var(--text);
+  }
+
+  @media (width < 1280px) {
+    .key {
+      font-size: var(--step--1);
+    }
+  }
+
+  /* Phones (no design): the table closer to the panel's edges, a shorter
+     bar and a narrower team column, so the Short view's numbers stay in
+     view at 320 px and the sticky columns leave room for them. */
+  @media (width < 600px) {
+    .league-table,
+    .league-table[data-view="all"],
+    .league-table[data-view="all"][data-zones="6"] {
+      --bar-w: 20px;
+    }
+
+    .controls,
+    .key {
+      margin-inline: 8px;
+    }
+
+    .scroll {
+      margin-inline: 0;
+    }
+
+    .team {
+      min-width: calc(7rem + 28px);
+    }
+
+    fieldset {
+      padding-left: 0;
+    }
+
+    .pick {
+      margin-left: 0;
+      padding-left: 0;
+      border-left: 0;
+    }
   }
 
   @media (forced-colors: active) {
@@ -513,6 +739,20 @@ const firstZone = zones[0]?.id;
     .sample[data-marker] {
       forced-color-adjust: none;
       border: 2px solid CanvasText;
+    }
+
+    .options label {
+      border-color: Canvas;
+      box-shadow: inset 0 0 0 1px CanvasText;
+    }
+
+    .options input:checked + label {
+      box-shadow: inset 0 0 0 3px Highlight;
+    }
+
+    .cbar rect,
+    .defs rect {
+      fill: CanvasText;
     }
   }
 </style>

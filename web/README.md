@@ -147,6 +147,29 @@ build LCP 1.06-1.07 s (before the redesign 1.06 s), TBT 0 ms, CLS 0.002,
 performance 100, accessibility 100; public build LCP 1.06 s. Every measured
 page was within budget in both builds.
 
+League page redesign (10 Dec 2026, local, gzip, median of 3; each run
+alternated with the commit before the redesign, the same data, CPU load
+recorded before each run). In the quietest round (CPU 3-26%) the redesign met
+every budget on every page in both builds (TBT at most 161 ms), and the commit
+before it went over the TBT budget in both of its runs. In a busy round (CPU
+45-71%) every run failed TBT, the commit before included. TBT here follows the
+computer's load; every failed run is kept with the review.
+
+Known, within budget: the league pages' LCP is later than before. On the
+Premier League page it was 1.37 s against 1.07 s. Moving the league page's
+own pill and tab styles out of the components (so the styles the league and
+matches pages share are small enough to be inlined again, with no extra
+render-blocking stylesheet) brought it to 1.22 s, and the Bundesliga page back
+to 1.07 s. The rest is first paint (LCP equals FCP, the "How to read the
+table" text): before it, the page now also loads the Barlow Condensed 800
+font (22 KB, preloaded for the shared header's brand and the title), 3 KB more
+CSS and 3 KB more HTML. Not yet changed: the font uses `font-display:
+optional`, so dropping its preload could show the title in the fallback face
+on a first visit. For the integrated performance audit, with one more note:
+the browser tests' and Lighthouse's local server (`tests/e2e/serve.mjs`)
+sends `.webp` files as `application/octet-stream` (browsers read them
+anyway; the host sends `image/webp`).
+
 ## How it fits together
 
 ```

@@ -4,18 +4,26 @@
 // is "All matches" (the matches page), so the two never share a name.
 import type { LeagueInfo } from "../data/leagues.ts";
 
+//
+// variant="tabs" is the league page's design: two folder tabs on top of the
+// table's panel ("Table & chances" filled, "Matches" pale).
 interface Props {
   league: LeagueInfo;
   current: "overview" | "matches";
+  variant?: "links" | "tabs";
 }
-const { league, current } = Astro.props;
+const { league, current, variant = "links" } = Astro.props;
 const links = [
-  { id: "overview", href: `/${league.slug}/`, text: "Table and chances" },
-  { id: "matches", href: `/${league.slug}/matches/`, text: "All matches" },
+  {
+    id: "overview",
+    href: `/${league.slug}/`,
+    text: variant === "tabs" ? "Table & chances" : "Table and chances",
+  },
+  { id: "matches", href: `/${league.slug}/matches/`, text: variant === "tabs" ? "Matches" : "All matches" },
 ];
 ---
 
-<nav class="league-nav" aria-label={`${league.name} pages`}>
+<nav class:list={["league-nav", { tabs: variant === "tabs" }]} aria-label={`${league.name} pages`}>
   <ul>
     {links.map((link) => (
       <li>

@@ -89,6 +89,10 @@ export function chartPoints(points: RunPoint[], season: string): RunPoint[] {
 export const TITLE_THRESHOLD = 0.1;
 export const RELEGATION_THRESHOLD = 0.2;
 export const MAX_TEAMS = 6;
+/** How many of a race's teams its chart draws (the leaders, as in the league
+ *  page design); every team in the race is in the chart's table of numbers,
+ *  and the visitor's favourite is always added. */
+export const RACE_SHOWN = 2;
 
 /** A trend needs this many different "results up to" dates. Runs between
  *  matchdays use the same results, so their differences are only simulation
