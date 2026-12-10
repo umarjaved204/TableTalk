@@ -326,5 +326,26 @@ Recorded failures still open (kept as they happened, not retried away):
   an unreproduced limitation for that review. If it comes back, keep the
   trace and compare with the commit before.
 
+- **Seven desktop-Chrome timeouts, 10 Dec 2026** (team page redesign, local
+  full run: 883 passed, 7 failed, 4 skipped as designed). Keyboard walks and
+  accessibility-matrix runs on the league and matches pages ran past the
+  30-second limit inside `page.evaluate`, with no failed assertion; all seven
+  passed on their own. Controlled comparison of the 13 heaviest of those tests:
+  the branch 99 and 118 s, the commit before it (a worktree in the temporary
+  folder) 80 and 88 s, and the branch again with its test output moved to the
+  temporary folder 84 s. The pages themselves loaded and scanned with axe in
+  the same time on both builds (3.3-3.6 s). The evidence points to file
+  contention when every test's trace is written into `test-results/` inside
+  the project folder, which the computer's security software scans; it does
+  not isolate the exact cause. Final full run with the output in the
+  temporary folder: 897 passed, 0 failed, 0 flaky, 4 skipped as designed.
+
+**Controlled local verification:** for a full run whose timing matters, write
+Playwright's output outside the project folder, changing nothing else (no
+test, timeout, retry or skip changes):
+`./node_modules/.bin/playwright test --output=<a temporary folder>`. Compare
+with another commit only when both write to the same kind of place. CI is
+unaffected (its runners don't scan the files).
+
 `unit/encoding.test.ts` checks that every source file is clean UTF-8 (no
 byte-order mark, no garbled characters).

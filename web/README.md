@@ -170,6 +170,39 @@ the browser tests' and Lighthouse's local server (`tests/e2e/serve.mjs`)
 sends `.webp` files as `application/octet-stream` (browsers read them
 anyway; the host sends `image/webp`).
 
+Team page redesign (10 Dec 2026, local, gzip, median of 3, runs alternated
+with the commit before it). The band's 120 px crest became the page's LCP
+element (before, the text heading was), and as an image requested after the
+HTML and CSS it took the Arsenal page's LCP from about 1.3 s to about 2.0 s in
+both builds, though the file is small (1.4 KB public). Public builds now write
+TableTalk's own crest SVG into the page (no request): LCP 1.07-1.17 s, equal
+to first paint, the band's figures being the LCP element. The private build's
+supplied crest file is requested first (`fetchpriority="high"`): a known,
+accepted regression for the integrated performance audit (the private build
+is the intended artistic version). Measured twice: about 1.33 s to 1.97 s in
+a busy session, and 1,082 ms to 1,962 ms (880 ms, about 81%) in the
+controlled session below. Why: the crest is found
+at once (requested at 0.10 s, loaded by 0.11 s unthrottled), but in
+Lighthouse's simulated slow 4G its 13.9 KB share the line with the four
+preloaded font files (95 KB) and the two stylesheets, so it finishes after
+them; before the redesign the LCP element was text, painted with the first
+paint. A `<link rel="preload">` for it made no difference (median of five
+alternated runs 1.968 s against 1.971 s), so none was added. The page's
+other crests are all `loading="lazy"`; on a desktop screen they load at once
+only because they lie within Chrome's lazy-loading distance (about 1,250 px
+beyond the window on a fast connection).
+
+Controlled session (10 Dec 2026, quiet machine, CPU 14-30% before each run,
+one round of four alternated: branch private, the commit before it private,
+branch public, the commit before it public; each run's folder printed by the
+script). Every page of all four met every budget. Branch maximums: LCP
+1,962 ms (the private team page), TBT 89 ms, CLS 0.003. The matches page's LCP
+was 41 ms (private) and 85 ms (public) later than before the branch, within
+budget. Limitation: the CPU sample before the private run of the commit
+before the branch came back empty (the sampling command failed), so that
+run's load is not recorded. The earlier busy session, in which most runs
+failed TBT, is kept with the review.
+
 ## How it fits together
 
 ```

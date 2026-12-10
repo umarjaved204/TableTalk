@@ -104,3 +104,11 @@ Contents:
   colour alone; all eight themes; static site only. Possible places: home
   league cards, the Your team panel, standings, forecast tables, team pages,
   historical records.
+- **Website: font preloads** (recorded 10 Dec 2026, a possible Phase 6
+  performance task, not started). Every page preloads four font files (about
+  95 KB: Barlow Condensed 600, 700 and 800, and Source Sans 3). On a slow
+  connection they share the line with the first images, which is why the
+  team page's 120 px crest (its largest content) paints later than first
+  paint in the private build. Check which weights each page needs before
+  its first paint, and whether some preloads can go, without the title
+  appearing in the fallback face on a first visit.

@@ -64,3 +64,15 @@
   --accent: #05652f;
   --focus: #05652f;
 }
+
+/* The team page's own design (Arsenal reference): a cool pale grey paper,
+   near-white cards, light rules and the design's green. Scoped to the team
+   pages. */
+[data-theme="matchday"] body[data-page="team"],
+:root:not([data-theme]) body[data-page="team"] {
+  --bg: #f4f6f3;
+  --surface: #fbfbf9;
+  --border: #e1e4df;
+  --accent: #05652f;
+  --focus: #05652f;
+}

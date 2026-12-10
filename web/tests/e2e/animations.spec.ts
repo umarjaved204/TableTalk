@@ -980,7 +980,7 @@ test.describe("reduced motion", () => {
     });
     await page.locator('[data-fav-action="choose-this"]').click();
     expect(await running(page), "no animation with reduced motion").toEqual([]);
-    expect(await stars(page.locator(".team-head h1")), "the star shows").toBe(1);
+    expect(await stars(page.locator(".team-band h1")), "the star shows").toBe(1);
     // The attribute was set once and then removed: with no pop there is no
     // animationend, so it is the 2 s fallback timer that removes it. The
     // record's times can lag the change itself by a frame or more, so the

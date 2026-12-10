@@ -52,6 +52,13 @@ const description = `${league.name}: predictions for the next matches, and how r
 
         <!-- Shown only when the visitor's favourite plays in this league
              (data-fav-league-item, favouriteCss in favourite-core.js) and with JavaScript. -->
+        <!-- One club's matches (?club=, from its team page): shown by
+             scripts/team-filter.ts when the address names a club on this page. -->
+        <p class="team-filter" data-team-filter hidden>
+          Showing <span data-team-filter-name></span>'s matches only.{" "}
+          <a href={`/${league.slug}/matches/`}>Show all matches</a>
+        </p>
+
         <div class="fav-filter" data-fav-league-item={league.id} data-needs-js>
           <input type="checkbox" id="fav-filter" data-fav-filter />
           <label for="fav-filter">
@@ -124,9 +131,26 @@ const description = `${league.name}: predictions for the next matches, and how r
 
 <script>
   import "../../scripts/tabs.ts";
+  import "../../scripts/team-filter.ts";
 </script>
 
 <style>
+  /* "Showing Arsenal's matches only. Show all matches" (team-filter.ts). */
+  .team-filter {
+    padding: var(--space-2) var(--space-3);
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius-1);
+    background: var(--info-bg);
+  }
+
+  .team-filter[hidden] {
+    display: none;
+  }
+
+  .team-filter a {
+    font-weight: 600;
+  }
+
   /* Shown only for the favourite's league (--fav-league-mark), see the markup. */
   .fav-filter {
     display: var(--fav-league-mark, none);
