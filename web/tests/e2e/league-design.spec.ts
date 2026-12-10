@@ -174,3 +174,35 @@ for (const width of [1280, 1366]) {
     }
   });
 }
+
+test("relegation bars: rounded dashes, each exactly its chance, in Full and All", async ({ page }) => {
+  await openAs(page, PAGE, LIGHT, 1448);
+  for (const view of ["Full", "All"]) {
+    await page.locator(`label[for="view-${view.toLowerCase()}"]`).click();
+    const bars = await page
+      .locator('[data-league-table] tbody td.chance[data-zone="relegation"]')
+      .evaluateAll((tds) =>
+        tds.map((td) => {
+          const rect = td.querySelector("svg.cbar rect")!;
+          const track = td.querySelector("svg.cbar")!.getBoundingClientRect().width;
+          return {
+            text: td.querySelector(".value")!.textContent!.trim(),
+            width: rect.getAttribute("width")!,
+            drawn: rect.getBoundingClientRect().width / track,
+            fill: getComputedStyle(rect).fill,
+            visible: (td as HTMLElement).checkVisibility(),
+          };
+        }),
+      );
+    expect(bars.length, view).toBeGreaterThan(0);
+    for (const bar of bars) {
+      expect(bar.visible, view).toBe(true);
+      expect(bar.fill, `${view}: ${bar.text}`).toContain("#chance-dashes"); // the dash pattern, not a solid bar
+      const share = parseFloat(bar.width) / 100;
+      expect(bar.drawn, `${view}: ${bar.text}`).toBeCloseTo(share, 2); // drawn to its chance, never past it
+      // "<1%" is under half a percent: at most a sliver; no bar is ever longer than its track.
+      if (bar.text === "<1%") expect(share).toBeLessThan(0.005);
+      expect(share).toBeLessThanOrEqual(1);
+    }
+  }
+});
