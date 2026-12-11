@@ -23,6 +23,19 @@ const PAGES = [
  *  time, so each tab is tapped and measured in turn. Problems are merged. */
 async function auditAllViews(page: Page, options: AuditOptions = {}): Promise<AuditResult> {
   const merged = await auditLayout(page, options);
+  // Then with the page's own disclosures open ("Show 40 more", "Show the
+  // numbers"), and closed again.
+  const closed = page.locator("main details:not([open])");
+  if ((await closed.count()) > 0) {
+    const handles = await closed.elementHandles();
+    const setOpen = (open: boolean) =>
+      Promise.all(handles.map((h) => h.evaluate((el, o) => ((el as HTMLDetailsElement).open = o), open)));
+    await setOpen(true);
+    const result = await auditLayout(page, options);
+    for (const key of Object.keys(merged) as (keyof AuditResult)[])
+      merged[key].push(...result[key].map((p) => `[disclosures open] ${p}`));
+    await setOpen(false);
+  }
   const tabs = page.getByRole("tab");
   const count = (await page.getByRole("tablist").isVisible()) ? await tabs.count() : 0;
   for (let i = 1; i < count; i++) {

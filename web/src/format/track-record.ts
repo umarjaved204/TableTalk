@@ -64,6 +64,38 @@ export function sampleSentence(c: ComparisonView): string | null {
   return `${matches(c.n)} so far, too few to judge: roughly ${whole.format(c.matchesNeeded)} are needed to detect a gap the size the backtest found (${gap} in log loss).`;
 }
 
+/**
+ * The qualification under a verdict whose sample is below the pipeline's
+ * `matches_needed` estimate: "Early evidence · 72 of about 87 matches". The
+ * same words whatever the verdict (better, worse or no difference). Null once
+ * the estimate is reached, and while there is nothing to judge yet.
+ */
+export function earlyEvidence(
+  c: Pick<ComparisonView, "n" | "matchesNeeded" | "enoughMatches">,
+): string | null {
+  if (c.n === 0 || c.enoughMatches || c.matchesNeeded === null) return null;
+  return `Early evidence · ${whole.format(c.n)} of about ${whole.format(c.matchesNeeded)} matches`;
+}
+
+/**
+ * Where every locked prediction went: "408 locked = 407 scored + 1 voided".
+ * Only the kinds that have happened are named. Null if the counts don't add
+ * up (the page then shows the counts alone, never a wrong sum). Missed
+ * matches never had a lock, so they aren't part of it.
+ */
+export function lockAccounting(counts: TrackRecordSummary["counts"]): string | null {
+  const parts: [number, string][] = [
+    [counts.scored, "scored"],
+    [counts.awaiting_result, "awaiting a result"],
+    [counts.voided, "voided"],
+    [counts.invalid, "not counted"],
+    [counts.awarded_not_scored, "awarded"],
+  ];
+  if (counts.locks === 0 || parts.reduce((sum, [n]) => sum + n, 0) !== counts.locks) return null;
+  const named = parts.filter(([n]) => n > 0).map(([n, label]) => `${whole.format(n)} ${label}`);
+  return `${whole.format(counts.locks)} locked = ${named.join(" + ")}`;
+}
+
 /** "a match" / "12 matches". */
 function matches(n: number): string {
   return n === 1 ? "1 match" : `${whole.format(n)} matches`;

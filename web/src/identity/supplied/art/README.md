@@ -16,12 +16,12 @@ a public build (art-mode.ts) and looked for in a public build's output
 (scripts/check-build.mjs). A public build draws TableTalk's own artwork in the
 same place (SceneArt.astro).
 
-| File                | Cut from the page (x, y, width x height) | Shown                                  |
-| ------------------- | ---------------------------------------- | -------------------------------------- |
-| home-stadium.webp   | 568, 58, 554 x 322                       | home hero, right, from 768 px          |
-| home-goal-net.webp  | 26, 1081, 289 x 131                      | track record banner, left, from 768 px |
-| league-stadium.webp | 1044, 50, 404 x 148                      | league page hero, right, from 1420 px  |
-| team-stadium.webp   | 540, 107, 460 x 83 (grey)                | team page band, top right              |
+| File                | Cut from the page (x, y, width x height) | Shown                                                                          |
+| ------------------- | ---------------------------------------- | ------------------------------------------------------------------------------ |
+| home-stadium.webp   | 568, 58, 554 x 322                       | home hero, right, from 768 px                                                  |
+| home-goal-net.webp  | 26, 1081, 289 x 131                      | home track record banner, left, and track record page hero, right, from 768 px |
+| league-stadium.webp | 1044, 50, 404 x 148                      | league page hero, right, from 1420 px                                          |
+| team-stadium.webp   | 540, 107, 460 x 83 (grey)                | team page band, top right                                                      |
 
 The cuts start clear of the design's text, so no words are baked in. They are
 1x images from a 1122 px wide design: sharp at that size, softer on 2x

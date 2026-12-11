@@ -19,6 +19,9 @@ type RawMatch = TrackRecordSummary["matches"][number];
 /** How many scored matches the page lists (newest first). The rest are in summary.json. */
 export const MATCHES_SHOWN = 50;
 
+/** How many of those are open at first; the rest are in a disclosure under them. */
+export const MATCHES_FIRST = 10;
+
 export interface ComparisonView {
   against: "base rates" | "market";
   n: number;
@@ -79,6 +82,14 @@ export interface TrackRecordView {
   /** Newest first, at most MATCHES_SHOWN. */
   latestScored: ScoredMatchView[];
   notes: string[];
+}
+
+/** The listed matches in two parts: open at first, and behind "Show N more". */
+export function splitScored(list: readonly ScoredMatchView[]): {
+  first: readonly ScoredMatchView[];
+  more: readonly ScoredMatchView[];
+} {
+  return { first: list.slice(0, MATCHES_FIRST), more: list.slice(MATCHES_FIRST) };
 }
 
 function leagueName(id: string): string {

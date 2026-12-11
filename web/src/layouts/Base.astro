@@ -24,10 +24,10 @@ interface Props {
   noindex?: boolean;
   /** The league the page belongs to: its share image is used instead of the site's. */
   league?: LeagueInfo;
-  /** A page with its own reference design (the home and league pages): its
+  /** A page of the redesign (the home, league, team and track record pages): its
    *  width and the footer's design version (SiteFooter). The header is the
    *  same on every page (SiteHeader). */
-  page?: "home" | "league" | "team";
+  page?: "home" | "league" | "team" | "record";
 }
 const { title, description, noindex = false, league, page } = Astro.props;
 

@@ -1,0 +1,621 @@
+---
+// The track record page's body, from track_record/summary.json (or the
+// reason it can't be read). In order: how the model is doing (hero), the
+// comparisons league by league, calibration, how the record is kept honest,
+// and the latest scored matches. Built to the owner's approved plan (11 Dec
+// 2026); this page has no reference image of its own.
+//
+// The pipeline does all the scoring. This page arranges it and applies the
+// wording rule (src/format/track-record.ts); src/data/track-record-view.ts
+// has the display decisions. A component, not only a page, so the browser
+// tests can show every data state (pages/identity-check/track-record).
+import { loadLeague } from "../data/league.ts";
+import { LEAGUES } from "../data/leagues.ts";
+import type { TrackRecordSummary } from "../data/contract.gen.ts";
+import type { FileResult } from "../data/load.ts";
+import { MATCHES_SHOWN, buildTrackRecord, splitScored } from "../data/track-record-view.ts";
+import { formatChance } from "../format/probability.ts";
+import { formatDateTime } from "../format/time.ts";
+import { lockAccounting, sampleSentence } from "../format/track-record.ts";
+import CalibrationChart from "./CalibrationChart.astro";
+import ComparisonTable from "./ComparisonTable.astro";
+import Notice from "./Notice.astro";
+import ScoredTable from "./ScoredTable.astro";
+import TrackRecordHero from "./TrackRecordHero.astro";
+
+interface Props {
+  summary: FileResult<TrackRecordSummary>;
+}
+const { summary } = Astro.props;
+const view = summary.status === "ok" ? buildTrackRecord(summary.data) : null;
+const whole = new Intl.NumberFormat("en-GB");
+const REPO = "https://github.com/umarjaved204/TableTalk";
+
+// Before the first lock: when the first match since recording started kicks off.
+const firstKickoff =
+  view && view.counts.locks === 0
+    ? LEAGUES.map(loadLeague)
+        .flatMap((l) => (l.state === "ready" ? l.upcoming.map((m) => m.kickoffUtc) : []))
+        .filter((k): k is string => k !== null)
+        .sort()[0]
+    : undefined;
+
+const allLeagues = view?.competitions.find((c) => c.id === "all");
+const needed = allLeagues?.base?.matchesNeeded ?? null;
+
+const tables = view
+  ? [
+      {
+        id: "base",
+        heading: "Compared with league-average forecasts",
+        other: "League average",
+        sample: allLeagues?.base ? sampleSentence(allLeagues.base) : null,
+        sampleLabel: "Against league averages",
+        rows: view.competitions.map((c) => ({ competition: c, comparison: c.base })),
+      },
+      {
+        id: "market",
+        heading: "Compared with bookmakers' odds",
+        other: "Bookmakers",
+        sample: allLeagues?.market ? sampleSentence(allLeagues.market) : null,
+        sampleLabel: "Against the market",
+        rows: view.competitions.map((c) => ({ competition: c, comparison: c.market })),
+      },
+    ]
+  : [];
+const marketMatches = allLeagues?.market?.n ?? 0;
+
+const countRows = view
+  ? ([
+      ["Locked predictions", view.counts.locks],
+      ["Scored", view.counts.scored],
+      ["Awaiting a result", view.counts.awaiting_result],
+      ["Voided (postponed, suspended, cancelled)", view.counts.voided],
+      ["Not counted: made after the actual kick-off", view.counts.invalid],
+      ["Missed: no prediction before kick-off", view.counts.missed],
+      ["Awarded (decided off the pitch), not scored", view.counts.awarded_not_scored],
+    ] as const)
+  : [];
+const accounting = view ? lockAccounting(view.counts) : null;
+
+const scored = splitScored(view?.latestScored ?? []);
+
+/** The pipeline's notes use `backticks` for field names. */
+const noteParts = (note: string) => note.split("`").map((text, i) => ({ text, code: i % 2 === 1 }));
+---
+
+<div class="container page">
+  {!view && (
+    <>
+      <h1>Track record</h1>
+      <Notice title="The track record can't be read right now" tone="warn">
+        <p>
+          {summary.status === "unsupported"
+            ? "Its file is in a newer format than this site understands, so it is hidden rather than shown wrongly."
+            : "Its file is missing from the published data."}
+        </p>
+      </Notice>
+    </>
+  )}
+
+  {view && (
+    <>
+      <TrackRecordHero view={view} />
+
+      {view.counts.scored === 0 && (
+        <Notice title="No locked predictions have been scored yet">
+          <p>
+            {firstKickoff ? (
+              <>
+                The first match since recording started kicks off on{" "}
+                <time datetime={firstKickoff} data-format="datetime">
+                  {formatDateTime(firstKickoff, "UTC")}
+                </time>
+                . Its prediction is locked at kick-off and scored once the result is in.
+              </>
+            ) : (
+              "Predictions are scored once their match has a result."
+            )}
+          </p>
+        </Notice>
+      )}
+
+      <section class="card" aria-labelledby="compare-heading">
+        <h2 id="compare-heading">How the model compares</h2>
+        <div class="intro">
+          <div class="prose">
+            <p>
+              Each comparison sets the model's locked predictions beside another forecast of the same matches.
+            </p>
+            <ul class="rules">
+              <li>
+                <strong>League-average forecasts</strong> (base rates): how often home wins, draws and away
+                wins happened in that league before the match, knowing nothing about the teams.
+              </li>
+              <li>
+                <strong>Bookmakers' odds</strong> (the market): closing odds with the bookmaker's margin
+                removed. They arrive a few days after each match, so this comparison can cover fewer matches.
+                {view.counts.scored > 0 && marketMatches < view.counts.scored && (
+                  <span data-market-coverage>
+                    Right now it covers {whole.format(marketMatches)} of the{" "}
+                    {whole.format(view.counts.scored)} scored.
+                  </span>
+                )}
+              </li>
+            </ul>
+          </div>
+          <p class="prose">
+            The score is <strong>log loss</strong>, the average penalty per match: lower is better, and
+            confident mistakes cost most. The difference is the model's log loss minus the other's, so
+            negative means the model did better. The ± is its 95% interval (1.96 standard errors either side).
+            If that includes zero, the verdict is “no detectable difference”.
+          </p>
+        </div>
+        {view.counts.scored === 0 ? (
+          <p class="muted">No scored matches yet, so nothing to compare.</p>
+        ) : (
+          tables.map((table) => (
+            <div class="table-block">
+              <h3 id={`${table.id}-heading`}>{table.heading}</h3>
+              {table.sample && (
+                <p class="sample" data-sample-sentence={table.id}>
+                  {table.sampleLabel}: {table.sample}
+                </p>
+              )}
+              <ComparisonTable id={table.id} other={table.other} rows={table.rows} />
+            </div>
+          ))
+        )}
+        <div class="notes">
+          <p>
+            <strong>First half and second half</strong> split the matches in date order. A difference that
+            holds in only one is “consistently better (or worse) but modest”.
+          </p>
+          <p id="early-evidence" tabindex="-1">
+            <strong>Matches needed and early evidence.</strong> “Matches needed” estimates how many it takes
+            to detect a gap the size the backtest found (0.08 in log loss against league averages, 0.02
+            against bookmakers' odds). A comparison with fewer is marked “Early evidence”, good or bad: its
+            verdict could still change, and “no detectable difference” may only mean “not enough matches yet”.
+            It is an estimate, not a pass mark: reaching it doesn't make a verdict certain.
+          </p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="calibration-heading">
+        <h2 id="calibration-heading">Calibration</h2>
+        <p class="prose">
+          When the model says 60%, does it happen about 60% of the time? Forecasts are grouped by the chance
+          they gave, and each group's average forecast is compared with how often the outcome happened.
+        </p>
+        {view.calibration.home.length === 0 ? (
+          <p class="muted">No scored matches yet.</p>
+        ) : (
+          <>
+            {view.showCalibrationChart ? (
+              <CalibrationChart calibration={view.calibration} />
+            ) : (
+              <p class="muted" data-calibration-chart-hidden>
+                The chart appears once {needed ? `about ${whole.format(needed)}` : "enough"} matches are
+                scored (the number needed against base rates). With fewer, the groups are too small for a
+                chart to mean much, so the numbers are shown as a table only.
+              </p>
+            )}
+            {/* The chart's numbers in a disclosure under it; with no chart, the table is simply open. */}
+            <details class="numbers" open={!view.showCalibrationChart}>
+              <summary>Show the numbers</summary>
+              <div class="record-table">
+                <p class="record-table-hint">Scroll the table sideways for every column.</p>
+                <div
+                  class="record-table-scroll scroll"
+                  role="region"
+                  aria-labelledby="calibration-caption"
+                  tabindex="0"
+                >
+                  <table data-calibration-table>
+                    <caption id="calibration-caption">Calibration, all leagues</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col" class="text">
+                          Outcome
+                        </th>
+                        <th scope="col">Forecast range</th>
+                        <th scope="col">Forecasts</th>
+                        <th scope="col">Average forecast</th>
+                        <th scope="col">Happened</th>
+                        <th scope="col">95% interval</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(["home", "draw", "away"] as const).flatMap((outcome) =>
+                        view.calibration[outcome].map((row) => (
+                          <tr>
+                            <th scope="row">
+                              {{ home: "Home win", draw: "Draw", away: "Away win" }[outcome]}
+                            </th>
+                            <td>{row.bin.replace("-", "–")}</td>
+                            <td>{whole.format(row.n)}</td>
+                            <td>{formatChance(row.meanForecast)}</td>
+                            <td>{formatChance(row.observed)}</td>
+                            <td>
+                              {formatChance(row.ciLow)}–{formatChance(row.ciHigh)}
+                            </td>
+                          </tr>
+                        )),
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </details>
+          </>
+        )}
+      </section>
+
+      <section class="card" aria-labelledby="honest-heading">
+        <h2 id="honest-heading">How the record is kept honest</h2>
+        <p class="prose">
+          Every night the model's newest prediction for each upcoming match is saved. The last one saved
+          before a match kicks off is its <strong>locked prediction</strong>, and only locked predictions are
+          scored. Backtests (predictions of past seasons) are never mixed in: they are on the{" "}
+          <a href="/methodology/">methodology</a> page.
+        </p>
+        <div class="honest">
+          <div class="tally">
+            <h3>Every prediction accounted for</h3>
+            {accounting && (
+              <p class="accounting" data-accounting>
+                {accounting}
+              </p>
+            )}
+            <dl class="counts">
+              {countRows.map(([label, value]) => (
+                <div>
+                  <dt>{label}</dt>
+                  <dd>{whole.format(value)}</dd>
+                </div>
+              ))}
+            </dl>
+            <p class="muted">
+              Matches played before recording began have no locked predictions, and never count as missed.
+            </p>
+          </div>
+          <div class="how">
+            <h3>The rules</h3>
+            <ul class="rules">
+              <li>
+                <strong>The lock is the last prediction made before kick-off.</strong> “Made” means when it
+                was written to disk, the strictest reading.
+              </li>
+              <li>
+                <strong>Postponed, suspended or cancelled:</strong> the lock is kept but voided, and never
+                scored. A rearranged match gets a new lock before its new kick-off.
+              </li>
+              <li>
+                <strong>Checked against the real kick-off:</strong> a prediction that turns out to be from
+                after the actual kick-off is not counted. A match no update predicted in time is recorded as
+                missed.
+              </li>
+              <li>
+                <strong>Edits show:</strong> each line of the{" "}
+                <a href={`${REPO}/tree/data/track_record`}>lock log</a> carries a fingerprint (sha256) of the
+                line before it, so changing, moving or deleting an earlier line breaks the chain, and the
+                nightly update stops. This can't prevent a change; it makes one detectable.
+                {view.chainVerified && " The pipeline checked the chain before writing this summary."}
+              </li>
+              <li>
+                <strong>Timing:</strong> the chain doesn't say when a line was written. For that, every
+                night's files are committed to the public <a href={`${REPO}/commits/data`}>data branch</a>,
+                which is protected against rewriting. That is strong evidence of when each prediction was
+                published, not proof: it rests on GitHub's records.
+              </li>
+            </ul>
+          </div>
+        </div>
+        {view.notes.length > 0 && (
+          <details class="numbers" data-pipeline-notes>
+            <summary>Notes from the pipeline</summary>
+            <ul class="rules">
+              {view.notes.map((note) => (
+                <li>{noteParts(note).map((part) => (part.code ? <code>{part.text}</code> : part.text))}</li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </section>
+
+      <section class="card" aria-labelledby="matches-heading">
+        <h2 id="matches-heading">Scored matches</h2>
+        {view.latestScored.length === 0 ? (
+          <p class="muted">None yet.</p>
+        ) : (
+          <>
+            <p class="prose">
+              {view.counts.scored > MATCHES_SHOWN
+                ? `The ${MATCHES_SHOWN} most recent of ${whole.format(view.counts.scored)}, newest first.`
+                : "Newest first."}{" "}
+              Home, Draw and Away are the chances locked before kick-off. Times in{" "}
+              <span data-tz-label>UTC</span>. Every scored match is in{" "}
+              <a href={`${REPO}/blob/data/track_record/summary.json`}>summary.json</a> on the data branch.
+            </p>
+            <ScoredTable id="scored-caption" caption="Scored matches, newest first" matches={scored.first} />
+            {scored.more.length > 0 && (
+              <details class="numbers more" data-more-matches>
+                <summary>
+                  <span class="when-closed">Show {whole.format(scored.more.length)} more</span>
+                  <span class="when-open">Show fewer</span>
+                </summary>
+                <ScoredTable
+                  id="more-scored-caption"
+                  caption="Earlier scored matches"
+                  matches={scored.more}
+                />
+              </details>
+            )}
+          </>
+        )}
+      </section>
+    </>
+  )}
+</div>
+
+<script>
+  import "../scripts/local-times.ts";
+</script>
+
+<style>
+  /* The team page's width, cards and headings, on the theme's own paper. */
+  :global(body[data-page="record"]) {
+    --record-max: 1166px;
+    --record-gutter: var(--space-4);
+    --shell-start: var(--record-gutter);
+    --shell-end: var(--record-gutter);
+    --shell-footer: var(--record-gutter);
+  }
+
+  :global(body[data-page="record"] .container) {
+    max-width: calc(var(--record-max) + 2 * var(--record-gutter));
+  }
+
+  :global(body[data-page="record"] .container:not(.bar)) {
+    padding-inline: var(--record-gutter);
+  }
+
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding-block: 14px 0;
+  }
+
+  /* A long link (a URL) may break anywhere rather than widen the page. */
+  .page a {
+    overflow-wrap: anywhere;
+  }
+
+  .card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: 16px 14px;
+    border-radius: 12px;
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--shadow-color) 6%, transparent),
+      0 4px 14px color-mix(in srgb, var(--shadow-color) 6%, transparent);
+  }
+
+  @media (width >= 600px) {
+    .card {
+      padding: 20px 22px;
+    }
+  }
+
+  .card h2 {
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .card h3 {
+    font-size: 1.375rem;
+    font-weight: 700;
+  }
+
+  .prose,
+  .notes {
+    display: grid;
+    gap: var(--space-2);
+    max-width: 78ch;
+  }
+
+  p.prose {
+    display: block;
+  }
+
+  .notes {
+    padding: 12px 14px;
+    max-width: none;
+    border-radius: 10px;
+    background: var(--info-bg);
+  }
+
+  .intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3) 36px;
+  }
+
+  @media (width >= 900px) {
+    .intro {
+      grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
+    }
+  }
+
+  .muted {
+    color: var(--text-muted);
+  }
+
+  .table-block {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+
+  .sample {
+    max-width: 96ch;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-1);
+    background: var(--warn-bg);
+    color: var(--warn-text);
+    font-weight: 600;
+  }
+
+  /* The counts beside the rules from 900px; first on a phone. */
+  .honest {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px 36px;
+    margin-top: var(--space-1);
+  }
+
+  @media (width >= 900px) {
+    .honest {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+  }
+
+  .tally,
+  .how {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+  }
+
+  .accounting {
+    font-weight: 700;
+  }
+
+  .counts {
+    margin: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .counts div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-block: 5px;
+    border-bottom: 1px solid var(--border);
+    line-height: 1.35;
+  }
+
+  .counts dd {
+    margin: 0;
+    font-weight: 700;
+  }
+
+  .rules {
+    display: grid;
+    gap: var(--space-2);
+    max-width: 78ch;
+    margin: 0;
+    padding-left: 1.2em;
+  }
+
+  summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-main);
+    color: var(--accent);
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .more[open] .when-closed,
+  .more:not([open]) .when-open {
+    display: none;
+  }
+
+  /* The page's tables (these, ComparisonTable and ScoredTable): each scrolls
+     in its own box, never the page. The first column stays in view while the
+     rest scroll, unless large text would leave them no room, and the hint
+     shows only while the table is wider than its box. */
+  .page :global(.record-table) {
+    container-type: inline-size;
+  }
+
+  .page :global(.record-table-hint) {
+    display: none;
+    padding-bottom: var(--space-1);
+    color: var(--text-muted);
+  }
+
+  .page :global(.record-table-scroll) {
+    overflow-x: auto;
+  }
+
+  .page :global(.record-table table) {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--step--1);
+  }
+
+  .page :global(.record-table caption) {
+    padding-block: var(--space-1);
+    color: var(--text-muted);
+    text-align: left;
+  }
+
+  .page :global(.record-table :is(th, td)) {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .page :global(.record-table thead th) {
+    font-weight: 600;
+    vertical-align: bottom;
+    white-space: normal;
+  }
+
+  .page :global(.record-table tbody :is(th, td)) {
+    vertical-align: middle;
+  }
+
+  .page :global(.record-table tbody th) {
+    font-weight: 600;
+  }
+
+  .page :global(.record-table :is(tbody th, .text)) {
+    text-align: left;
+  }
+
+  .page :global(.record-table .match) {
+    white-space: normal;
+  }
+
+  @container (width < 46rem) {
+    .page :global(.record-table-hint) {
+      display: block;
+    }
+
+    .page :global(.record-table :is(th, td)) {
+      padding-inline: 4px;
+    }
+  }
+
+  @container (15rem <= width < 46rem) {
+    .page :global(.record-table :is(tbody th, thead th.match, .comparison thead th:first-child)) {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: var(--surface);
+    }
+  }
+</style>

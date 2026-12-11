@@ -1,0 +1,289 @@
+---
+// The track record page's hero: how the model is doing, before anything
+// else. Two panels of the same size, type and colour, one per comparison, so
+// a good result and a bad one look the same. Every number is the pipeline's
+// (track_record/summary.json); the differences and verdicts are never worked
+// out here from the rounded numbers shown.
+//
+// The picture is the home page's goal-net photograph (private builds) or
+// TableTalk's goal-net drawing (public builds): decoration, from 768 px,
+// and not in High Contrast.
+import type { ComparisonView, TrackRecordView } from "../data/track-record-view.ts";
+import { formatDateTime } from "../format/time.ts";
+import {
+  comparisonDifference,
+  displayVerdict,
+  earlyEvidence,
+  formatLogLoss,
+} from "../format/track-record.ts";
+import { FILL_SCRIPT } from "../scripts/theme-script.ts";
+import SceneArt from "./SceneArt.astro";
+
+interface Props {
+  view: TrackRecordView;
+}
+const { view } = Astro.props;
+const whole = new Intl.NumberFormat("en-GB");
+const matches = (n: number) => (n === 1 ? "1 match" : `${whole.format(n)} matches`);
+
+const all = view.competitions.find((c) => c.id === "all");
+const panels: { id: string; title: string; other: string; c: ComparisonView | null }[] = [
+  {
+    id: "base",
+    title: "Compared with league-average forecasts",
+    other: "average",
+    c: all?.base ?? null,
+  },
+  { id: "market", title: "Compared with bookmakers' odds", other: "odds", c: all?.market ?? null },
+];
+---
+
+<section class="record-hero" aria-labelledby="record-title">
+  <div class="scene">
+    <SceneArt
+      name="home-goal-net"
+      fallback="goal-net"
+      tone="band"
+      width={289}
+      height={131}
+      media="(min-width: 768px)"
+    />
+  </div>
+  <h1 id="record-title">Track record</h1>
+  <div class="verdicts">
+    {panels.map(({ id, title, other, c }) => {
+      const early = c && earlyEvidence(c);
+      return (
+        <section class="verdict-panel" aria-labelledby={`verdict-${id}`} data-verdict-panel={id}>
+          <h2 id={`verdict-${id}`}>{title}</h2>
+          <p class="verdict">{c ? displayVerdict(c) : "no scored matches yet"}</p>
+          {c && c.modelLogLoss !== null && c.otherLogLoss !== null ? (
+            <p class="scores">
+              Log loss: model <strong>{formatLogLoss(c.modelLogLoss)}</strong>, {other}{" "}
+              <strong>{formatLogLoss(c.otherLogLoss)}</strong>
+            </p>
+          ) : (
+            <p class="scores">
+              {c && c.n > 0
+                ? "A verdict needs more scored matches."
+                : id === "market" && view.counts.scored > 0
+                  ? "Odds arrive a few days after each match."
+                  : "Nothing to compare yet."}
+            </p>
+          )}
+          {c && c.n > 0 && (
+            <p class="scores">
+              {c.diff !== null && c.ci95 !== null && (
+                <>
+                  Difference <strong class="keep">{comparisonDifference(c)}</strong>,{" "}
+                </>
+              )}
+              <span class="keep">{matches(c.n)}</span>
+            </p>
+          )}
+          {early && (
+            <p class="early">
+              <a href="#early-evidence">{early}</a>
+            </p>
+          )}
+        </section>
+      );
+    })}
+  </div>
+  <p class="reading">
+    Lower log loss is better, so a negative difference means the model did better. The ± is a 95% interval: if
+    it includes zero, there is no detectable difference. <a href="#compare-heading">How this is worked out</a>
+  </p>
+  <div class="facts" data-generated={view.generatedAt}>
+    <p>
+      Recording since{" "}
+      {view.liveSince ? (
+        <time datetime={view.liveSince} data-format="datetime">
+          {formatDateTime(view.liveSince, "UTC")}
+        </time>
+      ) : (
+        "the first nightly update"
+      )}
+    </p>
+    <p data-stale-message>
+      Updated{" "}
+      <time datetime={view.generatedAt} data-format="datetime">
+        {formatDateTime(view.generatedAt, "UTC")} UTC
+      </time>
+    </p>
+  </div>
+  <!-- Adds the out-of-date warning's words, if any, before the first paint. -->
+  <script is:inline set:html={FILL_SCRIPT} />
+</section>
+
+<style>
+  .record-hero {
+    --focus: var(--band-ink);
+
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    overflow: hidden;
+    padding: 16px 14px 18px;
+    border: 1px solid var(--band-edge);
+    border-radius: 12px;
+    background: var(--band-bg);
+    color: var(--band-ink);
+  }
+
+  .record-hero > :not(.scene) {
+    position: relative;
+  }
+
+  .scene {
+    display: none;
+  }
+
+  h1 {
+    font-size: clamp(2.1rem, 1.6rem + 2.4vw, 3.2rem);
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .verdicts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: 1fr; /* the same height stacked as side by side */
+    gap: 10px;
+  }
+
+  /* One style for both panels: nothing here depends on which comparison it
+     is or how it came out. */
+  .verdict-panel {
+    --focus: var(--accent);
+
+    display: grid;
+    align-content: start;
+    gap: 2px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .verdict-panel h2 {
+    font-family: var(--font-text);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .verdict {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 1.5rem + 2vw, 2.875rem);
+    font-weight: 800;
+    line-height: 1;
+    text-transform: uppercase;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    margin-block: 2px 4px;
+  }
+
+  .scores {
+    line-height: 1.4;
+  }
+
+  .keep {
+    white-space: nowrap;
+  }
+
+  .early a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-min);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .reading {
+    max-width: 78ch;
+    line-height: 1.4;
+  }
+
+  .reading a {
+    color: inherit;
+    font-weight: 600;
+  }
+
+  /* One fact per line on phones: the browser rewrites the times in the
+     visitor's zone, which changes their length and could move the lines. */
+  .facts {
+    display: grid;
+    justify-items: start;
+    color: var(--band-muted);
+    line-height: 1.4;
+  }
+
+  /* Out of date (older than 30 hours): see UpdatedStamp.astro. */
+  [data-stale-message] {
+    padding: 0 var(--stale-pad, 0);
+    border-radius: var(--radius-1);
+    background: var(--stale-bg, transparent);
+    color: var(--stale-fg, inherit);
+    font-weight: var(--stale-weight, inherit);
+  }
+
+  @media (width >= 640px) {
+    .verdicts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .facts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 28px;
+    }
+  }
+
+  /* The goal net in the top right corner, above the panels: cut on the
+     photograph's own slant (as on the home page) and fading out towards
+     the title. */
+  @media (width >= 768px) {
+    .record-hero {
+      gap: 24px;
+      padding: 34px 28px 24px;
+    }
+
+    .verdict-panel {
+      padding: 16px 20px 18px;
+    }
+
+    .scene {
+      position: absolute;
+      top: 0;
+      right: 12px;
+      display: block;
+      width: 243px;
+      height: 110px;
+      mix-blend-mode: luminosity; /* in the band's own colour, in every theme */
+      pointer-events: none;
+      clip-path: polygon(0 0, 100% 0, calc(100% - 41px) 100%, 0 100%);
+      mask: linear-gradient(to right, transparent, currentcolor 45%);
+    }
+
+    .scene :global(svg) {
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  :global([data-theme="contrast"]) .scene {
+    display: none;
+  }
+
+  @media (forced-colors: active) {
+    .scene {
+      display: none;
+    }
+  }
+</style>

@@ -112,8 +112,15 @@ Contents:
   paint in the private build. Check which weights each page needs before
   its first paint, and whether some preloads can go, without the title
   appearing in the fallback face on a first visit.
-- **Website: competition-mark contrast on club bands** (recorded 11 Dec
-  2026, a Phase 6 task, not started). The team page's band shows the
+- **Website: artwork background suitability** (recorded 11 Dec 2026, widened
+  the same day after the track record page; a Phase 6 audit, not started).
+  Check the approved crests and marks against every background they sit on:
+  club-coloured hero bands, cards, standings and statistics tables and match
+  cards, in every theme. On the track record page's cards, 43 crest and theme
+  pairs measure under the 3:1 guide by the diagnostic below (lowest: Lazio on
+  Programme, 1.77:1); no competition mark does. Use the approved variants
+  first, then a restrained neutral surface; never recolour or redraw approved
+  artwork. First known case, on club bands: the team page's band shows the
   league's 24 px mark in its dark-background variant. The approved red La
   Liga mark has no variant, and on four club bands its artwork suitability
   diagnostic (the 90th-percentile pixel contrast between the mark and the
