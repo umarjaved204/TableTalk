@@ -106,6 +106,12 @@ Tests for stale data and kick-offs move the clock on.
 - `home.test.ts`: the home cards' values for every real league (including the
   play-off place), ties, never 0%/100%, and the one-line track record wording
   (difference ± 95% interval; "no detectable difference" when it includes zero).
+- `track-record.spec.ts` (browser tests): the track record page's two verdict
+  panels are the same size and style in every theme, both on a 360 × 740
+  phone's first screen; early-evidence labels; every column, count and all 50
+  matches present; the "Show N more" disclosure (7, 10, 17 and 50 matches),
+  by keyboard and without JavaScript, with no crest fetched before it opens;
+  and every data state (fixtures/track-record-states.ts) checked with axe.
 - `track-record-view.test.ts`: the track record page's model in each state
   (empty, a few matches, mature), when the calibration chart shows, the 50
   latest scored matches, and the comparison wording (difference ± interval,
@@ -352,6 +358,19 @@ Recorded failures still open (kept as they happened, not retried away):
   the project folder, which the computer's security software scans; it does
   not isolate the exact cause. Final full run with the output in the
   temporary folder: 897 passed, 0 failed, 0 flaky, 4 skipped as designed.
+
+Recorded failures since fixed:
+
+- **Thirteen phone failures on the track record page, 11 Dec 2026** (track
+  record redesign, first local full run: 930 passed, 13 failed, 4 skipped as
+  designed). Three causes. The page's new table boxes lacked the `scroll`
+  class that marks a deliberate sideways scroller: added. A club name on two
+  lines overlapped the next club's link: a real fault, fixed with padding.
+  The layout audit measured links inside a closed `<details>`, which can't be
+  seen or tapped, as covering the footer: it now skips them, and
+  `mobile.spec.ts` audits each page a second time with every disclosure open,
+  so more is checked than before. Final full run: 944 passed, 0 failed, 4
+  skipped as designed.
 
 **Controlled local verification:** for a full run whose timing matters, write
 Playwright's output outside the project folder, changing nothing else (no

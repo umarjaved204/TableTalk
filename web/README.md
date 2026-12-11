@@ -203,6 +203,13 @@ before the branch came back empty (the sampling command failed), so that
 run's load is not recorded. The earlier busy session, in which most runs
 failed TBT, is kept with the review.
 
+Controlled session for the track record page (11 Dec 2026, CPU 12-38% before
+each run, the same four builds). Every page of all four met every budget. The
+track record page's LCP went from 904 to 1,056 ms (private) and 920 to
+1,055 ms (public): its first screen now has the hero's panels, and the page
+has the crests and marks of its matches (2,293 elements, from 1,326). The
+other pages were within 10 ms of the baseline in the private builds.
+
 ## How it fits together
 
 ```
@@ -569,6 +576,28 @@ the pipeline's. The site decides only:
   yet".
 - **The calibration chart** appears once the all-leagues comparison with base
   rates reaches its `matches_needed`; before that, the table only.
+
+- **Early evidence.** A verdict whose sample is below `matches_needed` keeps
+  the pipeline's verdict and interval, with "Early evidence · 72 of about 87
+  matches" under it (`earlyEvidence`), the same words for a good, a bad and an
+  inconclusive result. The page explains that the number is an estimate, not a
+  pass mark. The home page's one-line summary is more cautious and still says
+  "too few to judge so far".
+
+**The order (11 Dec 2026).** The answer first: the hero has both comparisons
+in two panels of the same size, type and colour, whatever the verdicts, each
+with its own number of matches (bookmakers' odds arrive later, so that one can
+cover fewer). Then the league tables, calibration (the chart, its table under
+"Show the numbers"), how the record is kept honest with the seven counts, and
+the scored matches: ten open, the rest of the 50 in a `<details>` that needs
+no script. Below 46rem of room the tables scroll in their own box with the
+first column held in view, and a match's kick-off moves under its clubs.
+
+**Every data state** is built for the browser tests only, at
+`/identity-check/track-record/<state>/` (tests/fixtures/track-record-states.ts).
+A `summary.json` whose hash chain was not verified breaks the contract and
+stops the build; the published site then keeps its last version and says the
+numbers may be out of date.
 
 Every difference is shown as difference ± 95% interval; if the interval
 includes zero the verdict shown is "no detectable difference", whatever the

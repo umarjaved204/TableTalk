@@ -198,6 +198,8 @@ Each is independently shippable. Every PR also runs `npm run verify`, the e2e su
 
 **Update, 2 Dec 2026:** finding 8 is done in the `site-shell` branch. The header is one row at every width: Appearance is an icon at every size (its name kept for screen readers), and below 800 px "Your team" is an icon too and Track record and Methodology move into a Menu button. The five leagues are in a Leagues menu in the header and in the footer of every page, so the track record and methodology pages reach every league without `LeagueLinks`. The header height test still runs at 320 to 1400 px in both fonts.
 
+**Update, 11 Dec 2026:** finding 7 is done in the `page-track-record` branch: both verdicts first, then the method, "How the record is kept honest" above the matches, and 10 of the 50 scored matches open with the other 40 in a `<details>`.
+
 | # | PR | Findings | Size | What proves it |
 | --- | --- | --- | --- | --- |
 | 1 | Home intro and plain track-record line | 1, 3 | S | H1 and lede test; no CLS change; unit tests for each verdict, incl. market missing |

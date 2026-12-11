@@ -45,6 +45,11 @@ export async function auditLayout(page: Page, options: AuditOptions = {}): Promi
       };
       const isShown = (el: Element): boolean => {
         if (el.closest(".visually-hidden, [hidden], dialog:not([open])")) return false;
+        // Inside a closed <details>: browsers still give it a position (over
+        // whatever follows), but it can't be seen or tapped. auditAllViews
+        // (mobile.spec.ts) audits the page again with every one open.
+        const closed = el.closest("details:not([open])");
+        if (closed && closed !== el && !el.closest("summary")) return false;
         const style = getComputedStyle(el);
         if (style.visibility === "hidden" || style.display === "none") return false;
         // Text for screen readers only, hidden the visually-hidden way by a

@@ -10,14 +10,15 @@
 // rule, then the site's pages and the data version, in the text face. The
 // home and league pages leave the league list out: each links every league
 // itself, in every browser (the home page's league cards, the league page's
-// league pills). The team page keeps it.
+// league pills). The team page keeps it, and so does the track record page
+// (page="record"), which has no other links to the leagues.
 import { LEAGUES } from "../data/leagues.ts";
 import { dataSource } from "../data/source.ts";
 import LeagueMark from "./LeagueMark.astro";
 
 interface Props {
   /** A page with a reference design for the footer (see above). */
-  page?: "home" | "league" | "team" | undefined;
+  page?: "home" | "league" | "team" | "record" | undefined;
 }
 const { page } = Astro.props;
 const source = dataSource();
@@ -183,7 +184,8 @@ const source = dataSource();
   }
 
   .on-league,
-  .on-team {
+  .on-team,
+  .on-record {
     margin-top: 17px;
   }
 
@@ -201,7 +203,7 @@ const source = dataSource();
   }
 
   /* The home and league pages link every league themselves; the team
-     page keeps the footer's list. */
+     and track record pages keep the footer's list. */
   :is(.on-home, .on-league) :is(.title, .leagues) {
     display: none;
   }

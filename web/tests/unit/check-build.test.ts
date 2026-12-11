@@ -221,6 +221,11 @@ describe("private artwork in a build (T2, the last safeguard)", () => {
       "identity-check/crests/index.html: the test-only identity check page is in the build",
     ]);
     expect(checkBuild(build(files), { ...pub, allowTestPage: true })).toEqual([]);
+    // The track record page's data states, one folder deeper.
+    const state = { "index.html": "", "identity-check/track-record/few/index.html": "" };
+    expect(checkBuild(build(state), pub)).toEqual([
+      "identity-check/track-record/few/index.html: the test-only identity check page is in the build",
+    ]);
   });
 
   it("knows every fingerprinted supplied file, whether or not the files are on this machine", () => {

@@ -25,6 +25,23 @@ describe("summary.json", () => {
   });
 });
 
+describe("a summary whose hash chain wasn't verified", () => {
+  let dir = "";
+  afterEach(() => {
+    if (dir) rmSync(dir, { recursive: true, force: true });
+    useDataDir(REAL);
+  });
+
+  it("stops the build: the page never shows an unverified record", () => {
+    dir = copyOfReal();
+    const path = join(dir, "track_record/summary.json");
+    const summary = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
+    writeFileSync(path, JSON.stringify({ ...summary, chain_verified: false }));
+    useDataDir(dir);
+    expect(() => loadSummary()).toThrow(/chain_verified/);
+  });
+});
+
 describe("lock log (locks.jsonl)", () => {
   let dir = "";
   afterEach(() => {
