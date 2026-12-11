@@ -1,5 +1,6 @@
-// Writes the crest SVGs, league marks and club colour stylesheet from the
-// designs in src/identity/ (see src/identity/build.ts for the list). Run it
+// Writes the crest SVGs, league marks, neutral badges and club colour
+// stylesheet from the designs in src/identity/ (see src/identity/build.ts and
+// badge.ts for the lists). Run it
 // after changing a design, and commit what it writes:
 //
 //   node scripts/make-crests.mjs
@@ -10,9 +11,10 @@
 // scripts/crest-glyphs.py does, and only when the letters change).
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { badgeFiles } from "../src/identity/badge.ts";
 import { identityFiles } from "../src/identity/build.ts";
 
-const files = identityFiles();
+const files = new Map([...identityFiles(), ...badgeFiles()]);
 let written = 0;
 for (const [path, text] of files) {
   mkdirSync(dirname(path), { recursive: true });
@@ -28,7 +30,7 @@ for (const [path, text] of files) {
   }
 }
 let removed = 0;
-for (const dir of ["src/identity/crests", "src/identity/marks"]) {
+for (const dir of ["src/identity/crests", "src/identity/marks", "src/identity/badges"]) {
   for (const name of readdirSync(dir)) {
     const path = `${dir}/${name}`;
     if (!files.has(path)) {

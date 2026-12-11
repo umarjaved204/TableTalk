@@ -189,7 +189,7 @@ jobs:
         run: |
           git init --quiet src
           git -C src fetch --quiet --depth=1 "https://github.com/$REPO.git" "$SHA"
-          git -C src checkout --quiet FETCH_HEAD -- deploy
+          git -C src checkout --quiet FETCH_HEAD -- deploy web/src/identity/authorised-artwork.json
 
       # No cache: nothing another job wrote is restored here.
       - name: Set up Node
@@ -234,9 +234,14 @@ jobs:
           # The build job has checked every file (web/scripts/build-contents.mjs).
           # This is a second look, with none of the site's code: no test-only
           # pages, and none of the file types a public build never has.
-          extra="$(find dist \( -name 'identity-check' -o -iname '*.webp' -o -iname '*.jpg' -o -iname '*.jpeg' \
+          extra="$(find dist \( -name 'identity-check' -o -iname '*.jpg' -o -iname '*.jpeg' \
             -o -iname '*.avif' -o -iname '*.gif' -o -iname '*.bmp' -o -iname '*.pdf' -o -iname '*.md' \
             -o -iname '*.log' -o -iname '*.zip' -o -iname '*.map' \) -print | head -5)"
+          # A .webp only if this exact file is in the list of authorised artwork.
+          for file in $(find dist -iname '*.webp'); do
+            sum="$(sha256sum "$file" | cut -d ' ' -f 1)"
+            grep -qF "\"$sum\"" ../web/src/identity/authorised-artwork.json || extra="$extra $file"
+          done
           if [ -n "$extra" ]; then
             echo "::error::This build has files a public build never has: $extra. Not deployed."
             exit 1

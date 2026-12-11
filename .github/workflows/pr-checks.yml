@@ -72,6 +72,12 @@ jobs:
         working-directory: web
         run: npm run test:rollover
 
+      # A third site, with made-up artwork "authorised" and some of it switched
+      # off (src/identity/publication.ts): tests/e2e/artwork.spec.ts.
+      - name: Artwork-switch tests on made-up artwork
+        working-directory: web
+        run: npm run test:artwork
+
       - name: Keep the test results when something fails
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

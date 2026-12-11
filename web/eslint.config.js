@@ -12,6 +12,8 @@ export default defineConfig(
       "dist-e2e/",
       ".e2e-data/",
       "dist-rollover/",
+      "dist-artwork/",
+      ".artwork-data/",
       ".rollover-data/",
       ".astro/",
       ".data/",

@@ -6,4 +6,5 @@ public/fonts/*.txt text eol=lf
 # Windows and in CI (tests/unit/identity.test.ts compares them with the designs).
 src/identity/crests/*.svg text eol=lf
 src/identity/marks/*.svg text eol=lf
+src/identity/badges/*.svg text eol=lf
 src/styles/identity.css text eol=lf

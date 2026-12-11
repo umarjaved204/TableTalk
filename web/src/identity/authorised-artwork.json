@@ -1,0 +1,5 @@
+{
+  "about": "Artwork files that may be published, by exact fingerprint, each with its publication basis. Empty: nothing is authorised, so public builds show neutral badges. Artistic approval is not a reason to add an entry. This file is public: give a short reference only, never letters, licences, names or contact details. Format and steps: docs/runbook.md, 'Switching artwork off and on'.",
+  "clubs": {},
+  "competitions": {}
+}

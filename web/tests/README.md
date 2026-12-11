@@ -2,11 +2,12 @@
 
 Two kinds:
 
-| Kind                       | Command                 | What it runs against                                                                |
-| -------------------------- | ----------------------- | ----------------------------------------------------------------------------------- |
-| Unit (Vitest)              | `npm test`              | The data layer, formatting helpers and theme files, directly                        |
-| Browser (Playwright + axe) | `npm run test:e2e`      | A **built** test site, served as plain files                                        |
-| Season rollover            | `npm run test:rollover` | A second built site, from a simulated next season (`playwright.rollover.config.ts`) |
+| Kind                       | Command                 | What it runs against                                                                              |
+| -------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------- |
+| Unit (Vitest)              | `npm test`              | The data layer, formatting helpers and theme files, directly                                      |
+| Browser (Playwright + axe) | `npm run test:e2e`      | A **built** test site, served as plain files                                                      |
+| Season rollover            | `npm run test:rollover` | A second built site, from a simulated next season (`playwright.rollover.config.ts`)               |
+| Artwork switch             | `npm run test:artwork`  | A third, with made-up artwork "authorised" and some switched off (`playwright.artwork.config.ts`) |
 
 ## Fixtures
 
@@ -123,6 +124,13 @@ Tests for stale data and kick-offs move the clock on.
 - `fonts.test.ts`: the font subsets (Latin and Latin Extended) cover every
   team name in the real data and names like Mönchengladbach, Alavés and
   Ołeksandr; no other subsets or .woff files are declared.
+- `artwork-policy.test.ts`: switching artwork off and authorising it: the order
+  of the rules, every kind of mistake, dates, and real builds with made-up
+  artwork (`fixtures/synthetic-artwork.ts`), including that the finished
+  build's own check agrees. Nothing real is authorised by any test.
+- `artwork.spec.ts` (`npm run test:artwork`): the same on a whole site: the
+  right picture for every club and competition on every kind of page, and
+  nothing of a switched-off one in any file.
 - `build-contents.test.ts`: the contents check accepts the site's own files and
   refuses everything else: artwork re-encoded, renamed, embedded in text or put
   in place of an icon; unknown drawings; test-only pages in a public or private
@@ -347,8 +355,33 @@ Recorded failures still open (kept as they happened, not retried away):
   redesign had 4 timeouts and the redesign 6, with no crash in either. So
   load explains the timeouts, but neither run shows the crash was caused by
   the environment, or rules out a small effect of the redesign. Accepted as
-  an unreproduced limitation for that review. If it comes back, keep the
-  trace and compare with the commit before.
+  an unreproduced limitation for that review.
+
+  **It came back, and was reproduced, on 11 Dec 2026** (artwork switch, local
+  full run: 943 passed, 4 skipped as designed, 1 failed). The 390 px
+  page-crossfade test crashed this time while opening the league page from the
+  link ("Navigation failed because page crashed"). Compared with the commit
+  before the branch, the crossfade test at both widths, in WebKit:
+  - One long block each, 6 workers, 80 tests a side: 41 failed before the
+    branch and 52 on it, crashes and 30-second timeouts on both, with 28 crash
+    messages each. Not a fair comparison: the machine's speed changed between
+    and during the blocks (the same test took from 5 to 41 seconds).
+  - Short alternating blocks, half with 1 worker and half with 6, 160 tests a
+    side: 2 failed before the branch, both crashes, and 0 on it.
+
+  So the crash is intermittent and was there before the artwork switch. Its
+  root cause is not established. Windows logged crashes of the computer's
+  antivirus service during several of these runs: a possible factor in the
+  environment, not a shown cause. Nothing in the animations or the tests was
+  changed. The final full run, with other programs closed: 944 passed, 0
+  failed, 4 skipped as designed. If it comes back, keep the trace and compare
+  with the commit before, in alternating blocks.
+
+- **Keyboard walk timeout, 11 Dec 2026** (artwork switch, second local full
+  run: 943 passed, 4 skipped as designed, 1 failed). A separate failure: the
+  walk at 1440 px on `/bundesliga/matches/` was still pressing Tab at the
+  30-second limit, with no failed assertion. The same test on the same code
+  took 11 seconds in the run before and passed in the final run above.
 
 - **Seven desktop-Chrome timeouts, 10 Dec 2026** (team page redesign, local
   full run: 883 passed, 7 failed, 4 skipped as designed). Keyboard walks and

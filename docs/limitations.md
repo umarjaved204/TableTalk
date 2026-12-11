@@ -104,6 +104,19 @@ Contents:
   colour alone; all eight themes; static site only. Possible places: home
   league cards, the Your team panel, standings, forecast tables, team pages,
   historical records.
+- **Website: private artwork storage** (recorded 11 Dec 2026, conditional, not
+  started; possible branch `release-artwork-storage`). Needed only if the
+  supplied artwork is to appear on the public site, and then before the final
+  Phase 6 audit. The supplied files are not in this repository, so a public
+  build can't have them even when authorised. Scope: storage separate from this
+  repository (preferred: a separate private GitHub repository, subject to its
+  own plan), read access for the build step alone, only artwork that is
+  authorised and not switched off fetched, every file compared with its
+  approved fingerprint, and the build stopped if one is missing or different.
+  Visitors still load everything from the site's own address, with no
+  third-party requests; credentials stay out of logs and pages; every existing
+  publication safeguard stays. It needn't delay the remaining page redesigns.
+  Storing artwork privately gives no permission to publish it.
 - **Website: font preloads** (recorded 10 Dec 2026, a possible Phase 6
   performance task, not started). Every page preloads four font files (about
   95 KB: Barlow Condensed 600, 700 and 800, and Source Sans 3). On a slow

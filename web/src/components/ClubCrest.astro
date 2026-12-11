@@ -14,6 +14,8 @@
 // team page's hero, so the largest crest paints with no extra request. It
 // applies to TableTalk's own SVG crests (a public build); a supplied crest is
 // an image file and is linked whatever `inline` says.
+// A club whose artwork can't be shown gets its neutral badge, in the same
+// place at the same size (assets.ts decides; nothing here or on any page).
 // A club with no crest yet gets the fallback crest (and a build warning),
 // never a broken image or a failed build. See src/identity/assets.ts.
 import {
@@ -61,10 +63,10 @@ const cls = ["crest", extra].filter(Boolean).join(" ");
 const alt = label ? `${name} crest` : "";
 
 let files: ReturnType<typeof themeFiles> | undefined;
-let svg = inline ? crestInline(slug, name) : undefined;
+let svg = inline ? crestInline(slug, name, on) : undefined;
 if (svg === undefined) {
   const source = crestSource(slug, name, variantFor(size));
-  if (source.kind === "file") files = themeFiles(source);
+  if (source.kind === "file") files = themeFiles(source, on);
   else svg = source.svg;
 }
 // A crest with a theme variant (a -light or -dark file) is two images, one

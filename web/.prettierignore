@@ -3,6 +3,8 @@ dist-e2e/
 .e2e-data/
 dist-rollover/
 .rollover-data/
+dist-artwork/
+.artwork-data/
 .astro/
 .data/
 node_modules/
