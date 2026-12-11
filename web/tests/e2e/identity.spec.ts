@@ -168,12 +168,18 @@ test.describe("layout", () => {
   });
 
   test("a club with no crest yet gets the fallback crest at every size, decorative", async ({ page }) => {
-    await open(page, "matchday");
+    const { private: priv } = await open(page, "matchday");
     for (const size of [20, 24, 48, 120]) {
       const svg = page.locator(`[data-crest="burnley-${size}"] svg`);
       await expect(svg).toHaveCount(1);
       await expect(svg).toHaveAttribute("aria-hidden", "true");
-      expect(await svg.innerHTML()).toContain("c-fallback-burnley");
+      // A private build: the grey shield. A public one: the grey badge, with
+      // the club's initials and no club's colours.
+      if (priv) expect(await svg.innerHTML()).toContain("c-fallback-burnley");
+      else {
+        expect(await svg.locator("rect").getAttribute("fill")).toBe("#e6e8ea");
+        await expect(svg.locator("path")).toHaveCount(1);
+      }
       expect((await svg.boundingBox())?.width).toBe(size);
     }
   });

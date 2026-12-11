@@ -1,5 +1,5 @@
 import { defineConfig } from "vitest/config";
-import { privateArtPlugin } from "./src/identity/art-mode.ts";
+import { privateArtPlugin } from "./src/identity/art-plugin.ts";
 
 export default defineConfig({
   // Unit tests see the owner's supplied artwork wherever it is present

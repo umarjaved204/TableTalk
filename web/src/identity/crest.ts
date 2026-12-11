@@ -4,6 +4,7 @@
 // for every club (the 120-unit box, keyline and rim, clipping, lettering,
 // rounding); the design decides the composition. That keeps the collection
 // consistent without making every club the same shape.
+import { initials } from "./initials.ts";
 import { arcText, lineText, type ArcOptions, type LineOptions } from "./lettering.ts";
 import {
   BOX,
@@ -19,6 +20,8 @@ import {
   type ShapeName,
 } from "./primitives.ts";
 import { place, type Ink, type Placement, type SymbolName } from "./symbols.ts";
+
+export { initials };
 
 export interface Kit {
   /** The id of the field's clip path. shield() defines it; a design that
@@ -86,50 +89,6 @@ export function renderCrest(design: Design, id = "f"): string {
 // at the club's colours.
 
 const FALLBACK = { rim: "#5b6470", field: "#e6e8ea", ink: "#3c4450", dash: "#8a929c" } as const;
-
-/** Words that say what kind of club it is, not which club. */
-const CLUB_WORDS = new Set([
-  "FC",
-  "AFC",
-  "CF",
-  "SC",
-  "SV",
-  "AC",
-  "AS",
-  "SS",
-  "SSC",
-  "US",
-  "RC",
-  "CD",
-  "UD",
-  "SD",
-  "TSG",
-  "VFB",
-  "VFL",
-  "RB",
-  "FSV",
-  "BSC",
-  "OGC",
-  "1",
-]);
-
-/** Up to three letters for a club's fallback crest: "Hamburger SV" -> "HAM", "Paris FC" -> "PAR",
- *  "Borussia Mönchengladbach" -> "BM". Accents are dropped; anything else outside A-Z and 0-9 too. */
-export function initials(name: string): string {
-  const words = name
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .toUpperCase()
-    .split(/[^A-Z0-9]+/)
-    .filter((w) => w !== "" && !CLUB_WORDS.has(w) && !/^\d+$/.test(w));
-  if (words.length === 0) return "?";
-  const [only] = words;
-  if (words.length === 1 && only !== undefined) return only.slice(0, 3);
-  return words
-    .slice(0, 3)
-    .map((w) => w[0])
-    .join("");
-}
 
 export function fallbackDesign(name: string, size: "full" | "small"): Design {
   const letters = initials(name);

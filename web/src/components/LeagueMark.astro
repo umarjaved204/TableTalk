@@ -30,7 +30,7 @@ if (!(size >= MARK_MIN)) {
   throw new Error(`LeagueMark for ${name}: size ${size} px is below the ${MARK_MIN} px minimum`);
 }
 const mark = leagueMark(slug);
-const files = mark ? themeFiles(mark) : undefined;
+const files = mark ? themeFiles(mark, on) : undefined;
 const cls = ["league-mark", extra].filter(Boolean).join(" ");
 ---
 

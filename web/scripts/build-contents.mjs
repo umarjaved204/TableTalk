@@ -11,12 +11,16 @@
 //      are refused in every real build, public or private.
 //   2. Fixed files (icons, share images, font licences, the manifest): the
 //      exact files listed, by fingerprint, in static-files.json.
-//   3. /_astro/: CSS, JavaScript, WOFF2 fonts and TableTalk's own crest and
-//      mark SVGs, byte for byte. A private build may also have the owner's
-//      supplied artwork, byte for byte.
+//   3. /_astro/: CSS, JavaScript, WOFF2 fonts and pictures, byte for byte.
+//      In a public build the pictures are the neutral badges and artwork
+//      that is both authorised and not switched off. That is worked out here
+//      from publication.ts and authorised-artwork.json, not taken from the
+//      build, so a mistake in one of the two is caught by the other. A
+//      private or preview build may have all the artwork.
 //   4. Nothing hidden inside a file: no picture under another file type, no
 //      picture written into text (data: addresses, long encoded runs), no
-//      <image> in a drawing.
+//      <image> in a drawing, and in a public build no crest or mark drawing
+//      written into a page, stylesheet or script.
 //   5. A private build says so on every page (PRIVATE_MARKER), as the deploy
 //      job refuses it by that mark.
 //
@@ -32,6 +36,7 @@ import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LEAGUES } from "../src/data/leagues.ts";
 import { PRIVATE_MARKER } from "../src/identity/art-mode.ts";
+import { PUBLICATION } from "../src/identity/publication.ts";
 
 const WEB = fileURLToPath(new URL("..", import.meta.url));
 const MANIFEST = join(WEB, "scripts/static-files.json");
@@ -92,6 +97,76 @@ function identityFiles(web, folders) {
   return hashes;
 }
 
+/** A path in src/identity -> the club or competition it belongs to ("crests/lazio"). */
+const owner = (path) =>
+  path.replace(/^.*?(crests|marks)\//, "$1/").replace(/(-small)?(-dark|-light)?\.\w+$/, "");
+
+/**
+ * The artwork a public build may have, as fingerprint -> path, worked out from
+ * the two files alone. Deliberately not artwork-policy.ts's answer: this is
+ * the check on it. Anything doubtful is left out, so the check refuses it.
+ * @param {{ publication?: import("../src/identity/artwork-policy.ts").Publication,
+ *   registry?: import("../src/identity/artwork-policy.ts").Registry,
+ *   approved?: ReadonlyMap<string, string>, today?: string }} [from]  (tests pass made-up artwork)
+ * @returns {Map<string, string>}
+ */
+export function publishable({
+  publication = PUBLICATION,
+  registry = JSON.parse(readFileSync(join(WEB, "src/identity/authorised-artwork.json"), "utf8")),
+  approved = approvedArtwork(),
+  today = new Date().toISOString().slice(0, 10),
+} = {}) {
+  const allowed = new Map();
+  if (publication.allNeutral !== false) return allowed;
+  for (const [entries, off, folder] of [
+    [registry.clubs, publication.neutralClubs, "crests"],
+    [registry.competitions, publication.neutralCompetitions, "marks"],
+  ]) {
+    for (const [slug, entry] of Object.entries(entries)) {
+      const current = entry.from <= today && (entry.until === undefined || today <= entry.until);
+      if (off.includes(slug) || !current || entry.collection !== publication.collection) continue;
+      for (const [path, hash] of Object.entries(entry.files))
+        if (approved.get(path) === hash && owner(path) === `${folder}/${slug}`) allowed.set(hash, path);
+    }
+  }
+  return allowed;
+}
+
+/** Every approved artwork file: path in src/identity -> fingerprint. */
+export function approvedArtwork() {
+  const { files: listed } = JSON.parse(
+    readFileSync(join(WEB, "tests/fixtures/approved-crests.json"), "utf8"),
+  );
+  return new Map(
+    Object.entries(listed).map(([name, hash]) => [name.includes("/") ? name : `crests/${name}`, hash]),
+  );
+}
+
+/** Long outlines in an SVG or a page: what makes one drawing different from another. */
+const outlines = (text) => [...text.matchAll(/[Mm]-?[\d.][-\d.,\sA-Za-z]{58,}/g)].map(([d]) => d.trim());
+
+/** The outlines of TableTalk's crest and mark drawings that aren't permitted:
+ *  outline -> path. Outlines a badge has too (a letter, say) don't count. */
+export function drawingOutlines(web = WEB, allowed = new Map()) {
+  const read = (folder) => {
+    const dir = join(web, "src/identity", folder);
+    return existsSync(dir)
+      ? files(dir)
+          .filter((path) => path.endsWith(".svg"))
+          .map((path) => [path, readFileSync(path)])
+      : [];
+  };
+  const shared = new Set(read("badges").flatMap(([, bytes]) => outlines(bytes.toString("utf8"))));
+  const found = new Map();
+  for (const folder of ["crests", "marks"])
+    for (const [path, bytes] of read(folder)) {
+      if (allowed.has(fingerprint(path, bytes))) continue;
+      const name = relative(join(web, "src/identity"), path).replaceAll("\\", "/");
+      for (const d of outlines(bytes.toString("utf8"))) if (!shared.has(d)) found.set(d, name);
+    }
+  return found;
+}
+
 /** The fixed files and their fingerprints (static-files.json). */
 export function staticFiles() {
   return new Map(Object.entries(JSON.parse(readFileSync(MANIFEST, "utf8")).files));
@@ -111,9 +186,12 @@ function hidden(name, text) {
  * Everything in a finished build that shouldn't be there, as readable lines.
  * @param {string} dir
  * @param {{ mode: import("../src/identity/art-mode.ts").ArtMode, allowTestPage?: boolean,
- *   statics?: Map<string, string>, own?: Set<string>, supplied?: Set<string> }} options
+ *   statics?: Map<string, string>, own?: Set<string>, supplied?: Set<string>,
+ *   allowed?: Map<string, string>, refused?: Map<string, string>, drawings?: Map<string, string> }} options
  *   allowTestPage: the browser tests' own build. The rest: what is expected
- *   (default: from this repository).
+ *   (default: from this repository). own: the drawings this mode may have.
+ *   allowed: artwork a public build may have besides; refused: known artwork
+ *   by fingerprint, to say whose it is; drawings: outlines not to be found.
  */
 export function checkContents(
   dir,
@@ -121,16 +199,26 @@ export function checkContents(
     mode,
     allowTestPage = false,
     statics = staticFiles(),
-    own = identityFiles(WEB, ["crests", "marks"]),
+    own = identityFiles(WEB, mode === "public" ? ["badges"] : ["badges", "crests", "marks"]),
     supplied = identityFiles(WEB, ["supplied"]),
+    allowed = mode === "public" ? publishable() : new Map(),
+    refused = new Map([...approvedArtwork()].map(([path, hash]) => [hash, path])),
+    drawings = mode === "public" ? drawingOutlines(WEB, allowed) : new Map(),
   },
 ) {
+  const everything = mode !== "public";
   const problems = [];
   for (const path of files(dir)) {
     const name = relative(dir, path).replaceAll("\\", "/");
     const extension = extname(name).toLowerCase();
     const bytes = readFileSync(path);
     const kind = sniff(bytes);
+    const hash = fingerprint(name, bytes);
+    const artwork = allowed.has(hash);
+    const whose = refused.get(hash);
+    // Known artwork that isn't permitted, wherever it is and whatever it is called.
+    if (!everything && whose && !artwork)
+      problems.push(`${name}: artwork that may not be published (${whose})`);
 
     if (extension === ".html") {
       const text = bytes.toString("utf8");
@@ -139,21 +227,20 @@ export function checkContents(
       } else if (!PAGES.test(name)) problems.push(`${name}: not one of the site's pages`);
       if (!text.includes('http-equiv="content-security-policy"'))
         problems.push(`${name}: not a page this site built (no Content Security Policy)`);
-      if (mode === "private" && !text.includes(`name="${PRIVATE_MARKER}"`))
+      if (everything && !text.includes(`name="${PRIVATE_MARKER}"`))
         problems.push(`${name}: a page of a private build without the private marker`);
     } else if (name.startsWith("_astro/")) {
       if (extension === ".svg") {
-        const hash = fingerprint(name, bytes);
-        if (!own.has(hash) && !(mode === "private" && supplied.has(hash)))
+        if (!own.has(hash) && !artwork && !(everything && supplied.has(hash)))
           problems.push(`${name}: a drawing that isn't one of TableTalk's crests or marks`);
       } else if (extension === ".woff2") {
         if (bytes.subarray(0, 4).toString("latin1") !== "wOF2") problems.push(`${name}: not a WOFF2 font`);
       } else if (extension !== ".css" && extension !== ".js") {
-        if (!(mode === "private" && supplied.has(fingerprint(name, bytes))))
+        if (!artwork && !(everything && supplied.has(hash)))
           problems.push(`${name}: not expected in a ${mode} build${kind ? ` (a ${kind} file)` : ""}`);
       } else if (kind) problems.push(`${name}: a ${kind} file named ${extension}`);
     } else if (statics.has(name)) {
-      if (statics.get(name) !== fingerprint(name, bytes))
+      if (statics.get(name) !== hash)
         problems.push(
           `${name}: not the file in scripts/static-files.json (changed on purpose? node scripts/build-contents.mjs --update <file>)`,
         );
@@ -161,7 +248,17 @@ export function checkContents(
       problems.push(`${name}: not expected in a build${kind ? ` (a ${kind} file)` : ""}`);
     else if (kind) problems.push(`${name}: a ${kind} file named ${name}`);
 
-    if (TEXT.has(extension) || GENERATED.has(name)) problems.push(...hidden(name, bytes.toString("utf8")));
+    if (TEXT.has(extension) || GENERATED.has(name)) {
+      const text = bytes.toString("utf8");
+      problems.push(...hidden(name, text));
+      // Plain, or written for an address (%20 for a space) as in a CSS url().
+      if (drawings.size > 0 && !artwork) {
+        const plain = text.includes("%20") ? text.replaceAll("%20", " ") : text;
+        const found = new Set(outlines(plain).flatMap((d) => drawings.get(d) ?? []));
+        for (const path of found)
+          problems.push(`${name}: has a drawing written into it that may not be published (${path})`);
+      }
+    }
   }
   return problems;
 }

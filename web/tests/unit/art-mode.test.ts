@@ -16,14 +16,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { build, type Rolldown } from "vite";
-import {
-  ART_ENV,
-  artMode,
-  isPrivateArt,
-  privateArtPlugin,
-  refuseUnsafeDeploy,
-  type ArtMode,
-} from "../../src/identity/art-mode.ts";
+import { ART_ENV, artMode, refuseUnsafeDeploy, type ArtMode } from "../../src/identity/art-mode.ts";
+import { isPrivateArt, privateArtPlugin } from "../../src/identity/art-plugin.ts";
 
 const WEB = resolve(".").replaceAll("\\", "/");
 const temp = mkdtempSync(join(tmpdir(), "tabletalk-art-"));

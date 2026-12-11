@@ -47,7 +47,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PRIVATE_MARKER, artMode, refuseUnsafeDeploy } from "../src/identity/art-mode.ts";
-import { checkContents } from "./build-contents.mjs";
+import { checkContents, publishable } from "./build-contents.mjs";
 
 const WEB = fileURLToPath(new URL("..", import.meta.url));
 const RASTER = new Set([".webp", ".png", ".jpg", ".jpeg", ".avif", ".gif"]);
@@ -274,7 +274,7 @@ export function privateArt(web = WEB) {
  *  any image named like this is a crest or a mark. */
 function identityStems(known) {
   const stems = new Set(known.stems);
-  for (const folder of ["crests", "marks"]) {
+  for (const folder of ["crests", "marks", "badges"]) {
     const dir = join(WEB, "src/identity", folder);
     if (existsSync(dir)) for (const file of readdirSync(dir)) stems.add(stemOf(file));
   }
@@ -282,9 +282,11 @@ function identityStems(known) {
 }
 
 /** Problems with private artwork in a public build (check 5). */
-function checkPrivateArt(name, path, known, allowTestPage) {
+function checkPrivateArt(name, path, known, allowTestPage, allowed) {
   const problems = [];
-  const hit = known.hashes.get(sha256(readFileSync(path)));
+  const hash = sha256(readFileSync(path));
+  const hit = known.hashes.get(hash);
+  if (allowed.has(hash)) return problems; // authorised for publication, and not switched off
   if (hit) problems.push(`${name}: private artwork in a public build (same bytes as ${hit})`);
   else if (
     name.startsWith("_astro/") &&
@@ -333,10 +335,11 @@ function checkIdentityImages(name, html, stems) {
  * TABLETALK_ART, as the build read it); private artwork is looked for in a
  * public build. `known`: what is private (default: privateArt()).
  * `allowTestPage`: the browser tests' build may hold the identity check page.
+ * `allowed`: private artwork a public build may have (default: publishable()).
  * @param {string} dir
  * @param {{ mode?: import("../src/identity/art-mode.ts").ArtMode,
  *   known?: { hashes: Map<string, string>, stems: Set<string>, artStems?: Set<string> },
- *   allowTestPage?: boolean }} [options]
+ *   allowTestPage?: boolean, allowed?: Map<string, string> }} [options]
  */
 export function checkBuild(
   dir,
@@ -344,6 +347,7 @@ export function checkBuild(
     mode = artMode(),
     known = privateArt(),
     allowTestPage = process.env["TABLETALK_IDENTITY_CHECK"] === "1",
+    allowed = publishable(),
   } = {},
 ) {
   const problems = [];
@@ -353,7 +357,7 @@ export function checkBuild(
     const name = relative(dir, path).replaceAll("\\", "/");
     names.push(name);
     const extension = extname(path).toLowerCase();
-    if (mode === "public") problems.push(...checkPrivateArt(name, path, known, allowTestPage));
+    if (mode === "public") problems.push(...checkPrivateArt(name, path, known, allowTestPage, allowed));
     if (TEXT.has(extension)) {
       const text = readFileSync(path, "utf8");
       if (extension === ".html") {
@@ -398,6 +402,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       "crests and marks only through ClubCrest and LeagueMark, only the site's own pages and files, " +
       (mode === "public"
         ? "no private artwork (public build)"
-        : "PRIVATE build: contains the owner's uncleared artwork, never deploy it"),
+        : `${mode.toUpperCase()} build: contains the owner's uncleared artwork, never deploy it`),
   );
 }

@@ -215,6 +215,11 @@ test("the home Your team panel: the club's 48 px full crest, 24 px crests for bo
   );
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/", { waitUntil: "networkidle" });
+  // Artwork has a full and a small file of each crest. A neutral badge, which a
+  // public build shows while no artwork is authorised, is one file at every
+  // size. The same checks on artwork: artwork.spec.ts, and this test in a
+  // private build.
+  const artwork = (await page.locator('meta[name="tabletalk-artwork"]').count()) > 0;
   const panel = page.locator(".your-team");
   const shown = () =>
     panel.locator("img.crest").evaluateAll((imgs) =>
@@ -237,7 +242,8 @@ test("the home Your team panel: the club's 48 px full crest, 24 px crests for bo
     expect(fixture).toHaveLength(2);
     for (const c of fixture) {
       expect(c.size).toBe("24");
-      expect(c.file).toMatch(/-small\./);
+      if (artwork) expect(c.file).toMatch(/-small\./);
+      else expect(c.file).toMatch(/^[a-z0-9-]+\.[\w-]{8}\.svg$/);
     }
   }
   // They are lazy images, copied in before the first paint: each loads.
@@ -249,7 +255,20 @@ test("the home Your team panel: the club's 48 px full crest, 24 px crests for bo
     .evaluateAll((ts) => ts.map((t) => t.getAttribute("data-for")!.slice("crest:".length)));
   expect(slugs.length).toBeGreaterThan(40);
   const fullCrests = requested.filter((f) => slugs.some((s) => f.startsWith(`${s}.`)));
-  expect(fullCrests.map((f) => f.split(".")[0])).toEqual(["arsenal"]);
+  const fetched = fullCrests.map((f) => f.split(".")[0]);
+  if (artwork) expect(fetched).toEqual(["arsenal"]);
+  else {
+    // Badges: each once, and only for clubs the page shows.
+    const visible = await page
+      .locator("img.crest")
+      .evaluateAll((imgs) =>
+        imgs
+          .filter((i) => i.checkVisibility())
+          .map((i) => new URL((i as HTMLImageElement).src).pathname.split("/").pop()!.split(".")[0]),
+      );
+    expect(new Set(fetched).size).toBe(fetched.length);
+    expect(fetched.filter((slug) => !visible.includes(slug))).toEqual([]);
+  }
   // Another team: its crest replaces Arsenal's.
   await page.evaluate(() =>
     (window as unknown as { tabletalkFavourite: { choose(s: string): boolean } }).tabletalkFavourite.choose(

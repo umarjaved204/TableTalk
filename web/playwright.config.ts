@@ -37,10 +37,10 @@ export default defineConfig({
   },
   retries: 0,
   projects: [
-    // rollover.spec.ts needs its own build: playwright.rollover.config.ts (npm run test:rollover).
+    // rollover.spec.ts and artwork.spec.ts need their own builds (npm run test:rollover, test:artwork).
     {
       name: "desktop-chrome",
-      testIgnore: [MOBILE, /rollover\.spec\.ts/],
+      testIgnore: [MOBILE, /(rollover|artwork)\.spec\.ts/],
       use: { ...devices["Desktop Chrome"] },
     },
     // animations.spec.ts also runs in WebKit (Safari's engine), whose animation

@@ -453,14 +453,17 @@ uncleared and must never be deployed. Every build has an artwork mode,
 `TABLETALK_ART` (`web/src/identity/art-mode.ts`):
 
 - `public` is the default (unset or empty) and the only mode CI uses:
-  `site.yml` and `pr-checks.yml` also set it explicitly. Supplied files are
-  never resolved, a build that reaches one by any import fails, and
-  `check-build.mjs` then searches the output for private artwork by
-  fingerprint, by the bytes of every private file on the machine and by
-  name. Any other value than `public` or `private` stops the build.
+  `site.yml` and `pr-checks.yml` also set it explicitly. It shows artwork that
+  is authorised and not switched off, and neutral badges for the rest (see
+  "Switching artwork off and on"). Nothing is authorised today, TableTalk's
+  own drawings included. Other files are never resolved, a build that reaches
+  one by any import fails, and `check-build.mjs` then searches the output for
+  private artwork by fingerprint, by the bytes of every private file on the
+  machine and by name. Any value but `public`, `private` and `preview` stops
+  the build.
 - Every build, public or private, may contain only what the site is meant to
   have (`web/scripts/build-contents.mjs`): its own pages, the fixed files by
-  fingerprint, and TableTalk's own drawings byte for byte. So artwork saved
+  fingerprint, and the pictures its mode allows, byte for byte. So artwork saved
   again in another format, a picture written into a stylesheet, a test-only
   page, a review document or a report stops the build, whatever its name.
 - **Authorising a file in `web/public/`:** open it and check what it shows and
@@ -469,21 +472,86 @@ uncleared and must never be deployed. Every build has an artwork mode,
   named are reported, never accepted. Commit the list with the file, and look
   at both in the pull request: a new fingerprint there is a new public file.
 - A build with `SITE_URL` set (only the deploy workflow sets it) is refused if
-  it is private, a test build or made from other data. The deploy job then
+  it is private, a preview, a test build or made from other data. The deploy job then
   looks once more for private markers, test pages and unexpected file types.
 - These guard against mistakes, not against someone with write access who sets
-  out to get round them. They keep out what is private; they say nothing about
-  rights to TableTalk's own drawings, which a public build does contain.
+  out to get round them. They keep artwork out until it is authorised; they
+  can't say whether an authorisation is right.
 - `private` (`TABLETALK_ART=private npm run build`) is for local review on
   the owner's machine only. The console says so, and every page carries
-  `<meta name="tabletalk-artwork" content="private">`.
+  `<meta name="tabletalk-artwork" content="private">`. It always shows the
+  approved artwork, whatever `publication.ts` says.
+- `preview` (`TABLETALK_ART=preview`) is the same, with what `publication.ts`
+  switches off shown as badges. Equally private: marked, and never deployed.
+  Its pages don't use switched-off artwork, but the unused files are still in
+  its folder, so publishing that folder by accident would expose them.
 - **Deploy only from CI.** Never run `wrangler deploy` with a `dist/` built
   on a machine. The deploy job refuses any build whose pages carry the
   private marker, as a last check.
 
-Public mode only keeps out what is known to be private. Publishing any
-artwork, TableTalk's own drawings included, still needs its own rights
-decision.
+Publishing any artwork, TableTalk's own drawings included, needs its own
+rights decision, recorded as an entry in `authorised-artwork.json`.
+
+### Switching artwork off and on
+
+The designed artwork is the site's intended look. Neutral badges (a club's
+colour and three-letter code) are the fallback for what can't be shown. Two
+files in `web/src/identity/`, both checked by every build:
+
+- `publication.ts`: what the site **should** show. It can only take artwork away.
+- `authorised-artwork.json`: what **may** be published, by exact file. Empty today.
+
+Changing either does nothing to the live site until the change is merged into
+`main`, built and deployed.
+
+**To switch something off**, edit `publication.ts`:
+
+| To switch off              | Set                                        |
+| -------------------------- | ------------------------------------------ |
+| One club                   | `neutralClubs: ["arsenal"]`                |
+| Several                    | `neutralClubs: ["arsenal", "chelsea"]`     |
+| One competition            | `neutralCompetitions: ["premier-league"]`  |
+| Everything, at once        | `allNeutral: true`                         |
+
+The names are those in the site's addresses. A wrong name stops the build.
+
+1. Look at it (PowerShell, in `web/`):
+   `$env:TABLETALK_ART = "preview"; npm run build; npm run preview`, then
+   `Remove-Item Env:TABLETALK_ART`.
+2. Check the public build: `npm run verify`.
+3. Commit the one file on a branch, open a pull request, wait for `checks`
+   (about 13 minutes) and merge when you approve the release. The deploy
+   follows by itself.
+4. Check the live pages, and that the old picture's address
+   (`https://tabletalk.fyi/_astro/...`, noted before the change) gives the
+   not-found page. If it doesn't after a few minutes, purge that address in
+   Cloudflare's dashboard (Caching, Purge by URL).
+
+**To restore it**, remove the name and repeat the steps. It comes back only if
+it is still authorised. Nothing is deleted when artwork is switched off: the
+approved files and their fingerprints stay as they are.
+
+**To authorise artwork**, only when there is a real basis to publish it
+(permission, a licence, or professional advice), never because it looks right:
+add an entry with the collection, a short public reference as `basis`,
+`"scope": "website"`, a `from` date (and `until`, if it ends), and the
+fingerprint of **every** approved file of that club or competition, theme
+variants included. The build lists anything missing. Keep letters, licences,
+names and contact details out of it: the file is public. An entry covers only
+the files in it, so a new or changed picture needs approving
+(`tests/fixtures/approved-crests.json`) and adding. When `until` passes, the
+next nightly build shows the badge. If permission is withdrawn, switch the
+artwork off first, then remove the entry. Photographs can't be authorised
+here: they have their own protection and stay out of public builds.
+
+The supplied artwork isn't in this repository, so it can't reach a live build
+yet even when authorised: the build stops and says which file is missing.
+Where to keep it is a separate decision before release.
+
+**What switching off can't do:** recall what people already have. A browser
+that loaded a picture may keep it for up to a year; search engines, web
+archives and screenshots are out of reach; and the repository's history is a
+separate matter.
 
 **The files:**
 
@@ -491,7 +559,7 @@ decision.
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `.github/workflows/site.yml`        | The reusable workflow: `build-site`, `deploy` and `redeploy`. `SITE_URL` is set here.                    |
 | `.github/workflows/deploy-site.yml` | Calls `site.yml` on a push to `main` touching the site, or by hand.                                      |
-| `.github/workflows/pr-checks.yml`   | Pull requests into `main` or `redesign`: `npm run verify` on the real data, then the browser suite and the season-rollover tests. One job, reported as the status check `checks`. |
+| `.github/workflows/pr-checks.yml`   | Pull requests into `main` or `redesign`: `npm run verify` on the real data, then the browser suite, the season-rollover tests and the artwork-switch tests. One job, reported as the status check `checks`. |
 | `deploy/wrangler.jsonc`             | Every hosting setting, reviewed as code: static assets only, 404 page, `workers_dev`, the custom domain. |
 | `deploy/package.json` + lockfile    | Wrangler at one exact version, nothing else. Dependabot proposes updates.                                |
 | `deploy/check-live.sh`              | The go-live check: the last step of every deploy, and by hand against any address.                       |
@@ -499,7 +567,9 @@ decision.
 | `web/scripts/check-build.mjs`       | Fails the build if `_headers` is missing or loses a line, or any file would get a wrong header.          |
 | `web/scripts/build-contents.mjs`    | Refuses any file in a build that the site isn't meant to have, judged by content.                        |
 | `web/scripts/static-files.json`     | The fixed files in `web/public/` by fingerprint. To authorise a change, see "Public artwork only" above. |
-| `web/src/identity/art-mode.ts`      | The artwork mode (`TABLETALK_ART`, public by default) and the build plugin that keeps private art out.   |
+| `web/src/identity/art-mode.ts`      | The artwork mode (`TABLETALK_ART`, public by default). The build plugin that enforces it: `art-plugin.ts`. |
+| `web/src/identity/publication.ts`   | What artwork the site should show, and what is switched off. The owner's switch.                         |
+| `web/src/identity/authorised-artwork.json` | What artwork may be published, by fingerprint. Empty.                                             |
 
 Nothing about hosting is set by hand in the Cloudflare dashboard, apart from
 the account and zone settings in the set-up list below.
@@ -630,9 +700,34 @@ then start the workflow by hand with **force** ticked. Never switch off the
 timing.
 
 **Rolling back the site:** revert the bad commit on `main` (Deploy site then
-redeploys), or re-run an earlier run's deploy job. In an emergency,
-Cloudflare's dashboard can roll the Worker back to an earlier version
-(Workers & Pages, `tabletalk`, Deployments); the next deploy replaces it.
+redeploys), or re-run an earlier run's deploy job (it deploys only if `main`
+and `data` haven't moved since). In an emergency, Cloudflare's dashboard can
+roll the Worker back to an earlier version (Workers & Pages, `tabletalk`,
+Deployments); the next deploy replaces it.
+
+**Rolling back after artwork was switched off.** An earlier version still has
+the artwork, so a rollback to it would publish the artwork again. Before any
+rollback, find the last change to the two artwork files:
+
+```
+git log -3 --format="%h %ad %s" --date=iso -- web/src/identity/publication.ts web/src/identity/authorised-artwork.json
+```
+
+- The version you would go back to was deployed **after** that change: safe.
+- It was deployed **before**: don't use Cloudflare's rollback. Go back in the
+  code and keep today's artwork settings: on a new branch, revert the faulty
+  commits only, check that the two files are unchanged
+  (`git diff main -- web/src/identity/publication.ts web/src/identity/authorised-artwork.json`
+  prints nothing), then a pull request as usual. Every build reads today's
+  files, so an older design comes back with the artwork still off.
+- If the site must change at once and that takes too long, a rollback followed
+  by the pull request is the owner's decision, knowing the artwork is back
+  until the next deploy.
+
+Not yet tried on the live site (to be checked in the release rehearsal): how
+soon an old picture's address stops working, whether a purge is needed, and a
+rollback itself. Earlier versions have no public address (`preview_urls` and
+`workers_dev` are off in `deploy/wrangler.jsonc`).
 
 **Limits (Cloudflare free plan):** requests for static assets are free and
 unlimited; up to 20,000 files per version and 25 MiB per file. The site is a
