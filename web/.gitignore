@@ -20,3 +20,7 @@ crest-gallery/
 src/identity/supplied/crests/*.webp
 src/identity/supplied/marks/*.webp
 src/identity/supplied/art/*.webp
+# And everything else there, whatever its type or depth, except the READMEs.
+src/identity/supplied/**
+!src/identity/supplied/*/
+!src/identity/supplied/*/README.md

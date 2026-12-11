@@ -1,0 +1,26 @@
+---
+// TEST ONLY: the track record page in every data state
+// (tests/fixtures/track-record-states.ts), for the browser tests. Built only
+// when TABLETALK_IDENTITY_CHECK=1, like the identity check page beside it.
+import TrackRecord from "../../../../src/components/TrackRecord.astro";
+import type { TrackRecordSummary } from "../../../../src/data/contract.gen.ts";
+import type { FileResult } from "../../../../src/data/load.ts";
+import Base from "../../../../src/layouts/Base.astro";
+import { trackRecordStates } from "../../../fixtures/track-record-states.ts";
+
+export function getStaticPaths() {
+  return Object.entries(trackRecordStates()).map(([state, summary]) => ({
+    params: { state },
+    props: { summary },
+  }));
+}
+
+interface Props {
+  summary: FileResult<TrackRecordSummary>;
+}
+const { summary } = Astro.props;
+---
+
+<Base title="Track record check" description="Test page for the browser tests." page="record" noindex>
+  <TrackRecord summary={summary} />
+</Base>

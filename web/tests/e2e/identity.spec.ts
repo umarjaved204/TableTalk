@@ -1,5 +1,5 @@
 // Crests and marks on a real page, on every theme (identity-foundation).
-// Uses the test-only identity check page (src/pages/identity-check/), built
+// Uses the test-only identity check page (tests/pages/identity-check/), built
 // only for these tests. The same tests run in both build modes
 // (src/identity/art-mode.ts): CI builds public, where no crest has a theme
 // variant; a private build (TABLETALK_ART=private npx playwright test, on the

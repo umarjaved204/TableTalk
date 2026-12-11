@@ -29,11 +29,16 @@
 //      check page (built only for the browser tests) may not be in it either.
 //      This is the last of three safeguards; the first two keep private
 //      artwork out of the build graph in the first place.
+//      Looking for known files misses unknown ones, so check 7 also asks
+//      whether every file is one the site is meant to have.
 //   6. Crests and marks: every <img> of a crest or a mark comes from
 //      ClubCrest or LeagueMark (class "crest" or "league-mark"), is a
 //      same-origin /_astro/ file, is square with width and height set, at
 //      least 20 px (crests) or 16 px (marks), and has an alt attribute
 //      (empty when the name is written beside it).
+//   7. Contents (scripts/build-contents.mjs): only the site's own pages and
+//      files, judged by content, in both build modes. Refuses re-encoded or
+//      embedded artwork, test-only pages, review documents and reports.
 //
 // Usage: node scripts/check-build.mjs [folder]   (default: dist)
 // Exits with an error, listing every problem, if any check fails.
@@ -41,7 +46,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { PRIVATE_MARKER, artMode } from "../src/identity/art-mode.ts";
+import { PRIVATE_MARKER, artMode, refuseUnsafeDeploy } from "../src/identity/art-mode.ts";
+import { checkContents } from "./build-contents.mjs";
 
 const WEB = fileURLToPath(new URL("..", import.meta.url));
 const RASTER = new Set([".webp", ".png", ".jpg", ".jpeg", ".avif", ".gif"]);
@@ -240,9 +246,18 @@ export function privateArt(web = WEB) {
       stems.add(stemOf(name));
     }
   }
-  // Scene artwork (supplied/art: the home page's photographs) is private too,
-  // but it is not a crest or a mark, so its names are kept apart (check 6).
+  // Scene artwork (supplied/art: the photographs) is private too, but it is
+  // not a crest or a mark, so its names are kept apart (check 6). Its
+  // fingerprints are in their own file, so CI, which has no copy of the
+  // photographs, knows them as well.
   const artStems = new Set();
+  const scenes = join(web, "tests/fixtures/private-scene-art.json");
+  if (existsSync(scenes)) {
+    for (const [name, hash] of Object.entries(JSON.parse(readFileSync(scenes, "utf8")).files)) {
+      hashes.set(hash, name);
+      artStems.add(stemOf(name));
+    }
+  }
   for (const folder of ["crests", "marks", "art"]) {
     const dir = join(web, "src/identity/supplied", folder);
     if (!existsSync(dir)) continue;
@@ -365,8 +380,14 @@ export function checkBuild(
 // Run from the command line.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dir = process.argv[2] ?? "dist";
+  refuseUnsafeDeploy();
   const mode = artMode();
-  const problems = checkBuild(dir, { mode });
+  const allowTestPage = process.env["TABLETALK_IDENTITY_CHECK"] === "1";
+  const problems = [...checkBuild(dir, { mode }), ...checkContents(dir, { mode, allowTestPage })];
+  // With a public address the build writes a sitemap. One without it was made
+  // some other way (the browser tests' sites, a local build): not for the live site.
+  if (process.env["SITE_URL"] && !existsSync(join(dir, "sitemap.xml")))
+    problems.push("sitemap.xml: missing, so this build wasn't made for the live site (SITE_URL)");
   if (problems.length > 0) {
     console.error(`[check-build] ${dir}: ${problems.length} problem(s):\n  ${problems.join("\n  ")}`);
     process.exit(1);
@@ -374,7 +395,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(
     `[check-build] ${dir}: no local addresses, fonts are Latin/Latin Extended WOFF2 only, ` +
       "_headers complete with one Cache-Control per file, share images in place, " +
-      "crests and marks only through ClubCrest and LeagueMark, " +
+      "crests and marks only through ClubCrest and LeagueMark, only the site's own pages and files, " +
       (mode === "public"
         ? "no private artwork (public build)"
         : "PRIVATE build: contains the owner's uncleared artwork, never deploy it"),

@@ -66,6 +66,12 @@ jobs:
         working-directory: web
         run: npx playwright test
 
+      # A second site, built from a simulated next season (teams relegated and
+      # promoted): tests/e2e/rollover.spec.ts. Separate, as it needs its own build.
+      - name: Season-rollover tests on the simulated next season
+        working-directory: web
+        run: npm run test:rollover
+
       - name: Keep the test results when something fails
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

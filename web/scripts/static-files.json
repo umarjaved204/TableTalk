@@ -1,0 +1,19 @@
+{
+  "about": "The fixed files in public/ and their SHA-256 (text with Unix line endings). A build may have no others: scripts/build-contents.mjs.",
+  "files": {
+    "apple-touch-icon.png": "837787f4ca3fef8e9ccf9f40f38f52fbd8bbcbbf0304b48d4411dcb52263e068",
+    "favicon.svg": "19421468a96823bf22cda6442cf3e6ee61ed0744857ed4686d4296e2678ba79d",
+    "fonts/barlow-condensed-OFL.txt": "046ee27d8bddc6b6ee08eee53c96dbf3ec1f6df561644e018507dd8ffcb11d31",
+    "fonts/source-sans-3-OFL.txt": "18aabf190848725e2576eefb5c29ba06aac1029d02132252a7f312eac2e50cf3",
+    "icon-192.png": "11f2111ba6a4e5b609cc56e1ab120779bf50c39f0be348ed6bdd6911c82355fc",
+    "icon-512.png": "049e4593876bd0dfb911f7b9f0d790dcfa6ce654a7300c091b9b39d42edf4762",
+    "icon-maskable-512.png": "f71b9a309b5e0baa92b5efd49fa60af7d9aa1d014972daf48db17a4ba92e46ed",
+    "manifest.webmanifest": "fcd24a628b0848de96d3c15fee9cc4b969fa26a25842a1379390152be540ab9a",
+    "share/bundesliga.png": "7129ae5a97df619c18f63c5ff906ef2ca7007d8e648e7ffc0a0bb4a971bbe53d",
+    "share/la-liga.png": "580dfb19df9cf9219d2339b4f7889d852f447ea8cebef2c721675684185b6256",
+    "share/ligue-1.png": "ea3a1fb58a6a5ced113f10607a24c679ab49d625499141f9fb2490c6f68866c2",
+    "share/premier-league.png": "ab86154786759e49d25f567ce442e2ec82c3bcd58381128bf47901cfca594fbd",
+    "share/serie-a.png": "7b6d062d8316744da5b6e13a87c5620b3f90933c8b1633b10a62f0893cd801e8",
+    "share/tabletalk.png": "84283befbea652cb4bcc1f70972701145259b73f72718426475b46ba4baf53e7"
+  }
+}
