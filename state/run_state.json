@@ -1,7 +1,7 @@
 {
- "date": "2026-12-10",
- "generated_at": "2026-12-10T15:58:32Z",
- "last_try": false,
+ "date": "2026-12-11",
+ "generated_at": "2026-12-11T00:33:26Z",
+ "last_try": true,
  "leagues": {
   "bundesliga": {
    "missing": [],
