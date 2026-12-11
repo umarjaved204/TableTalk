@@ -13,7 +13,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { build, type Rolldown } from "vite";
 import {
@@ -21,6 +21,7 @@ import {
   artMode,
   isPrivateArt,
   privateArtPlugin,
+  refuseUnsafeDeploy,
   type ArtMode,
 } from "../../src/identity/art-mode.ts";
 
@@ -33,6 +34,15 @@ async function bundle(mode: ArtMode, code: string, root = WEB): Promise<{ assets
   const dir = mkdtempSync(join(temp, "entry-"));
   const entry = join(dir, "entry.ts");
   writeFileSync(entry, code);
+  return bundleFile(mode, entry, root);
+}
+
+/** Builds an entry file that is already on disk. */
+async function bundleFile(
+  mode: ArtMode,
+  entry: string,
+  root: string,
+): Promise<{ assets: string[]; code: string }> {
   const result = await build({
     root,
     configFile: false,
@@ -41,7 +51,7 @@ async function bundle(mode: ArtMode, code: string, root = WEB): Promise<{ assets
     build: {
       write: false,
       assetsInlineLimit: 0,
-      rollupOptions: { input: entry },
+      rollupOptions: { input: entry, preserveEntrySignatures: "strict" },
     },
   });
   const outputs = (Array.isArray(result) ? result : [result]).flatMap(
@@ -86,9 +96,30 @@ describe("the build mode", () => {
     expect(isPrivateArt("C:\\site\\web\\src\\identity\\supplied\\crests\\lazio.webp?url")).toBe(true);
     expect(isPrivateArt("/site/web/src/identity/supplied/marks/ligue-1-dark.webp")).toBe(true);
     expect(isPrivateArt("/site/web/src/identity/supplied-files.private.ts")).toBe(true);
+    // Any depth and any type, not only the folders and types used today.
+    expect(isPrivateArt("/site/web/src/identity/supplied/crests/new/lazio.webp")).toBe(true);
+    expect(isPrivateArt("/site/web/src/identity/supplied/photos/ground.bmp")).toBe(true);
     expect(isPrivateArt("/site/web/src/identity/supplied/crests/README.md")).toBe(false);
     expect(isPrivateArt("/site/web/src/identity/supplied-files.ts")).toBe(false);
     expect(isPrivateArt("/site/web/src/identity/crests/lazio.svg?url")).toBe(false);
+  });
+
+  it("with a public address, refuses a private build, a test build and test data", () => {
+    const SITE_URL = "https://tabletalk.fyi";
+    expect(() => refuseUnsafeDeploy({ SITE_URL })).not.toThrow();
+    expect(() => refuseUnsafeDeploy({ SITE_URL, TABLETALK_ART: "public" })).not.toThrow();
+    for (const [name, value] of [
+      ["TABLETALK_ART", "private"],
+      ["TABLETALK_IDENTITY_CHECK", "1"],
+      ["TABLETALK_IDENTITY_CHECK", "0"], // set at all is a mistake here
+      ["TABLETALK_DATA_DIR", ".e2e-data"],
+    ] as const) {
+      expect(() => refuseUnsafeDeploy({ SITE_URL, [name]: value })).toThrow(`refused with ${name}`);
+      // Without a public address each is an ordinary local build.
+      expect(() => refuseUnsafeDeploy({ [name]: value })).not.toThrow();
+    }
+    expect(() => refuseUnsafeDeploy({ SITE_URL, TABLETALK_ART: "Private" })).toThrow(/must be "public"/);
+    expect(readText("astro.config.mjs")).toContain("refuseUnsafeDeploy();");
   });
 
   it("is read by the site's build config and every page's head, and CI sets public explicitly", () => {
@@ -122,6 +153,66 @@ describe("a public build", () => {
     const priv = await bundle("private", code, root);
     expect(priv.assets.some((n) => n.startsWith("planted"))).toBe(true);
   }, 120_000);
+
+  // Every way a file can get into a build without a plain import of its path.
+  const ART = "src/identity/supplied/crests/planted.webp";
+  it.each([
+    [
+      "through a chain of modules",
+      ART,
+      { "a.ts": `export { u } from "./b";`, "b.ts": `import u from "./${ART}?url";\nexport { u };` },
+      `export { u } from "./a";`,
+    ],
+    ["by a dynamic import", ART, {}, `export default () => import("./${ART}?url");`],
+    [
+      "by a glob",
+      ART,
+      {},
+      `export default import.meta.glob("./src/identity/supplied/crests/*.webp", { eager: true });`,
+    ],
+    ["from a stylesheet", ART, { "s.css": `.x { background: url("./${ART}"); }` }, `import "./s.css";`],
+    [
+      "from a stylesheet's @import",
+      ART,
+      { "s.css": `@import "./t.css";`, "t.css": `.x { background: url("./${ART}"); }` },
+      `import "./s.css";`,
+    ],
+    ["by new URL()", ART, {}, `export default new URL("./${ART}", import.meta.url).href;`],
+    [
+      "from a new subfolder",
+      "src/identity/supplied/crests/new/planted.webp",
+      {},
+      `import u from "./src/identity/supplied/crests/new/planted.webp?url";\nexport default u;`,
+    ],
+    [
+      "copied elsewhere and renamed",
+      "src/assets/photo.webp",
+      {},
+      `import u from "./src/assets/photo.webp?url";\nexport default u;`,
+    ],
+    [
+      "copied elsewhere under another type",
+      "src/assets/data.bin",
+      {},
+      `import u from "./src/assets/data.bin?url";\nexport default u;`,
+    ],
+  ] as [string, string, Record<string, string>, string][])(
+    "fails on a private file reached %s",
+    async (_how, art, modules, entry) => {
+      const root = mkdtempSync(join(temp, "route-"));
+      const put = (name: string, content: string | Buffer) => {
+        mkdirSync(dirname(join(root, name)), { recursive: true });
+        writeFileSync(join(root, name), content);
+      };
+      put(art, Buffer.from("RIFF0000WEBPVP8X planted", "latin1"));
+      for (const [name, content] of Object.entries(modules)) put(name, content);
+      put("entry.ts", entry);
+      await expect(bundleFile("public", join(root, "entry.ts"), root)).rejects.toThrow(
+        /private artwork in a public build/,
+      );
+    },
+    120_000,
+  );
 
   it("fails on the private module imported by hand", async () => {
     const code = `import { SUPPLIED_URLS } from "${WEB}/src/identity/supplied-files.private.ts";\nexport default SUPPLIED_URLS;`;

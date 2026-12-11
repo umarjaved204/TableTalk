@@ -458,6 +458,22 @@ uncleared and must never be deployed. Every build has an artwork mode,
   `check-build.mjs` then searches the output for private artwork by
   fingerprint, by the bytes of every private file on the machine and by
   name. Any other value than `public` or `private` stops the build.
+- Every build, public or private, may contain only what the site is meant to
+  have (`web/scripts/build-contents.mjs`): its own pages, the fixed files by
+  fingerprint, and TableTalk's own drawings byte for byte. So artwork saved
+  again in another format, a picture written into a stylesheet, a test-only
+  page, a review document or a report stops the build, whatever its name.
+- **Authorising a file in `web/public/`:** open it and check what it shows and
+  that it may be published, then name it:
+  `node scripts/build-contents.mjs --update share/la-liga.png`. Files not
+  named are reported, never accepted. Commit the list with the file, and look
+  at both in the pull request: a new fingerprint there is a new public file.
+- A build with `SITE_URL` set (only the deploy workflow sets it) is refused if
+  it is private, a test build or made from other data. The deploy job then
+  looks once more for private markers, test pages and unexpected file types.
+- These guard against mistakes, not against someone with write access who sets
+  out to get round them. They keep out what is private; they say nothing about
+  rights to TableTalk's own drawings, which a public build does contain.
 - `private` (`TABLETALK_ART=private npm run build`) is for local review on
   the owner's machine only. The console says so, and every page carries
   `<meta name="tabletalk-artwork" content="private">`.
@@ -475,12 +491,14 @@ decision.
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `.github/workflows/site.yml`        | The reusable workflow: `build-site`, `deploy` and `redeploy`. `SITE_URL` is set here.                    |
 | `.github/workflows/deploy-site.yml` | Calls `site.yml` on a push to `main` touching the site, or by hand.                                      |
-| `.github/workflows/pr-checks.yml`   | Pull requests into `main` or `redesign`: `npm run verify` on the real data, then the browser suite.      |
+| `.github/workflows/pr-checks.yml`   | Pull requests into `main` or `redesign`: `npm run verify` on the real data, then the browser suite and the season-rollover tests. One job, reported as the status check `checks`. |
 | `deploy/wrangler.jsonc`             | Every hosting setting, reviewed as code: static assets only, 404 page, `workers_dev`, the custom domain. |
 | `deploy/package.json` + lockfile    | Wrangler at one exact version, nothing else. Dependabot proposes updates.                                |
 | `deploy/check-live.sh`              | The go-live check: the last step of every deploy, and by hand against any address.                       |
 | `web/public/_headers`               | The response headers. Astro copies it into `dist/`; Cloudflare reads it and doesn't serve it.            |
 | `web/scripts/check-build.mjs`       | Fails the build if `_headers` is missing or loses a line, or any file would get a wrong header.          |
+| `web/scripts/build-contents.mjs`    | Refuses any file in a build that the site isn't meant to have, judged by content.                        |
+| `web/scripts/static-files.json`     | The fixed files in `web/public/` by fingerprint. To authorise a change, see "Public artwork only" above. |
 | `web/src/identity/art-mode.ts`      | The artwork mode (`TABLETALK_ART`, public by default) and the build plugin that keeps private art out.   |
 
 Nothing about hosting is set by hand in the Cloudflare dashboard, apart from

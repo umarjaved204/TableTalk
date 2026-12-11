@@ -123,6 +123,11 @@ Tests for stale data and kick-offs move the clock on.
 - `fonts.test.ts`: the font subsets (Latin and Latin Extended) cover every
   team name in the real data and names like Mönchengladbach, Alavés and
   Ołeksandr; no other subsets or .woff files are declared.
+- `build-contents.test.ts`: the contents check accepts the site's own files and
+  refuses everything else: artwork re-encoded, renamed, embedded in text or put
+  in place of an icon; unknown drawings; test-only pages in a public or private
+  build; review documents and reports; a private page without its marker. Also
+  that the repository tracks no private file under any name.
 - `check-build.test.ts`: the build check catches a local address in a page,
   a .woff file, and a Cyrillic, Greek or Vietnamese subset.
 - `lighthouse-args.test.ts`: `npm run lighthouse` measures the folder it is

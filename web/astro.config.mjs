@@ -1,6 +1,6 @@
 // @ts-check
 import { defineConfig } from "astro/config";
-import { artMode, privateArtPlugin } from "./src/identity/art-mode.ts";
+import { artMode, privateArtPlugin, refuseUnsafeDeploy } from "./src/identity/art-mode.ts";
 import { FILL_SCRIPT, cspHash, earlyScript } from "./src/scripts/theme-script.ts";
 
 // Which artwork this build may contain (src/identity/art-mode.ts, decision
@@ -8,6 +8,8 @@ import { FILL_SCRIPT, cspHash, earlyScript } from "./src/scripts/theme-script.ts
 // here. A private build includes the owner's uncleared artwork and must
 // never be deployed: every page is marked, and the deploy job refuses it.
 const art = artMode();
+// A build with a public address can't be private or a test build.
+refuseUnsafeDeploy();
 if (art === "private") {
   console.warn("[tabletalk] PRIVATE build: includes the owner's uncleared artwork. Never deploy it.");
 }
@@ -27,7 +29,21 @@ if (site !== undefined && !/^https:\/\/[^/]+/.test(site)) {
 // is built from the data, here and in Base.astro, with the same function.
 const themeScript = earlyScript();
 
+// The browser tests' own pages (tests/pages/), added only for their build, so
+// a real build never reads them or the test data they use.
+const testPages = {
+  name: "tabletalk-test-pages",
+  hooks: {
+    /** @param {{ injectRoute: (route: { pattern: string, entrypoint: string }) => void }} setup */
+    "astro:config:setup": ({ injectRoute }) => {
+      for (const pattern of ["/identity-check/[part]", "/identity-check/track-record/[state]"])
+        injectRoute({ pattern, entrypoint: `./tests/pages${pattern}.astro` });
+    },
+  },
+};
+
 export default defineConfig({
+  integrations: process.env["TABLETALK_IDENTITY_CHECK"] === "1" ? [testPages] : [],
   // Only set when SITE_URL is (Astro's `site` can't be undefined).
   ...(site ? { site } : {}),
   output: "static",

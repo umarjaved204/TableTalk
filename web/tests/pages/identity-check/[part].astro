@@ -1,21 +1,22 @@
 ---
 // TEST ONLY: the identity check page for the browser tests
 // (tests/e2e/identity.spec.ts). Built only when TABLETALK_IDENTITY_CHECK=1,
-// which only the browser tests' build sets (playwright.config.ts); in every
-// other build getStaticPaths returns nothing, so the page doesn't exist, and
-// scripts/check-build.mjs fails any real build that has it.
+// which only the browser tests' build sets (playwright.config.ts): then
+// astro.config.mjs adds this folder's pages. They aren't in src/pages, so no
+// other build reads them, and scripts/build-contents.mjs refuses any real
+// build that has them.
 //
 // It shows crests and marks exactly as pages will, through ClubCrest,
 // LeagueMark and TeamName: the clubs with theme variants (Juventus and
 // Venezia dark, Lazio light: present only in a private build), a club
 // without, a club with no crest yet (fallback), long names, and the marks.
-import ClubCrest from "../../components/ClubCrest.astro";
-import LeagueMark from "../../components/LeagueMark.astro";
-import TeamName from "../../components/TeamName.astro";
-import Base from "../../layouts/Base.astro";
+import ClubCrest from "../../../src/components/ClubCrest.astro";
+import LeagueMark from "../../../src/components/LeagueMark.astro";
+import TeamName from "../../../src/components/TeamName.astro";
+import Base from "../../../src/layouts/Base.astro";
 
 export function getStaticPaths() {
-  return process.env["TABLETALK_IDENTITY_CHECK"] === "1" ? [{ params: { part: "crests" } }] : [];
+  return [{ params: { part: "crests" } }];
 }
 
 const CLUBS = [

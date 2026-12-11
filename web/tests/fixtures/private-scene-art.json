@@ -1,0 +1,9 @@
+{
+  "about": "SHA-256 of the owner's private photographs (src/identity/supplied/art/README.md), so a build check knows them where the files are absent. Kept apart from approved-crests.json: decorative scenes, not identity artwork.",
+  "files": {
+    "supplied/art/home-stadium.webp": "b3db0434bd51beb736e5dd4db414bc1211bcd9037092eccde89f327872d632aa",
+    "supplied/art/home-goal-net.webp": "e27a68e6b80aefd038b305ccb9874e7e9091d70cf7253d21337f072c2faafa99",
+    "supplied/art/league-stadium.webp": "ef7d57632bf74bbccc9ad0bb99a601d7534ddf7d0d9ea0cebdcca1c217f1dd5f",
+    "supplied/art/team-stadium.webp": "b08c8ca37cb1ec61f8bfaef1af2a698df1caf6b727a5a2c28af5bbe0cdc6db8e"
+  }
+}
