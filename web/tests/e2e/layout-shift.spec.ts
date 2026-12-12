@@ -23,6 +23,8 @@ const PAGES = [
   "/ligue-1/",
   "/track-record/",
   "/methodology/",
+  "/about/",
+  "/404/",
 ];
 const MAX_SHIFT = 0.005;
 

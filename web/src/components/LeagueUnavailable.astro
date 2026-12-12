@@ -2,16 +2,27 @@
 // What a league page shows instead of numbers when it has none to show, in
 // the visitor's words. The update's own error message is for the site's
 // owner: it stays in the published run report, not on the page.
+// With a title, the page's heading too, drawn as the league's normal one
+// (LeagueHero): its mark (48 px) beside heavy capitals.
 import type { UnavailableLeague, UnsupportedLeague } from "../data/models.ts";
+import LeagueMark from "./LeagueMark.astro";
 import Notice from "./Notice.astro";
 
 interface Props {
   data: UnavailableLeague | UnsupportedLeague;
+  /** The page's h1, where the page has no other. */
+  title?: string;
 }
-const { data } = Astro.props;
+const { data, title } = Astro.props;
 const name = data.league.name;
 ---
 
+{title && (
+  <h1 class="title">
+    <LeagueMark slug={data.league.slug} name={name} size={48} />
+    <span>{title}</span>
+  </h1>
+)}
 {data.state === "unsupported" ? (
   <Notice title="This league's numbers are hidden" tone="warn">
     <p>
@@ -29,3 +40,15 @@ const name = data.league.name;
     <p>The other leagues are not affected. Updates run every night.</p>
   </Notice>
 )}
+
+<style>
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: clamp(2.25rem, 1.5rem + 2.6vw, 3.125rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0;
+  }
+</style>

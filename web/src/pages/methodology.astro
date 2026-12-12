@@ -5,6 +5,7 @@
 import { BACKTESTS, PREMIER_LEAGUE_LOG_LOSS, README_COMMIT, REPORT_SEASONS } from "../data/backtests.ts";
 import { LEAGUES } from "../data/leagues.ts";
 import { formatDifference } from "../format/track-record.ts";
+import ReadingPage from "../components/ReadingPage.astro";
 import Base from "../layouts/Base.astro";
 
 const REPO = "https://github.com/umarjaved204/TableTalk";
@@ -30,29 +31,26 @@ const SECTIONS = [
   title="Methodology"
   description="How TableTalk works: a Dixon-Coles match model, 10,000 simulated seasons, rating uncertainty, backtests per league, and known limitations."
 >
-  <div class="container page">
-    <header class="head">
-      <h1>How TableTalk works</h1>
-      <p class="lede">
-        A match model turns each team's past results into a chance of every scoreline. A simulator plays the
-        rest of the season 10,000 times with those chances. Both were tested on past seasons before any live
-        prediction was made.
-      </p>
-      <nav aria-labelledby="toc-heading" class="toc">
-        <h2 id="toc-heading" class="toc-heading">
-          On this page
-        </h2>
-        <ol>
-          {SECTIONS.map(([id, title]) => (
-            <li>
-              <a href={`#${id}`}>{title}</a>
-            </li>
-          ))}
-        </ol>
-      </nav>
-    </header>
+  <ReadingPage title="How TableTalk works">
+    <Fragment slot="lede">
+      A match model turns each team's past results into a chance of every scoreline. A simulator plays the
+      rest of the season 10,000 times with those chances. Both were tested on past seasons before any live
+      prediction was made.
+    </Fragment>
+    <nav slot="contents" aria-labelledby="toc-heading" class="toc">
+      <h2 id="toc-heading" class="toc-heading">
+        On this page
+      </h2>
+      <ol>
+        {SECTIONS.map(([id, title]) => (
+          <li>
+            <a href={`#${id}`}>{title}</a>
+          </li>
+        ))}
+      </ol>
+    </nav>
 
-    <section class="part" id="model" aria-labelledby="model-heading">
+    <section id="model" aria-labelledby="model-heading">
       <h2 id="model-heading">1. The match model</h2>
       <p>
         TableTalk uses the <strong>Dixon-Coles</strong> model (1997), a small model of goals that can be
@@ -85,7 +83,7 @@ const SECTIONS = [
       </p>
     </section>
 
-    <section class="part" id="season" aria-labelledby="season-heading">
+    <section id="season" aria-labelledby="season-heading">
       <h2 id="season-heading">2. From matches to a season</h2>
       <p>One simulated season works like this:</p>
       <ol>
@@ -106,7 +104,7 @@ const SECTIONS = [
       </p>
     </section>
 
-    <section class="part" id="uncertainty" aria-labelledby="uncertainty-heading">
+    <section id="uncertainty" aria-labelledby="uncertainty-heading">
       <h2 id="uncertainty-heading">3. Why season chances are less extreme</h2>
       <p>
         We don't know exactly how good each team is. A team that is really a little better than its rating is
@@ -122,7 +120,7 @@ const SECTIONS = [
       </p>
     </section>
 
-    <section class="part" id="promoted" aria-labelledby="promoted-heading">
+    <section id="promoted" aria-labelledby="promoted-heading">
       <h2 id="promoted-heading">4. Promoted teams</h2>
       <p>
         A newly promoted team has few or no results in its new league. Rated on a handful of games, it can
@@ -137,7 +135,7 @@ const SECTIONS = [
       </p>
     </section>
 
-    <section class="part" id="reading" aria-labelledby="reading-heading">
+    <section id="reading" aria-labelledby="reading-heading">
       <h2 id="reading-heading">5. How to read the numbers</h2>
       <ul>
         <li>
@@ -164,7 +162,7 @@ const SECTIONS = [
       </ul>
     </section>
 
-    <section class="part" id="backtests" aria-labelledby="backtests-heading">
+    <section id="backtests" aria-labelledby="backtests-heading">
       <h2 id="backtests-heading">6. Backtests: how well it has done on past seasons</h2>
       <p>
         A backtest replays past seasons week by week: each forecast uses only results from before that week.
@@ -221,8 +219,7 @@ const SECTIONS = [
           the time”, in percentage points. Small is good.
         </li>
         <li>
-          * <strong>Against base rates</strong> the README gives no interval, so none is shown here. Contract
-          request R10 asks for these numbers, with intervals, in a published file.
+          * <strong>Against base rates</strong> the README gives no interval, so none is shown here.
         </li>
         <li>
           Numbers copied from the project <a href={README}>README at commit {README_COMMIT}</a>, where every
@@ -235,7 +232,7 @@ const SECTIONS = [
       </p>
     </section>
 
-    <section class="part" id="limitations" aria-labelledby="limitations-heading">
+    <section id="limitations" aria-labelledby="limitations-heading">
       <h2 id="limitations-heading">7. Known limitations</h2>
       <ul>
         <li>
@@ -268,7 +265,7 @@ const SECTIONS = [
       </ul>
     </section>
 
-    <section class="part" id="honesty" aria-labelledby="honesty-heading">
+    <section id="honesty" aria-labelledby="honesty-heading">
       <h2 id="honesty-heading">8. Locking and honesty rules</h2>
       <ul>
         <li>
@@ -293,7 +290,7 @@ const SECTIONS = [
       </p>
     </section>
 
-    <section class="part" id="source" aria-labelledby="source-heading">
+    <section id="source" aria-labelledby="source-heading">
       <h2 id="source-heading">9. Source code and reference</h2>
       <p>
         All the code, the backtests and their write-up are public:{" "}
@@ -305,44 +302,25 @@ const SECTIONS = [
         Journal of the Royal Statistical Society, Series C (Applied Statistics), 46(2), 265–280.
       </p>
     </section>
-  </div>
+  </ReadingPage>
 </Base>
 
 <style>
-  /* A long link (a URL) may break anywhere rather than widen the page. */
-  .page a {
-    overflow-wrap: anywhere;
-  }
-
-  .page {
-    display: grid;
-    gap: var(--space-6);
-    padding-block: var(--space-6) 0;
-  }
-
-  .head {
-    display: grid;
-    gap: var(--space-3);
-  }
-
-  .lede {
-    max-width: 70ch;
-    font-size: var(--step-1);
-  }
-
   .toc {
     display: grid;
-    gap: var(--space-2);
+    gap: var(--space-1);
   }
 
   .toc-heading {
-    font-size: var(--step-0);
+    font-size: 1.125rem;
+    font-weight: 800;
+    letter-spacing: 0;
   }
 
   .toc ol {
     display: grid;
     gap: 0 var(--space-5);
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
     margin: 0;
     padding-left: 1.4em;
   }
@@ -351,35 +329,7 @@ const SECTIONS = [
     display: inline-flex;
     align-items: center;
     min-height: 32px;
-  }
-
-  .part {
-    display: grid;
-    gap: var(--space-3);
-    min-width: 0;
-    padding: var(--space-4);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-2);
-    background: var(--surface);
-    scroll-margin-top: var(--space-4);
-  }
-
-  .part h2 {
-    font-size: var(--step-1);
-  }
-
-  .part p,
-  .part ol,
-  .part ul {
-    max-width: 75ch;
-    margin: 0;
-  }
-
-  .part ol,
-  .part ul {
-    display: grid;
-    gap: var(--space-2);
-    padding-left: 1.4em;
+    line-height: 1.3;
   }
 
   .notes {
@@ -388,11 +338,14 @@ const SECTIONS = [
   }
 
   .scroll {
+    container-type: inline-size;
     overflow-x: auto;
   }
 
   table {
-    border-collapse: collapse;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
     font-size: var(--step--1);
   }
 
@@ -417,8 +370,20 @@ const SECTIONS = [
     min-width: 7em;
   }
 
-  tbody th {
+  :is(thead, tbody) th:first-child {
+    padding-left: 0;
     text-align: left;
+  }
+
+  /* The league names stay in view while the other columns scroll, unless
+     large text would leave those no room (as on the track record page). */
+  @container (width >= 15rem) {
+    :is(thead, tbody) th:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      background: var(--surface);
+    }
   }
 
   .reference {

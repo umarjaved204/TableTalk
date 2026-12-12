@@ -2,6 +2,7 @@
 // data state. The test site's data (tests/fixtures/make-e2e-data.ts) has one
 // league per state and an illustrated lock log with every match status.
 import { DARK, LIGHT, openAs } from "./helpers.ts";
+import { LEAGUES } from "../../src/data/leagues.ts";
 import { FILL_SCRIPT } from "../../src/scripts/theme-script.ts";
 import { expect, test } from "./test.ts";
 
@@ -374,6 +375,9 @@ test.describe("data states on league pages", () => {
   test("La Liga: unavailable (its file couldn't be read)", async ({ page }) => {
     await openAs(page, "/la-liga/", LIGHT, 1440);
     await expect(page.locator("main")).toContainText("No forecast for La Liga right now");
+    // The heading is the league's normal one: its mark beside its name.
+    await expect(page.locator("main h1")).toHaveText("La Liga");
+    await expect(page.locator("main h1 img.league-mark:visible")).toHaveCount(1);
     await expect(page.locator("main")).toContainText("Its forecast couldn't be loaded, so it isn't shown.");
     await expect(page.locator("main")).not.toContainText(/contract|Reason recorded|published/i);
   });
@@ -456,6 +460,49 @@ test.describe("methodology and about", () => {
       /\/blob\/bcca0a5\/README\.md$/,
     );
     expect(await page.locator("main").innerText()).not.toMatch(/\bbeat/i);
+  });
+
+  test("methodology: the contents stay beside the text on a wide screen as the page scrolls", async ({
+    page,
+  }) => {
+    await openAs(page, "/methodology/", LIGHT, 1280);
+    await page.locator("#limitations").scrollIntoViewIfNeeded();
+    await page.locator("#honesty").scrollIntoViewIfNeeded();
+    const contents = page.getByRole("navigation", { name: "On this page" });
+    await expect(contents.getByRole("link", { name: "Locking and honesty rules" })).toBeInViewport();
+    await contents.getByRole("link", { name: "How to read the numbers" }).click();
+    await expect(page.locator("#reading-heading")).toBeInViewport();
+  });
+
+  test("backtest table on a phone: the league names stay in view while the rest scrolls", async ({
+    page,
+  }) => {
+    await openAs(page, "/methodology/", LIGHT, 390);
+    const box = page.locator(".scroll:has([data-backtests])");
+    const left = () =>
+      box.evaluate((el) =>
+        [...el.querySelectorAll("tr > :first-child")].map((cell) =>
+          Math.round(cell.getBoundingClientRect().left - el.getBoundingClientRect().left),
+        ),
+      );
+    expect(new Set(await left())).toEqual(new Set([0]));
+    const scrolled = await box.evaluate((el) => {
+      el.scrollLeft = el.scrollWidth;
+      return el.scrollLeft;
+    });
+    expect(scrolled, "the table is wider than the phone").toBeGreaterThan(100);
+    expect(new Set(await left()), "every league name still at the left edge").toEqual(new Set([0]));
+  });
+
+  test("page not found: a pill with its mark for each league, and the home page", async ({ page }) => {
+    await openAs(page, "/404/", LIGHT, 390);
+    const main = page.locator("main");
+    for (const league of LEAGUES) {
+      const link = main.getByRole("link", { name: league.name, exact: true });
+      await expect(link).toHaveAttribute("href", `/${league.slug}/`);
+      await expect(link.locator("img.league-mark:visible")).toHaveCount(1);
+    }
+    await expect(main.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
   });
 
   test("about lists the data sources the snapshots name", async ({ page }) => {
