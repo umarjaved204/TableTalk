@@ -259,3 +259,17 @@ for (const [width, enlarged] of [
     expect(await page.evaluate(() => document.activeElement?.id)).toBe("main");
   });
 }
+
+test("Appearance on a small phone: only the choices scroll, so Close stays in view", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/");
+  await page.locator("[data-open-appearance]").click();
+  const dialog = page.locator("#appearance");
+  await dialog.locator('input[name="theme"]').last().focus();
+  const scrolled = await dialog.locator(".body").evaluate((el) => el.scrollTop);
+  expect(scrolled, "the list is longer than the phone").toBeGreaterThan(0);
+  expect(await dialog.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0);
+  await expect(dialog.locator("[data-close]")).toBeInViewport({ ratio: 1 });
+  await dialog.locator("[data-close]").click();
+  await expect(dialog).toBeHidden();
+});

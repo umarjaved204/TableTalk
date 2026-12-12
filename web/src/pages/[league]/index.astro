@@ -74,8 +74,7 @@ const description =
     <>
       <div class="container page">
         <LeagueSwitcher current={league.slug} variant="pills" />
-        <h1>{league.name}</h1>
-        <LeagueUnavailable data={data} />
+        <LeagueUnavailable data={data} title={league.name} />
         {/* The team pages still exist (from the newest history run): link
             them, so they can be reached without the address bar. */}
         {teams.length > 0 && (

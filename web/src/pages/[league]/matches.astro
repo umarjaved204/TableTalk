@@ -55,8 +55,7 @@ const description = `${league.name}: predictions for the next matches, and how r
   {data.state !== "ready" && (
     <div class="container page">
       <LeagueSwitcher current={league.slug} section="matches/" variant="pills" />
-      <h1>{league.name} matches</h1>
-      <LeagueUnavailable data={data} />
+      <LeagueUnavailable data={data} title={`${league.name} matches`} />
     </div>
   )}
   {data.state === "ready" && (
