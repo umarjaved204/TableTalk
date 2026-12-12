@@ -65,6 +65,17 @@ for (const match of matches) {
     display: none;
   }
 
+  /* A long list (100 cards in the Premier League over Christmas): from the
+     fourth day on, the browser skips laying out a card until it is near
+     the screen, and remembers its real height once it has been shown. The
+     first three days are always laid out, so what the page first shows
+     never waits for it (with every card skipped, a day further down could
+     appear a frame later and move the page). */
+  .list :global(.day:nth-child(n + 4) [data-match]) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 200px;
+  }
+
   .match-key {
     padding: var(--space-3) var(--space-4) 0;
     color: var(--text-muted);
