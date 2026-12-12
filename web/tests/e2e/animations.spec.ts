@@ -780,6 +780,20 @@ const card = (page: Page) =>
     };
   });
 
+/** Waits for the card to reach exactly this state (and fails if it never
+ *  does). Not a fixed time: twice on a busy CI machine (December 2026) the
+ *  browser hardly drew for 400 ms, so the 200 ms lift was still at its start. */
+const reaches = (page: Page, state: Awaited<ReturnType<typeof card>>, message: string) =>
+  expect
+    .poll(
+      async () => {
+        const now = await card(page);
+        return { ...now, transform: flat(now.transform) };
+      },
+      { message },
+    )
+    .toEqual(state);
+
 /** The card's state on each of the next `frames` frames. */
 const cardOverFrames = (page: Page, frames: number) =>
   page.evaluate(async (count) => {
@@ -810,17 +824,14 @@ test.describe("card hover and button press", () => {
       moving.filter((a) => a.properties.some((p) => p !== "transform" && p !== "opacity")),
       "only transform and opacity",
     ).toEqual([]);
-    await page.waitForTimeout(400);
-    expect(await card(page)).toEqual({ transform: LIFTED, shadow: "1", hovered: true });
+    await reaches(page, { transform: LIFTED, shadow: "1", hovered: true }, "the name: lifted");
 
     await page.locator(".cards li .fav-name").first().hover();
-    await page.waitForTimeout(400);
-    const other = await card(page);
-    expect({ ...other, transform: flat(other.transform) }, "another link on the card: no lift").toEqual({
-      transform: "none",
-      shadow: "0",
-      hovered: false,
-    });
+    await reaches(
+      page,
+      { transform: "none", shadow: "0", hovered: false },
+      "another link on the card: no lift",
+    );
   });
 
   test("a pointer resting on the name's bottom edge keeps the card lifted, without flicker", async ({
@@ -837,7 +848,7 @@ test.describe("card hover and button press", () => {
     expect(new Set(await cardOverFrames(page, 10)), "below the name").toEqual(new Set(["none not hovered"]));
     // Just inside its bottom edge: lifted, and it stays that way on every frame.
     await page.mouse.move(x, bottom - 1);
-    await page.waitForTimeout(400);
+    await reaches(page, { transform: LIFTED, shadow: "1", hovered: true }, "on the bottom edge: lifted");
     expect(new Set(await cardOverFrames(page, 30)), "on the bottom edge").toEqual(
       new Set([`${LIFTED} hovered`]),
     );
