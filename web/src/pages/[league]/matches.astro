@@ -1,17 +1,22 @@
 ---
-// A league's matches: Upcoming (with the newest prediction) and Recent (what
-// happened to each locked prediction). On phones the two lists are tabs; from
-// 900px they sit side by side. Which match goes where, and its status, is
-// decided in src/data/matches.ts.
-import LeagueHead from "../../components/LeagueHead.astro";
+// A league's matches, in the league page's design (approved plan, December
+// 2026; there is no design of its own): the league pills, the league's mark
+// and "<league> matches", the "How to read the cards" box (MatchesHero);
+// then the league page's two tabs with Matches open, and under them Upcoming
+// (with the newest prediction) and Recent (what happened to each locked
+// prediction) in the league page's match cards. On phones the two lists are
+// tabs; from 900px they sit side by side. Which match goes where, and its
+// status, is decided in src/data/matches.ts.
 import LeagueNav from "../../components/LeagueNav.astro";
 import LeagueSwitcher from "../../components/LeagueSwitcher.astro";
 import LeagueUnavailable from "../../components/LeagueUnavailable.astro";
+import MatchesHero from "../../components/MatchesHero.astro";
 import TabList from "../../components/TabList.astro";
 import MatchList from "../../components/MatchList.astro";
 import { loadLeague } from "../../data/league.ts";
 import { LEAGUES, type LeagueInfo } from "../../data/leagues.ts";
 import { RECENT_DAYS, UPCOMING_DAYS, loadRecords, recentViews, upcomingViews } from "../../data/matches.ts";
+import { isOffSchedule } from "../../format/match-status.ts";
 import { formatDateTime } from "../../format/time.ts";
 import Base from "../../layouts/Base.astro";
 
@@ -32,101 +37,124 @@ const recent = data.state === "ready" ? recentViews(data, known) : [];
 const leftThisSeason = data.state === "ready" ? data.upcoming.length : 0;
 const liveSince = records.status === "ok" ? records.liveSince : null;
 
+// The nightly run's prediction time, said once above Upcoming: the time most
+// upcoming cards share (normally all of them). Cards with another time or
+// status say theirs in full (as the league page's next matches do).
+const counts = new Map<string, number>();
+for (const m of upcoming) {
+  if (m.status.kind === "upcoming" && !isOffSchedule(m.status.fixtureStatus))
+    counts.set(m.status.predictedAt, (counts.get(m.status.predictedAt) ?? 0) + 1);
+}
+const shared = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+
 const title = `${league.name} matches and predictions`;
 const description = `${league.name}: predictions for the next matches, and how recent predictions turned out. Updated nightly.`;
 ---
 
-<Base title={title} description={description} league={league}>
-  <LeagueSwitcher current={league.slug} section="matches/" />
-  <div class="container page">
-    {data.state !== "ready" && (
-      <>
-        <h1>{league.name} matches</h1>
-        <LeagueUnavailable data={data} />
-      </>
-    )}
-    {data.state === "ready" && (
-      <>
-        <LeagueHead data={data} suffix="matches" />
-        <LeagueNav league={league} current="matches" />
-
-        <!-- Shown only when the visitor's favourite plays in this league
-             (data-fav-league-item, favouriteCss in favourite-core.js) and with JavaScript. -->
-        <!-- One club's matches (?club=, from its team page): shown by
-             scripts/team-filter.ts when the address names a club on this page. -->
-        <p class="team-filter" data-team-filter hidden>
-          Showing <span data-team-filter-name></span>'s matches only.{" "}
-          <a href={`/${league.slug}/matches/`}>Show all matches</a>
-        </p>
-
-        <div class="fav-filter" data-fav-league-item={league.id} data-needs-js>
-          <input type="checkbox" id="fav-filter" data-fav-filter />
-          <label for="fav-filter">
-            <span class="star-icon" aria-hidden="true"></span>Your team only
-          </label>
-          <span class="visually-hidden" role="status" data-fav-filter-status></span>
-        </div>
-
-        <div class="sections" data-tabs>
-          <TabList
-            tabs={[
-              { id: "upcoming", label: "Upcoming" },
-              { id: "recent", label: "Recent" },
-            ]}
-          />
-
-          <section id="upcoming" class="panel" aria-labelledby="upcoming-heading">
-            <h2 id="upcoming-heading">Upcoming</h2>
-            <p class="intro">
-              The next {UPCOMING_DAYS / 7} weeks: {upcoming.length} of the {leftThisSeason} matches left this
-              season. Each prediction is updated every night until kick-off, and the last one made before
-              kick-off is locked and scored.
+<Base title={title} description={description} league={league} page="league">
+  {data.state !== "ready" && (
+    <div class="container page">
+      <LeagueSwitcher current={league.slug} section="matches/" variant="pills" />
+      <h1>{league.name} matches</h1>
+      <LeagueUnavailable data={data} />
+    </div>
+  )}
+  {data.state === "ready" && (
+    <>
+      <MatchesHero data={data} />
+      <div class="container page">
+        <div class="board-block">
+          <LeagueNav league={league} current="matches" variant="tabs" />
+          <div class="board">
+            <!-- One club's matches (?club=, from its team page): shown by
+                 scripts/team-filter.ts when the address names a club on this page. -->
+            <p class="team-filter" data-team-filter hidden>
+              Showing <span data-team-filter-name></span>'s matches only.{" "}
+              <a href={`/${league.slug}/matches/`}>Show all matches</a>
             </p>
-            {upcoming.length > 0 ? (
-              <MatchList matches={upcoming} />
-            ) : (
-              <p class="empty">No matches in the next {UPCOMING_DAYS / 7} weeks.</p>
-            )}
-          </section>
 
-          <section id="recent" class="panel" aria-labelledby="recent-heading">
-            <h2 id="recent-heading">Recent</h2>
-            {records.status === "ok" ? (
-              <>
-                <p class="intro" data-recent-scope>
-                  Locked predictions from the last {RECENT_DAYS / 7} weeks, newest first. Only matches with a
-                  locked prediction are shown for now: predictions have been recorded since{" "}
-                  {liveSince ? (
-                    <time datetime={liveSince} data-format="datetime">
-                      {formatDateTime(liveSince, "UTC")}
-                    </time>
-                  ) : (
-                    "the first nightly update"
+            <!-- Shown only when the visitor's favourite plays in this league
+                 (data-fav-league-item, favouriteCss in favourite-core.js) and with JavaScript. -->
+            <div class="fav-filter" data-fav-league-item={league.id} data-needs-js>
+              <input type="checkbox" id="fav-filter" data-fav-filter />
+              <label for="fav-filter">
+                <span class="star-icon" aria-hidden="true"></span>Your team only
+              </label>
+              <span class="visually-hidden" role="status" data-fav-filter-status></span>
+            </div>
+
+            <div class="sections" data-tabs>
+              <TabList
+                tabs={[
+                  { id: "upcoming", label: "Upcoming" },
+                  { id: "recent", label: "Recent" },
+                ]}
+              />
+
+              <section id="upcoming" class="panel" aria-labelledby="upcoming-heading">
+                <h2 id="upcoming-heading">Upcoming</h2>
+                <p class="intro">
+                  The next {UPCOMING_DAYS / 7} weeks: {upcoming.length} of the {leftThisSeason} matches left
+                  this season. Each prediction is updated every night until kick-off, and the last one made
+                  before kick-off is locked and scored.
+                  {shared && (
+                    <span class="made">
+                      {" "}
+                      These were made{" "}
+                      <time datetime={shared} data-format="datetime">
+                        {formatDateTime(shared, "UTC")} UTC
+                      </time>
+                      .
+                    </span>
                   )}
-                  , and results of other matches aren't in the published data yet.
                 </p>
-                {recent.length > 0 ? (
-                  <MatchList matches={recent} />
+                {upcoming.length > 0 ? (
+                  <MatchList matches={upcoming} sharedPredictedAt={shared} />
+                ) : (
+                  <p class="empty">No matches in the next {UPCOMING_DAYS / 7} weeks.</p>
+                )}
+              </section>
+
+              <section id="recent" class="panel" aria-labelledby="recent-heading">
+                <h2 id="recent-heading">Recent</h2>
+                {records.status === "ok" ? (
+                  <>
+                    <p class="intro" data-recent-scope>
+                      Locked predictions from the last {RECENT_DAYS / 7} weeks, newest first. Only matches
+                      with a locked prediction are shown for now: predictions have been recorded since{" "}
+                      {liveSince ? (
+                        <time datetime={liveSince} data-format="datetime">
+                          {formatDateTime(liveSince, "UTC")}
+                        </time>
+                      ) : (
+                        "the first nightly update"
+                      )}
+                      , and results of other matches aren't in the published data yet.
+                    </p>
+                    {recent.length > 0 ? (
+                      <MatchList matches={recent} />
+                    ) : (
+                      <p class="empty">
+                        No locked predictions yet. A prediction is locked when its match kicks off.
+                      </p>
+                    )}
+                  </>
                 ) : (
                   <p class="empty">
-                    No locked predictions yet. A prediction is locked when its match kicks off.
+                    The track record can't be read right now
+                    {records.reason === "unsupported"
+                      ? " (it is in a newer format than this site understands)"
+                      : ""}
+                    , so recent matches aren't shown. Upcoming predictions are not affected.
                   </p>
                 )}
-              </>
-            ) : (
-              <p class="empty">
-                The track record can't be read right now
-                {records.reason === "unsupported"
-                  ? " (it is in a newer format than this site understands)"
-                  : ""}
-                , so recent matches aren't shown. Upcoming predictions are not affected.
-              </p>
-            )}
-          </section>
+              </section>
+            </div>
+          </div>
         </div>
-      </>
-    )}
-  </div>
+      </div>
+    </>
+  )}
 </Base>
 
 <script>
@@ -135,6 +163,188 @@ const description = `${league.name}: predictions for the next matches, and how r
 </script>
 
 <style>
+  /* ---------- The league page's frame (src/pages/[league]/index.astro) ----------
+     Its page width, gutters, pills and tabs, kept in step with the league
+     page's by hand: shared between the two pages they would make the shared
+     stylesheet too large to be inlined (see the league page's styles).
+     league-design.spec.ts checks that the two pages draw them alike. */
+  :global(body[data-page="league"]) {
+    --league-max: 1354px;
+    --league-gutter: var(--space-4);
+    --league-side: 346px;
+    --league-gap: 19px;
+    --shell-start: calc(var(--league-gutter) + 6px);
+    --shell-end: var(--league-gutter);
+    --shell-footer: var(--league-gutter);
+  }
+
+  @media (width >= 600px) {
+    :global(body[data-page="league"]) {
+      --league-gutter: 24px;
+    }
+  }
+
+  @media (width >= 1420px) {
+    :global(body[data-page="league"]) {
+      --league-gutter: 32px;
+    }
+  }
+
+  @media (width >= 1200px) {
+    :global(body[data-page="league"]) {
+      --shell-start: calc(var(--league-gutter) + 22px);
+      --shell-end: calc(var(--league-gutter) + 16px);
+      --shell-footer: calc(var(--league-gutter) + 13px);
+    }
+  }
+
+  :global(body[data-page="league"] .container) {
+    max-width: calc(var(--league-max) + 2 * var(--league-gutter));
+  }
+
+  :global(body[data-page="league"] .container:not(.bar)) {
+    padding-inline: var(--league-gutter);
+  }
+
+  :global(nav.switcher.pills) {
+    background: none;
+    border-bottom: 0;
+  }
+
+  :global(nav.switcher.pills ul) {
+    gap: 8px;
+    padding-block: 0;
+    padding-inline: 0 2px;
+  }
+
+  :global(nav.switcher.pills a) {
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 16px 0 7px;
+    border: 7px solid transparent;
+    border-inline-width: 0;
+    border-radius: var(--radius-pill);
+    background: var(--surface) padding-box;
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+    font-size: 0.9375rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    line-height: 1;
+  }
+
+  :global(nav.switcher.pills a:hover) {
+    border-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--text);
+  }
+
+  :global(nav.switcher.pills a[aria-current="page"]) {
+    border-color: transparent;
+    background: var(--accent) padding-box;
+    box-shadow: none;
+  }
+
+  :global(nav.switcher.pills a .league-mark) {
+    flex: none;
+  }
+
+  :global(nav.switcher.pills a .fav-league-star) {
+    margin-inline: 3px 0;
+  }
+
+  @media (forced-colors: active) {
+    :global(nav.switcher.pills a) {
+      border-color: Canvas;
+      box-shadow: inset 0 0 0 1px CanvasText;
+    }
+
+    :global(nav.switcher.pills a[aria-current="page"]) {
+      box-shadow: inset 0 0 0 3px Highlight;
+    }
+  }
+
+  :global(.league-nav.tabs ul) {
+    align-items: flex-end;
+    gap: 2px;
+    border-bottom: 0;
+  }
+
+  :global(.league-nav.tabs a) {
+    justify-content: center;
+    min-width: 142px;
+    min-height: 44px;
+    padding: 0 22px;
+    border: 0;
+    border-top: 11px solid transparent;
+    border-radius: 12px 12px 0 0;
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface)) padding-box;
+    color: var(--text);
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    line-height: 1;
+  }
+
+  :global(.league-nav.tabs a:hover) {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  :global(.league-nav.tabs a[aria-current="page"]) {
+    min-width: 188px;
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  @media (width < 600px) {
+    :global(.league-nav.tabs a),
+    :global(.league-nav.tabs a[aria-current="page"]) {
+      min-width: 0;
+      padding-inline: 14px;
+      font-size: 1.0625rem;
+    }
+  }
+
+  @media (forced-colors: active) {
+    :global(.league-nav.tabs a) {
+      border: 1px solid CanvasText;
+      border-bottom: 0;
+    }
+
+    :global(.league-nav.tabs a[aria-current="page"]) {
+      border-width: 3px 3px 0;
+      border-color: Highlight;
+    }
+  }
+
+  /* ---------- This page ---------- */
+
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr); /* the pills scroll, they don't widen the page */
+    gap: var(--space-5);
+    padding-block: 0;
+  }
+
+  .board-block {
+    display: grid;
+    min-width: 0;
+  }
+
+  /* The panel under the tabs, as the league page's table panel: 1 px rule,
+     10 px corners, square under the first tab; the filters, then the two
+     lists, inside it. */
+  .board {
+    display: grid;
+    gap: var(--space-4);
+    min-width: 0;
+    padding: 14px 11px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    border-top-left-radius: 0;
+    background: var(--surface);
+  }
+
   /* "Showing Arsenal's matches only. Show all matches" (team-filter.ts). */
   .team-filter {
     padding: var(--space-2) var(--space-3);
@@ -151,13 +361,18 @@ const description = `${league.name}: predictions for the next matches, and how r
     font-weight: 600;
   }
 
-  /* Shown only for the favourite's league (--fav-league-mark), see the markup. */
+  /* "Your team only", as one of the league pills: shown only for the
+     favourite's league (--fav-league-mark), see the markup. */
   .fav-filter {
     display: var(--fav-league-mark, none);
     justify-self: start;
-    border: 1px solid var(--border-strong);
     border-radius: var(--radius-pill);
     background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+  }
+
+  .fav-filter:has(input:checked) {
+    box-shadow: inset 0 0 0 2px var(--accent);
   }
 
   .fav-filter label {
@@ -166,7 +381,8 @@ const description = `${league.name}: predictions for the next matches, and how r
     gap: var(--space-2);
     min-height: var(--tap-main);
     padding-inline: var(--space-2) var(--space-4);
-    font-weight: 600;
+    font-size: 0.9375rem;
+    font-weight: 800;
     cursor: pointer;
   }
 
@@ -178,12 +394,6 @@ const description = `${league.name}: predictions for the next matches, and how r
     accent-color: var(--accent);
   }
 
-  .page {
-    display: grid;
-    gap: var(--space-5);
-    padding-block: var(--space-6) 0;
-  }
-
   .sections {
     display: grid;
     gap: var(--space-5);
@@ -191,11 +401,10 @@ const description = `${league.name}: predictions for the next matches, and how r
   }
 
   .panel {
+    display: grid;
+    align-content: start;
+    gap: 10px;
     min-width: 0;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-2);
-    background: var(--surface);
   }
 
   .panel[hidden] {
@@ -210,20 +419,39 @@ const description = `${league.name}: predictions for the next matches, and how r
     }
   }
 
+  /* The league page's "Next matches" heading and intro. */
   .panel h2 {
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--border);
-    font-size: var(--step-1);
+    padding-inline: 5px;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.1;
+    text-transform: uppercase;
   }
 
   .intro,
   .empty {
-    padding: var(--space-3) var(--space-4) 0;
-    color: var(--text-muted);
+    padding-inline: 5px;
+  }
+
+  /* A line of its own: the browser drops "UTC" from the time, and inside the
+     paragraph that could save a line and pull the matches up. */
+  .made {
+    display: block;
+  }
+
+  .intro {
+    margin-top: -4px;
   }
 
   .empty {
-    padding-bottom: var(--space-4);
+    color: var(--text-muted);
+  }
+
+  @media (forced-colors: active) {
+    .board {
+      border-color: CanvasText;
+    }
   }
 
   @media (width >= 900px) {

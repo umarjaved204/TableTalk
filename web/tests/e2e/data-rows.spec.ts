@@ -2,13 +2,12 @@
 // standings and chances rows and the heatmap rows (20 px crests), and each
 // side of a match card (24 px). Every crest comes through TeamName, so it is
 // the club's own, decorative (the name beside it is the accessible name),
-// square with its size set, and it changes neither a row's height nor where
-// a name wraps:
+// square with its size set:
 //   - table and heatmap rows: the crest overlaps its line by its extra
-//     height, and the column is wider by crest + gap (28 px);
-//   - match cards: beside the name when the card is wide, above it when the
-//     card is narrow (phones, the league page's side column), so the name
-//     keeps its whole column.
+//     height, and the column is wider by crest + gap (28 px), so it changes
+//     neither a row's height nor where a name wraps;
+//   - match cards: before its own club's name at every width. A fixture too
+//     long for one line wraps between the two sides, never inside one.
 // Runs in either build mode: the crest file is the supplied artwork in a
 // private build and TableTalk's own drawing in a public one; both are named
 // after the club.
@@ -95,12 +94,30 @@ test.describe("crests in the shared rows", () => {
     }
   });
 
-  test("match cards: both sides have their club's 24 px crest", async ({ page }) => {
+  test("match cards: both sides have their own club's 24 px crest", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(MATCHES);
-    const found = await crests(page, "article.match .team", 24);
-    expect(found.length).toBeGreaterThanOrEqual(20);
-    expect(found.filter((c) => !c.ok || c.count !== 1)).toEqual([]);
+    const cards = await page.locator("article.match").evaluateAll((els) =>
+      els
+        .filter((el) => el.getClientRects().length > 0)
+        .map((el) => ({
+          teams: (el.getAttribute("data-teams") ?? "").split(" "),
+          crests: [...el.querySelectorAll<HTMLImageElement>("img.crest")].map((img) => ({
+            file: new URL(img.src).pathname.split("/").pop()!,
+            size: [img.getAttribute("width"), img.getAttribute("height")],
+            alt: img.getAttribute("alt"),
+            named: !!img.closest(".crest-row")?.querySelector(".crest-row-name")?.textContent?.trim(),
+          })),
+        })),
+    );
+    expect(cards.length).toBeGreaterThanOrEqual(10);
+    for (const { teams, crests } of cards) {
+      expect(crests.length, teams.join(" v ")).toBe(2);
+      crests.forEach((crest, side) => {
+        expect(crest.file.startsWith(teams[side]!), `${crest.file} for ${teams[side]}`).toBe(true);
+        expect(crest).toMatchObject({ size: ["24", "24"], alt: "", named: true });
+      });
+    }
   });
 
   for (const width of [360, 390, 768, 1280]) {
@@ -119,66 +136,36 @@ test.describe("crests in the shared rows", () => {
       }
     });
 
-    test(`at ${width}px match-card names wrap exactly as they would without crests`, async ({ page }) => {
+    test(`at ${width}px each match-card crest is before its own name, and no name breaks`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(MATCHES);
-      const lines = () =>
-        page
-          .locator("article.match .team")
-          .evaluateAll((els) =>
-            els
-              .filter((el) => el.getClientRects().length > 0)
-              .map(
-                (el) =>
-                  new Set(
-                    [...(el.querySelector(".fav-name") ?? el).getClientRects()].map((r) => Math.round(r.top)),
-                  ).size,
-              ),
-          );
-      const withCrest = await lines();
-      // Without crests, and without the stacking a narrow card uses for them.
-      await page.evaluate(() => {
-        for (const img of document.querySelectorAll("article.match img.crest")) img.remove();
-      });
-      const without = await lines();
-      expect(withCrest.length).toBeGreaterThan(0);
-      expect(withCrest).toEqual(without);
+      const sides = await page.locator("article.match .fixture .crest-row").evaluateAll((rows) =>
+        rows
+          .filter((row) => row.getClientRects().length > 0)
+          .map((row) => {
+            const img = row.querySelector("img.crest")!.getBoundingClientRect();
+            const el = row.querySelector(".crest-row-name")!;
+            const name = el.getBoundingClientRect();
+            const card = row.closest("article")!.getBoundingClientRect();
+            const text = document.createRange();
+            text.selectNodeContents(el.querySelector(".fav-name") ?? el);
+            return {
+              club: el.textContent!.trim(),
+              before: img.right <= name.left,
+              level: Math.abs((img.top + img.bottom) / 2 - (name.top + name.bottom) / 2) <= 2,
+              // The name's visible text: its line boxes, less the 1 px hidden label.
+              lines: new Set(
+                [...text.getClientRects()].filter((r) => r.width > 1).map((r) => Math.round(r.top)),
+              ).size,
+              inside: img.left >= card.left && name.right <= card.right,
+            };
+          }),
+      );
+      expect(sides.length).toBeGreaterThan(0);
+      expect(sides.filter((s) => !s.before || !s.level || s.lines !== 1 || !s.inside)).toEqual([]);
     });
-  }
-});
-
-test("a narrow match card puts each crest above its name, on the score's side; a wide one beside it", async ({
-  page,
-}) => {
-  for (const [width, stacked] of [
-    [390, true],
-    [768, false],
-  ] as const) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto(MATCHES);
-    const sides = await page
-      .locator("article.match")
-      .first()
-      .evaluate((card) => {
-        const side = (cls: string) => {
-          const img = card.querySelector(`.team.${cls} img.crest`)!.getBoundingClientRect();
-          const name = card.querySelector(`.team.${cls} .crest-row-name`)!.getBoundingClientRect();
-          return {
-            above: img.bottom <= name.top + 0.5,
-            imgLeft: img.left,
-            imgRight: img.right,
-            nameLeft: name.left,
-            nameRight: name.right,
-          };
-        };
-        return { home: side("home"), away: side("away") };
-      });
-    expect(sides.home.above, `${width}px home`).toBe(stacked);
-    expect(sides.away.above, `${width}px away`).toBe(stacked);
-    if (!stacked) {
-      expect(sides.home.imgLeft, "home crest after the name").toBeGreaterThanOrEqual(sides.home.nameRight);
-      expect(sides.away.imgRight, "away crest before the name").toBeLessThanOrEqual(sides.away.nameLeft);
-    }
   }
 });
 

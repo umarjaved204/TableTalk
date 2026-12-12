@@ -1,97 +1,123 @@
 ---
-// One match, scoreboard style: home team, kick-off clock (or the final score),
-// away team, then the three-way prediction, the likeliest score, expected
-// goals, and a status line saying when the prediction was made and whether
-// it counts. The words for each status are in src/format/match-status.ts.
+// One match on the matches page, in the league page's match card design
+// (NextMatchCard, from the owner's league page design): "Home vs Away" with
+// both crests (24 px), the kick-off with its weekday, the three-way bar with
+// each outcome's chance, the likeliest score (with its own chance, which the
+// league page's card leaves out) and expected goals in two chips, and the
+// status line. A played match shows the final score between the names, and
+// the outcome that happened is underlined and ticked.
+//
+// Its own markup, not NextMatchCard's, because a matches page shows up to a
+// hundred cards: the icons are drawn by the stylesheet (one copy), not as
+// SVG in every card. Kept in step with NextMatchCard by hand;
+// league-design.spec.ts compares the two.
 //
 // An upcoming card carries its kick-off and prediction time as data
 // attributes, so local-times.ts can mark it "Kicked off" once the visitor's
 // clock passes the kick-off (the page may be up to a day old). A postponed or
 // cancelled match gets no prediction time, so it is never marked.
 import type { MatchView } from "../data/models.ts";
+import { teamHref } from "../data/team-page.ts";
+import { teamSlug } from "../data/teams.ts";
 import { formatGoals } from "../format/number.ts";
 import { earlierVoidedNote, isOffSchedule, statusLabel } from "../format/match-status.ts";
 import { formatChance, matchPercents } from "../format/probability.ts";
-import { formatClock } from "../format/time.ts";
+import { formatDayDateTime, formatDayHeading } from "../format/time.ts";
 import LabelParts from "./LabelParts.astro";
 import ProbabilityBar from "./ProbabilityBar.astro";
 import TeamName from "./TeamName.astro";
-import { teamSlug } from "../data/teams.ts";
 
 interface Props {
   match: MatchView;
+  /** When the list's predictions were made (said once, above the cards). An
+   *  upcoming card made then says only that it locks at kick-off, as on the
+   *  league page; any other status keeps its full line. */
+  sharedPredictedAt?: string | null;
 }
-const { match } = Astro.props;
+const { match, sharedPredictedAt = null } = Astro.props;
 const { status, prediction } = match;
-const label = statusLabel(status);
+const offSchedule = status.kind === "upcoming" && isOffSchedule(status.fixtureStatus);
+const plainUpcoming =
+  status.kind === "upcoming" &&
+  !offSchedule &&
+  sharedPredictedAt !== null &&
+  status.predictedAt === sharedPredictedAt;
+const label = plainUpcoming
+  ? { ...statusLabel(status), parts: ["Prediction locks at kick-off."] }
+  : statusLabel(status);
 const percents = prediction ? matchPercents(prediction.probabilities) : null;
 const likeliest = prediction?.likelyScorelines[0];
 const score = status.kind === "played" ? status.score : null;
-
 /** Which outcome happened, for a played match. */
 const result = score ? (score.home > score.away ? "home" : score.home < score.away ? "away" : "draw") : null;
-
+const home = teamSlug(match.home);
+const away = teamSlug(match.away);
+/** "Your team" links: one per side, shown only on the favourite's (its data-team). */
+const sides = [
+  { slug: home, href: teamHref(match.home) },
+  { slug: away, href: teamHref(match.away) },
+];
 const outcomes = percents
   ? [
-      { key: "home", short: "Home", long: `${match.home} win`, percent: percents.home },
-      { key: "draw", short: "Draw", long: "Draw", percent: percents.draw },
-      { key: "away", short: "Away", long: `${match.away} win`, percent: percents.away },
+      { key: "home", text: match.home, percent: percents.home },
+      { key: "draw", text: "Draw", percent: percents.draw },
+      { key: "away", text: match.away, percent: percents.away },
     ]
   : [];
 ---
 
 <article
-  class="match"
+  class:list={["match", { "off-schedule": offSchedule }]}
   data-match
   data-status={status.kind}
   data-kickoff={match.kickoffUtc ?? undefined}
   data-date={match.date ?? undefined}
-  data-predicted-at={
-    status.kind === "upcoming" && !isOffSchedule(status.fixtureStatus) ? status.predictedAt : undefined
-  }
+  data-predicted-at={status.kind === "upcoming" && !offSchedule ? status.predictedAt : undefined}
   aria-label={`${match.home} v ${match.away}`}
-  data-teams={`${teamSlug(match.home)} ${teamSlug(match.away)}`}
+  data-teams={`${home} ${away}`}
 >
-  <div class="scoreboard">
-    <span class="team home" data-team={teamSlug(match.home)}>
-      <TeamName name={match.home} size={24} />
-    </span>
-    <span class:list={["clock", { score: score !== null }]}>
+  <div class="head">
+    <h4 class="fixture">
+      <TeamName name={match.home} size={24} />{" "}
       {score ? (
-        <>
+        <span class="score">
           <span class="visually-hidden">Final score</span>
           {score.home}–{score.away}
-        </>
-      ) : match.kickoffUtc ? (
-        <time datetime={match.kickoffUtc} data-format="clock">
-          {formatClock(match.kickoffUtc, "UTC")}
-        </time>
+        </span>
       ) : (
-        <abbr title="Time to be confirmed">TBC</abbr>
-      )}
-    </span>
-    <span class="team away" data-team={teamSlug(match.away)}>
+        <span class="vs">vs</span>
+      )}{" "}
       <TeamName name={match.away} size={24} />
-    </span>
+    </h4>
+    {sides.map((side) =>
+      side.href ? (
+        <a class="your-team" data-team={side.slug} href={side.href}>
+          Your team
+        </a>
+      ) : null,
+    )}
   </div>
+  <p class="when">
+    {match.kickoffUtc ? (
+      <time datetime={match.kickoffUtc} data-format="day-datetime">
+        {formatDayDateTime(match.kickoffUtc, "UTC")}
+      </time>
+    ) : match.date ? (
+      <>{formatDayHeading(match.date)}, time to be confirmed</>
+    ) : (
+      <>Date to be confirmed</>
+    )}
+  </p>
 
   {percents && (
     <>
       <ProbabilityBar percents={percents} />
       <p class="outcomes">
         {outcomes.map((o) => (
-          <span class:list={{ happened: result === o.key }}>
-            {o.key === "draw" ? (
-              "Draw"
-            ) : (
-              <>
-                <span aria-hidden="true">{o.short}</span>
-                <span class="visually-hidden">{o.long}</span>
-              </>
-            )}{" "}
-            <strong>{o.percent}%</strong>
+          <span class:list={[o.key, { happened: result === o.key }]}>
+            {o.text} <strong>{o.percent}%</strong>
             {result === o.key && (
-              <span class="result-mark">
+              <span class="tick">
                 <span aria-hidden="true"> ✓</span>
                 <span class="visually-hidden"> (what happened)</span>
               </span>
@@ -102,35 +128,36 @@ const outcomes = percents
     </>
   )}
 
-  <p class="detail">
-    {score && match.kickoffUtc && (
-      <span>
-        Kick-off{" "}
-        <time datetime={match.kickoffUtc} data-format="clock">
-          {formatClock(match.kickoffUtc, "UTC")}
-        </time>
-      </span>
-    )}
-    {likeliest && (
-      <span>
-        Most likely {likeliest.home}–{likeliest.away} ({formatChance(likeliest.probability)})
-      </span>
-    )}
-    {prediction?.expectedGoals && (
-      <span>
-        Expected goals {formatGoals(prediction.expectedGoals.home)}–
-        {formatGoals(prediction.expectedGoals.away)}
-      </span>
-    )}
-    {!match.kickoffUtc && <span>Time to be confirmed</span>}
-  </p>
+  {(likeliest || prediction?.expectedGoals) && (
+    <p class="chips">
+      {likeliest && (
+        <span class="chip score-chip">
+          Most likely score:{" "}
+          <strong>
+            {likeliest.home}–{likeliest.away}
+          </strong>{" "}
+          ({formatChance(likeliest.probability)})
+        </span>
+      )}
+      {prediction?.expectedGoals && (
+        <span class="chip xg-chip">
+          <abbr title="Expected goals">xG</abbr>:{" "}
+          <strong>
+            {formatGoals(prediction.expectedGoals.home)} – {formatGoals(prediction.expectedGoals.away)}
+          </strong>
+        </span>
+      )}
+    </p>
+  )}
 
   <p class="status">
-    <span class="badge" data-status-badge>
-      {label.badge}
-    </span>
-    <span data-status-line>
-      <LabelParts parts={label.parts} />
+    <span>
+      <span class="badge" data-status-badge>
+        {label.badge}
+      </span>
+      <span data-status-line>
+        <LabelParts parts={label.parts} />
+      </span>
     </span>
   </p>
 
@@ -142,128 +169,244 @@ const outcomes = percents
 </article>
 
 <style>
+  /* NextMatchCard's measurements (the league page design): cards 10 px
+     apart, 1 px rule, 8 px corners, 12 px inside; the fixture in 18 px bold
+     condensed, the rest 12.5-13 px. */
   .match {
     display: grid;
-    gap: var(--space-2);
-    padding: var(--space-3) var(--space-4);
-    border-bottom: 1px solid var(--border);
+    gap: 6px;
+    padding: 10px 12px 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
 
     /* Tinted when the visitor's favourite plays (favouriteCss in favourite-core.js). */
-    background: var(--fav-card-bg, transparent);
+    background: var(--fav-card-bg, var(--surface));
   }
 
-  .scoreboard {
-    container-type: inline-size;
-    display: grid;
+  .head {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px 10px;
+  }
 
-    /* minmax(0, ...) lets the name columns shrink, so long names wrap instead of overflowing */
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* Each side (crest and name) stays together; a long fixture wraps
+     between them, a row apart, so the two names' links (24 px targets)
+     never overlap. */
+  .fixture {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3);
-  }
-
-  .team {
-    font-weight: 600;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-  }
-
-  .home {
-    text-align: right;
-  }
-
-  /* Each crest sits beside the score, scoreboard style: the home side reads
-     name then crest. */
-  .home :global(.crest-row) {
-    flex-direction: row-reverse;
-  }
-
-  /* A narrow card (a phone): the crest goes above the name, on the score's
-     side, so the name keeps the whole column and wraps as it did before
-     crests. */
-  @container (width < 30rem) {
-    .team :global(.crest-row) {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: var(--space-1);
-    }
-
-    .home :global(.crest-row) {
-      align-items: flex-end;
-    }
-  }
-
-  .clock {
-    min-width: 4.4em;
-    padding: 2px var(--space-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-1);
-    background: var(--surface-2);
+    gap: 8px 6px;
+    min-width: 0;
+    margin: 0;
     font-family: var(--font-display);
-    font-size: var(--step-1);
+    font-size: 1.125rem;
     font-weight: 700;
     line-height: 1.2;
-    letter-spacing: 0.03em;
-    text-align: center;
+    letter-spacing: 0;
+    text-transform: none;
   }
 
-  .clock.score {
-    border-color: var(--border-strong);
+  .fixture :global(.crest-row) {
+    gap: 6px;
   }
 
-  .clock abbr {
-    font-size: var(--step-0);
+  .fixture :global(.crest) {
+    margin-block: -2px;
   }
 
-  .outcomes,
-  .detail,
-  .status {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-3);
-    font-size: var(--step--1);
+  .fixture :global(.fav-name) {
+    padding-block: 2px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .fixture :global(.fav-name:hover) {
+    text-decoration: underline;
+  }
+
+  .vs {
+    font-weight: 600;
+  }
+
+  /* The final score between the names, in a box (as the clock and score
+     were on this page's earlier cards). */
+  .score {
+    padding: 0 7px;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    background: var(--surface-2);
+    white-space: nowrap;
+  }
+
+  /* "Your team": only on the favourite's own match (its data-team). */
+  .your-team {
+    display: var(--fav-mark, none);
+    flex: none;
+    align-items: center;
+    min-height: 24px;
+    color: var(--accent);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-underline-offset: 0.15em;
+  }
+
+  /* The star, drawn once by the stylesheet (NextMatchCard has it in the markup). */
+  .your-team::before {
+    content: "";
+    display: inline-block;
+    width: 0.95em;
+    height: 0.95em;
+    margin-right: 5px;
+    vertical-align: -0.1em;
+    background: var(--accent);
+    mask: var(--star-mask) center / contain no-repeat;
+  }
+
+  .when {
+    margin-top: -4px;
     color: var(--text-muted);
+    font-size: 0.7813rem;
+  }
+
+  .match :global(.bar) {
+    height: 7px;
+    margin-top: 2px;
+    border-radius: 4px;
   }
 
   .outcomes {
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 8px;
+    font-size: 0.8125rem;
+    line-height: 1.25;
   }
 
-  .outcomes strong {
-    color: var(--text);
+  .outcomes .draw {
+    text-align: center;
+  }
+
+  .outcomes .away {
+    text-align: right;
   }
 
   /* The outcome that happened: underlined and ticked, not just coloured. */
   .happened {
-    color: var(--text);
     font-weight: 600;
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 0.25em;
   }
 
-  .badge {
-    padding: 0 var(--space-2);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-1);
-    color: var(--text);
-    font-family: var(--font-display);
-    font-size: var(--step--1);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    font-size: 0.8125rem;
   }
 
-  .match[data-status="voided"] .badge,
-  .match[data-status="invalid"] .badge,
-  .match[data-status="missed"] .badge {
+  /* NextMatchCard's chips, their icons drawn as masks (same drawings): one
+     line of text with its icon before it (inline, so the words and numbers
+     keep their own spacing). */
+  .chip {
+    display: inline-block;
+    padding: 2px 10px 2px 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    line-height: 1.35;
+  }
+
+  .chip::before,
+  .status::before {
+    content: "";
+    flex: none;
+    width: 16px;
+    height: 16px;
+    background: currentcolor;
+    mask: var(--icon) center / contain no-repeat;
+  }
+
+  /* The negative margins keep the icon from making the line taller. */
+  .chip::before {
+    display: inline-block;
+    margin-block: -2px;
+    margin-right: 6px;
+    vertical-align: -1px;
+  }
+
+  .score-chip {
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='10' cy='10' r='8.2'/%3E%3Cpath fill='black' d='M10 6.4 13.4 8.9 12.1 12.9H7.9L6.6 8.9Z'/%3E%3Cpath d='M10 6.4V1.9M13.4 8.9l4.2-1.4M12.1 12.9l2.6 3.6M7.9 12.9l-2.6 3.6M6.6 8.9 2.4 7.5'/%3E%3C/svg%3E");
+  }
+
+  .xg-chip {
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17h14M5 14v-3M8.5 14V8M12 14v-5M15.5 14V5'/%3E%3C/svg%3E");
+  }
+
+  .status {
+    --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='14' height='12.5' rx='2'/%3E%3Cpath d='M3 8.5h14M7 2.8v3.4M13 2.8v3.4M7 12h2M11 12h2'/%3E%3C/svg%3E");
+
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 0.7813rem;
+    line-height: 1.35;
+  }
+
+  .status::before {
+    background: var(--accent);
+  }
+
+  /* The badge says what isn't plain: an upcoming match needs no badge
+     ("locks at kick-off" says it), a postponed, kicked-off or past one does
+     (local-times.ts changes data-status when the visitor's clock passes
+     the kick-off). */
+  .badge {
+    margin-right: 4px;
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .badge::after {
+    content: " ·" / "";
+  }
+
+  /* Not counted (voided, invalid, missed): the badge in the warning colours,
+     as on this page's earlier cards. */
+  .match:is([data-status="voided"], [data-status="invalid"], [data-status="missed"]) .badge {
+    padding: 0 4px;
+    border-radius: 3px;
     background: var(--warn-bg);
     color: var(--warn-text);
-    border-color: var(--warn-text);
+  }
+
+  .match[data-status="upcoming"]:not(.off-schedule) .badge {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .earlier {
-    font-size: var(--step--1);
     color: var(--text-muted);
+    font-size: 0.7813rem;
+  }
+
+  @media (forced-colors: active) {
+    .match {
+      border-color: CanvasText;
+    }
+
+    .chip::before,
+    .status::before,
+    .your-team::before {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
   }
 </style>

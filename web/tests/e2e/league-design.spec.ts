@@ -206,3 +206,85 @@ test("relegation bars: rounded dashes, each exactly its chance, in Full and All"
     }
   }
 });
+
+// The matches page copies the league page's pills, title, box, tabs and match
+// card into styles of its own (shared, they would be too large to inline), so
+// this compares what the two pages really draw.
+for (const width of [390, 1448]) {
+  test(`at ${width}px the matches page draws the pills, title, box, tabs and match cards as the league page does`, async ({
+    page,
+  }) => {
+    const card = '[data-status="upcoming"]:not(.off-schedule)';
+    /** [what it is, on the league page, on the matches page] */
+    const parts = [
+      ["current pill", ".switcher a[aria-current]"],
+      ["other pill", ".switcher a:not([aria-current])"],
+      ["title", "h1"],
+      ["season", "h1 .season"],
+      ["league mark", "h1 img.league-mark"],
+      ["box", ".how"],
+      ["box heading", ".how h2"],
+      ["open tab", ".league-nav.tabs a[aria-current]"],
+      ["other tab", ".league-nav.tabs a:not([aria-current])"],
+      ["card", `.next-match${card}`, `.match${card}`],
+      ...[".fixture", ".vs", ".when", ".bar", ".outcomes", ".chip", ".status"].map((part) => [
+        `card ${part}`,
+        `.next-match${card} ${part}`,
+        `.match${card} ${part}`,
+      ]),
+    ].map(([name, league, matches]) => ({ name: name!, league: league!, matches: matches ?? league! }));
+    const drawn = (selectors: string[]) =>
+      page.evaluate((selectors) => {
+        const props = [
+          "font-family",
+          "font-size",
+          "font-weight",
+          "line-height",
+          "letter-spacing",
+          "text-transform",
+          "color",
+          "background-color",
+          "border-top-width",
+          "border-top-color",
+          "border-bottom-width",
+          "border-bottom-color",
+          "border-top-left-radius",
+          "padding-top",
+          "padding-right",
+          "padding-bottom",
+          "padding-left",
+          "column-gap",
+          "row-gap",
+        ];
+        return selectors.map((selector) => {
+          const el = document.querySelector(selector);
+          if (!el) return null;
+          const style = getComputedStyle(el);
+          const look = Object.fromEntries(props.map((p) => [p, style.getPropertyValue(p)]));
+          if (!el.matches(".chip")) return look;
+          // A chip's icon is an SVG with a gap on one page and a mask with a margin on the
+          // other: compare where the words start and the chip's height, not the gap.
+          const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          while (words.nextNode() && !words.currentNode.textContent!.trim());
+          const text = document.createRange();
+          text.selectNodeContents(words.currentNode);
+          const box = el.getBoundingClientRect();
+          const start = text.getBoundingClientRect().left - box.left;
+          delete look["column-gap"];
+          delete look["row-gap"];
+          return { ...look, "words start": start.toFixed(1), height: box.height.toFixed(1) };
+        });
+      }, selectors);
+    await openAs(page, PAGE, LIGHT, width);
+    // On a phone the league page's match cards are behind a tab.
+    const tab = page.getByRole("tab", { name: "Next matches", exact: true });
+    if (await tab.isVisible()) await tab.click();
+    const league = await drawn(parts.map((p) => p.league));
+    await page.goto(`${PAGE}matches/`, { waitUntil: "networkidle" });
+    const matches = await drawn(parts.map((p) => p.matches));
+    for (const [i, part] of parts.entries()) {
+      expect(league[i], `${part.name} on the league page`).not.toBeNull();
+      expect.soft(matches[i], part.name).toEqual(league[i]);
+    }
+  });
+}
