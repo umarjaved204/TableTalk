@@ -2,21 +2,18 @@
 // Matches grouped by date, in the order given (earliest first for upcoming,
 // newest first for recent). Built grouped by the UTC date; the browser
 // regroups by the visitor's own date (a late kick-off in UTC can be the next
-// day elsewhere) and keeps the same order.
+// day elsewhere) and keeps the same order. What the numbers on a card mean
+// is said once, in the page's "How to read the cards" box (MatchesHero).
 import type { MatchView } from "../data/models.ts";
 import { formatDayHeading, localDateKey } from "../format/time.ts";
 import MatchCard from "./MatchCard.astro";
 
 interface Props {
   matches: MatchView[];
-  /** Heading level for the date headings (h3 inside a section with an h2). */
-  headingLevel?: 3 | 4;
+  /** When the list's predictions were made, if said once above it (MatchCard). */
+  sharedPredictedAt?: string | null;
 }
-const { matches, headingLevel = 3 } = Astro.props;
-const Heading = `h${headingLevel}` as "h3" | "h4";
-// The tick on a card marks the result that happened, so it is explained only
-// in a list that has a played match.
-const anyPlayed = matches.some((match) => match.status.kind === "played");
+const { matches, sharedPredictedAt = null } = Astro.props;
 
 const groups = new Map<string, MatchView[]>();
 for (const match of matches) {
@@ -25,12 +22,6 @@ for (const match of matches) {
 }
 ---
 
-<!-- A key to the cards, once per list. Static text, so it never moves anything. -->
-<p class="match-key">
-  Home, Draw and Away are the chance of each result. Most likely is the single likeliest score, which can be a
-  draw even when one team is favoured.
-  {anyPlayed && " ✓ marks what happened."}
-</p>
 <!-- Two lines on purpose: the browser rewrites "UTC" as "your time zone (BST)",
      and a single line could then wrap in the narrow match column and push the
      matches down after the page has appeared (layout shift). -->
@@ -40,14 +31,12 @@ for (const match of matches) {
   </span>
   <span class="line">Kick-off times can still change.</span>
 </p>
-<div class="list" data-match-list data-heading-level={headingLevel}>
+<div class="list" data-match-list data-heading-level="3">
   {[...groups].map(([key, group]) => (
     <div class="day">
-      <Heading class="day-heading">
-        {key === "unknown" ? "Date to be confirmed" : formatDayHeading(key)}
-      </Heading>
+      <h3 class="day-heading">{key === "unknown" ? "Date to be confirmed" : formatDayHeading(key)}</h3>
       {group.map((match) => (
-        <MatchCard match={match} />
+        <MatchCard match={match} sharedPredictedAt={sharedPredictedAt} />
       ))}
     </div>
   ))}
@@ -73,12 +62,7 @@ for (const match of matches) {
      appear a frame later and move the page). */
   .list :global(.day:nth-child(n + 4) [data-match]) {
     content-visibility: auto;
-    contain-intrinsic-block-size: auto 200px;
-  }
-
-  .match-key {
-    padding: var(--space-3) var(--space-4) 0;
-    color: var(--text-muted);
+    contain-intrinsic-block-size: auto 170px;
   }
 
   /* The time zone lines stay small: the browser rewrites "UTC" as a longer
@@ -88,18 +72,30 @@ for (const match of matches) {
   }
 
   .note {
-    padding: var(--space-2) var(--space-4);
-    font-size: var(--step--1);
+    padding-inline: 5px;
+    font-size: 0.75rem;
     color: var(--text-muted);
   }
 
+  /* The league page's match column: cards 10 px apart; each day's heading
+     in small heavy capitals above its cards. */
+  .list {
+    display: grid;
+    gap: 14px;
+  }
+
+  .list :global(.day) {
+    display: grid;
+    gap: 10px;
+  }
+
   .list :global(.day-heading) {
-    padding: var(--space-2) var(--space-4);
-    background: var(--surface-2);
-    border-block: 1px solid var(--border);
+    padding-inline: 5px;
+    color: var(--text-muted);
     font-family: var(--font-display);
-    font-size: var(--step--1);
+    font-size: 0.875rem;
     font-weight: 700;
+    line-height: 1.1;
     text-transform: uppercase;
     letter-spacing: 0.06em;
   }

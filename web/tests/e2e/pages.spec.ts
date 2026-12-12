@@ -12,12 +12,13 @@ test.describe("matches page: every status (London time, BST)", () => {
     await openAs(page, "/premier-league/matches/", DARK, 1440);
   });
 
+  // The nightly run's prediction time is said once, above the list (as on
+  // the league page); a card made then says only that it locks at kick-off.
   test("upcoming", async ({ page }) => {
+    await expect(page.locator("#upcoming .intro")).toContainText("These were made 29 Sept, 18:56.");
     const arsenal = page.locator("#upcoming").locator("[data-match]", { hasText: "Leeds United" }).first();
     await expect(arsenal.locator("[data-status-badge]")).toHaveText("Upcoming");
-    await expect(arsenal.locator("[data-status-line]")).toHaveText(
-      "Prediction as of 29 Sept, 18:56 · locks at kick-off",
-    );
+    await expect(arsenal.locator("[data-status-line]")).toHaveText("Prediction locks at kick-off.");
   });
 
   test("locked: predicted_at from the data", async ({ page }) => {
@@ -30,11 +31,11 @@ test.describe("matches page: every status (London time, BST)", () => {
 
   test("played: the score next to what was predicted, with what happened marked", async ({ page }) => {
     const chelsea = page.locator("#recent [data-match]", { hasText: "Everton" });
-    await expect(chelsea.locator(".clock")).toHaveText(/2–1/);
+    await expect(chelsea.locator(".fixture .score")).toHaveText("Final score2–1");
     await expect(chelsea.locator("[data-status-badge]")).toHaveText("Full time");
     await expect(chelsea.locator("[data-status-line]")).toHaveText("Prediction made 20 Sept, 05:41");
-    await expect(chelsea.locator(".happened")).toContainText("Chelsea win");
-    await expect(chelsea.locator(".happened")).toContainText("51%");
+    await expect(chelsea.locator(".happened")).toHaveCount(1);
+    await expect(chelsea.locator(".happened")).toHaveText("Chelsea 51% ✓ (what happened)");
   });
 
   test("voided, and the same match back in Upcoming with a note", async ({ page }) => {
@@ -76,19 +77,22 @@ test.describe("matches page: every status (London time, BST)", () => {
     await expect(page.locator("[data-recent-scope]")).toContainText("since 1 Sept, 05:40");
   });
 
-  test("a key to the match cards, once per list; the tick explained where results are shown", async ({
+  test("a key to the match cards, once, in the page's How to read box; the tick explained", async ({
     page,
   }) => {
-    const key =
-      "Home, Draw and Away are the chance of each result. Most likely is the single likeliest score, which can be a draw even when one team is favoured.";
-    await expect(page.locator("#upcoming .match-key")).toHaveCount(1);
-    await expect(page.locator("#upcoming .match-key")).toHaveText(key);
-    await expect(page.locator("#recent .match-key")).toHaveCount(1);
-    await expect(page.locator("#recent .match-key")).toHaveText(`${key} ✓ marks what happened.`);
-    for (const selector of ["#upcoming .match-key", "#upcoming .intro"]) {
-      const size = await page.locator(selector).evaluate((el) => getComputedStyle(el).fontSize);
-      expect(size, selector).toBe("16px");
-    }
+    await expect(page.locator(".match-key")).toHaveCount(1);
+    await expect(page.locator(".how .match-key")).toHaveText(
+      "Each side's percentage and the draw's are the chances of each result. The most likely score is the single likeliest score, with its chance; it can be a draw even when one team is favoured. Expected goals (xG) is the average number of goals the model expects each team to score. In Recent, ✓ marks what happened.",
+    );
+    const size = await page.locator("#upcoming .intro").evaluate((el) => getComputedStyle(el).fontSize);
+    expect(size, "the lists' introductions at body size").toBe("16px");
+  });
+
+  test("each card: the likeliest score with its own chance, and expected goals", async ({ page }) => {
+    const card = page.locator("#upcoming [data-match]", { hasText: "Leeds United" }).first();
+    await expect(card.locator(".score-chip")).toHaveText(/^Most likely score: \d+–\d+ \(\d+%\)$/);
+    await expect(card.locator(".xg-chip")).toHaveText(/^xG: \d\.\d – \d\.\d$/);
+    await expect(card.locator(".outcomes strong")).toHaveCount(3);
   });
 
   test("a note that kick-off times can still change", async ({ page }) => {
@@ -121,7 +125,7 @@ test.describe("grouping by the visitor's local date", () => {
   test("a 16:30 UTC Saturday kick-off is under Sunday in Tokyo", async ({ page }) => {
     await openAs(page, "/premier-league/matches/", DARK, 1440);
     const united = page.locator("#upcoming [data-match]", { hasText: "Tottenham Hotspur" }).first();
-    await expect(united.locator(".clock")).toHaveText("01:30");
+    await expect(united.locator(".when")).toHaveText("Sun 11 Oct, 01:30");
     const heading = united.locator("xpath=preceding-sibling::h3[1]");
     await expect(heading).toHaveText("Sun 11 October");
   });
