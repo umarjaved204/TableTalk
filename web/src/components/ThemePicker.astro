@@ -25,13 +25,13 @@ import { PICKER_OPTIONS } from "../themes.ts";
 </button>
 
 <dialog id="appearance" aria-labelledby="appearance-title">
-  <div class="panel">
-    <div class="head">
-      <h2 id="appearance-title">Appearance</h2>
-      <button type="button" class="close" data-close>
-        Close
-      </button>
-    </div>
+  <div class="head">
+    <h2 id="appearance-title">Appearance</h2>
+    <button type="button" class="button" data-close>
+      Close
+    </button>
+  </div>
+  <div class="body">
     <fieldset>
       <legend class="visually-hidden">Theme</legend>
       {PICKER_OPTIONS.map((option) => (
@@ -103,15 +103,23 @@ import { PICKER_OPTIONS } from "../themes.ts";
     display: none;
   }
 
+  /* As the Your team dialog (FavouritePicker.astro): the heading and Close
+     stay in view, and only the choices scroll. */
   dialog {
     width: min(560px, calc(100vw - 2 * var(--space-4)));
     max-height: calc(100dvh - 2 * var(--space-4));
     padding: 0;
+    overflow: hidden;
     border: 1px solid var(--border-strong);
-    border-radius: var(--radius-2);
+    border-radius: var(--radius-3);
     background: var(--surface);
     color: var(--text);
     box-shadow: var(--shadow-2);
+  }
+
+  dialog[open] {
+    display: flex;
+    flex-direction: column;
   }
 
   dialog::backdrop {
@@ -124,30 +132,40 @@ import { PICKER_OPTIONS } from "../themes.ts";
     z-index: 20;
   }
 
-  .panel {
-    display: grid;
-    gap: var(--space-4);
-    padding: var(--space-5);
+  .head,
+  .body {
+    padding-inline: var(--space-4);
   }
 
   .head {
     display: flex;
+    flex: none;
     justify-content: space-between;
     align-items: center;
     gap: var(--space-4);
+    padding-block: var(--space-4) var(--space-2);
   }
 
-  .close {
-    min-height: var(--tap-main);
-    padding: 0 var(--space-4);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-2);
-    background: transparent;
-    color: var(--text);
-    font-family: var(--font-text);
-    font-size: var(--step-0);
-    font-weight: 600;
-    cursor: pointer;
+  .head h2 {
+    font-weight: 800;
+    letter-spacing: 0;
+  }
+
+  .body {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    min-height: 0;
+    padding-block: var(--space-2) var(--space-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  @media (width >= 600px) {
+    .head,
+    .body {
+      padding-inline: var(--space-5);
+    }
   }
 
   fieldset {
@@ -173,6 +191,7 @@ import { PICKER_OPTIONS } from "../themes.ts";
     margin: 0;
     opacity: 0;
     cursor: pointer;
+    scroll-margin-block: var(--space-2); /* room for the focus ring when scrolled to */
   }
 
   .option label {
