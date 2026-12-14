@@ -21,8 +21,13 @@ import { unknownBadge } from "../../src/identity/badge-shape.ts";
 import { badgeFiles } from "../../src/identity/badge.ts";
 import { CLUBS } from "../../src/identity/clubs/index.ts";
 import { LEAGUE_IDENTITIES } from "../../src/identity/leagues.ts";
-import { PUBLICATION } from "../../src/identity/publication.ts";
-import { entryFor, sha, syntheticSources, writeSyntheticArtwork } from "../fixtures/synthetic-artwork.ts";
+import {
+  entryFor,
+  nothingAuthorised,
+  sha,
+  syntheticSources,
+  writeSyntheticArtwork,
+} from "../fixtures/synthetic-artwork.ts";
 
 const WEB = resolve(".").replaceAll("\\", "/");
 const temp = mkdtempSync(join(tmpdir(), "tabletalk-policy-"));
@@ -36,18 +41,25 @@ const withEntry = (slug: string, entry: unknown): Registry =>
   ({ clubs: { [slug]: entry }, competitions: {} }) as unknown as Registry;
 
 describe("this repository's own settings", () => {
-  it("authorise nothing, switch nothing off, and have no mistakes", () => {
+  it("have no mistakes, and the build and its check permit the same files", () => {
     const real = artworkSources();
-    expect(real.registry).toEqual({ clubs: {}, competitions: {} });
-    expect(PUBLICATION).toEqual({
-      collection: "supplied",
-      allNeutral: false,
-      neutralClubs: [],
-      neutralCompetitions: [],
-    });
     expect(publicationProblems(real.publication, real.registry, real.known)).toEqual([]);
-    expect(permitted(real).files.size).toBe(0);
-    expect(publishable().size).toBe(0);
+    const ours = [...permitted(real).files].map(([path, hash]) => `${path} ${hash}`).sort();
+    expect([...publishable()].map(([hash, path]) => `${path} ${hash}`).sort()).toEqual(ours);
+    // Only files in an entry, and never a test's entry.
+    const entries = [...Object.values(real.registry.clubs), ...Object.values(real.registry.competitions)];
+    const listed = new Set(entries.flatMap((entry) => Object.keys(entry.files)));
+    for (const path of permitted(real).files.keys()) expect(listed.has(path), path).toBe(true);
+    for (const entry of entries) expect(entry.basis).not.toMatch(/synthetic|\btest\b/i);
+  });
+
+  it("with nothing authorised, permit nothing, whatever is or isn't switched off", () => {
+    const none = nothingAuthorised();
+    for (const change of [{}, { allNeutral: true }, { neutralClubs: ["arsenal"] }]) {
+      const from = { ...none, publication: { ...none.publication, ...change } };
+      expect(permitted(from).files.size).toBe(0);
+      expect(publishable({ ...from, approved: none.known.approved }).size).toBe(0);
+    }
   });
 
   it("know all 400 approved files, each belonging to one club or competition", () => {
@@ -303,8 +315,8 @@ const synthetic = (assets: string[]) =>
   assets.flatMap((a) => /<title>Synthetic ([^<]+)<\/title>/.exec(a)?.[1] ?? []).sort();
 
 describe("a public build", () => {
-  it("as the repository is now: badges for all, no artwork file or drawing in it", async () => {
-    const { shown, assets, code } = await run("public");
+  it("with nothing authorised: badges for all, no artwork file or drawing in it", async () => {
+    const { shown, assets, code } = await run("public", nothingAuthorised());
     expect(assets).toHaveLength((CLUBS.length + LEAGUE_IDENTITIES.length) * 2);
     expect(new Set(assets)).toEqual(new Set(badgeFiles().values()));
     expect(shown.marks["premier-league"]?.source).toBe("badge");

@@ -544,9 +544,30 @@ next nightly build shows the badge. If permission is withdrawn, switch the
 artwork off first, then remove the entry. Photographs can't be authorised
 here: they have their own protection and stay out of public builds.
 
-The supplied artwork isn't in this repository, so it can't reach a live build
-yet even when authorised: the build stops and says which file is missing.
-Where to keep it is a separate decision before release.
+**Where the supplied artwork is kept:** in a private repository,
+`umarjaved204/tabletalk-artwork`, with the same paths as here
+(`supplied/crests/`, `supplied/marks/`). Keeping it there gives no permission
+to publish it. Before a live build, `site.yml` asks
+`web/scripts/artwork-files.mjs` what is authorised and not switched off:
+
+- nothing (today, or with `allNeutral: true`): no download, and no key needed;
+- otherwise it downloads only those files, from the one commit named in that
+  script (`ARTWORK_COMMIT`), and the build compares each with its fingerprint.
+  If one is missing or different, or the repository can't be reached, nothing
+  is deployed and the site already online stays up.
+
+The key is a read-only deploy key of the private repository, kept in this
+repository's Actions secret `ARTWORK_DEPLOY_KEY`. "Artwork storage check"
+(`artwork-check.yml`) downloads everything, compares it and throws it away,
+without building or deploying: it runs when these settings change, or by hand
+(Actions, Artwork storage check, Run workflow). "Repository not found" there
+means the secret or the deploy key is missing.
+
+- **A new or changed picture:** commit it to the private repository, then in
+  one pull request here change `ARTWORK_COMMIT`, its fingerprint in
+  `approved-crests.json` and, if authorised, its entry.
+- **To replace the key:** add a new read-only deploy key, replace the secret,
+  run the check, then delete the old key.
 
 **What switching off can't do:** recall what people already have. A browser
 that loaded a picture may keep it for up to a year; search engines, web
@@ -559,6 +580,7 @@ separate matter.
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `.github/workflows/site.yml`        | The reusable workflow: `build-site`, `deploy` and `redeploy`. `SITE_URL` is set here.                    |
 | `.github/workflows/deploy-site.yml` | Calls `site.yml` on a push to `main` touching the site, or by hand.                                      |
+| `.github/workflows/artwork-check.yml` | Checks that a build can get the supplied artwork from its private repository. Deploys nothing.         |
 | `.github/workflows/pr-checks.yml`   | Pull requests into `main` or `redesign`: `npm run verify` on the real data, then the browser suite, the season-rollover tests and the artwork-switch tests. One job, reported as the status check `checks`. |
 | `deploy/wrangler.jsonc`             | Every hosting setting, reviewed as code: static assets only, 404 page, `workers_dev`, the custom domain. |
 | `deploy/package.json` + lockfile    | Wrangler at one exact version, nothing else. Dependabot proposes updates.                                |
@@ -567,6 +589,7 @@ separate matter.
 | `web/scripts/check-build.mjs`       | Fails the build if `_headers` is missing or loses a line, or any file would get a wrong header.          |
 | `web/scripts/build-contents.mjs`    | Refuses any file in a build that the site isn't meant to have, judged by content.                        |
 | `web/scripts/static-files.json`     | The fixed files in `web/public/` by fingerprint. To authorise a change, see "Public artwork only" above. |
+| `web/scripts/artwork-files.mjs`     | What a build downloads from the private artwork repository, and from which commit.                       |
 | `web/src/identity/art-mode.ts`      | The artwork mode (`TABLETALK_ART`, public by default). The build plugin that enforces it: `art-plugin.ts`. |
 | `web/src/identity/publication.ts`   | What artwork the site should show, and what is switched off. The owner's switch.                         |
 | `web/src/identity/authorised-artwork.json` | What artwork may be published, by fingerprint. Empty.                                             |

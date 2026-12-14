@@ -1,0 +1,64 @@
+# Can a build get the supplied artwork from its private repository? Downloads
+# all of it with the same key, commit and settings as site.yml, compares every
+# file with its approved fingerprint, and throws it away. It builds, uploads
+# and deploys nothing, and authorises nothing.
+#
+# Runs when the storage settings change on any branch of this repository, or
+# by hand. Forks can't reach the key: GitHub gives them no secrets, and a pull
+# request doesn't start this workflow. Dependabot's branches have no secrets
+# either, so they are skipped.
+
+name: Artwork storage check
+
+on:
+  push:
+    paths:
+      - ".github/workflows/artwork-check.yml"
+      - "web/scripts/artwork-files.mjs"
+      - "web/tests/fixtures/approved-crests.json"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  artwork:
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: web/.nvmrc
+          package-manager-cache: false
+
+      - name: List every approved supplied file
+        id: artwork
+        run: node web/scripts/artwork-files.mjs --all >> "$GITHUB_OUTPUT"
+
+      # The same step as in site.yml.
+      - name: Download them
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: umarjaved204/tabletalk-artwork
+          ref: ${{ steps.artwork.outputs.commit }}
+          ssh-key: ${{ secrets.ARTWORK_DEPLOY_KEY }}
+          persist-credentials: false
+          path: artwork-private
+          sparse-checkout: ${{ steps.artwork.outputs.files }}
+          sparse-checkout-cone-mode: false
+
+      - name: Put them where the build looks
+        run: |
+          cp -R artwork-private/supplied/. web/src/identity/supplied/
+          rm -rf artwork-private
+
+      - name: Compare every file with its approved fingerprint
+        run: node web/scripts/artwork-files.mjs --check web/src/identity

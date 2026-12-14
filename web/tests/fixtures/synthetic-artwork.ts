@@ -6,7 +6,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { ArtworkSources } from "../../src/identity/art-plugin.ts";
+import { artworkSources, type ArtworkSources } from "../../src/identity/art-plugin.ts";
 import {
   filesOf,
   type Authorisation,
@@ -108,3 +108,10 @@ export function syntheticSources(
     ...over,
   };
 }
+
+/** This repository's own files with nothing authorised or switched off, whatever its settings are today. */
+export const nothingAuthorised = (): ArtworkSources => ({
+  ...artworkSources(),
+  publication: PUBLIC_DEFAULT,
+  registry: { clubs: {}, competitions: {} },
+});

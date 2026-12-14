@@ -60,9 +60,9 @@ against 99.7 KiB for TableTalk's 18 full SVGs, and compact files of 1.7 to 2.3 K
 35.5 KiB against 32.1 KiB of small SVGs.
 
 **Private until cleared.** The image files here are ignored by git and never
-committed: the repository is public, and this artwork has no legal basis for
-publication yet. They are used only by a private build on the owner's
-machine (`TABLETALK_ART=private`; see `src/identity/art-mode.ts` and the
-runbook). Every other build is public: it never resolves these files, fails
-if anything reaches one, and is searched for them afterwards, so these clubs
-and leagues show TableTalk's own SVG artwork instead. Keep the originals somewhere safe outside the repository.
+committed: this repository is public, and this artwork has no legal basis for
+publication yet. They are kept in a private repository (docs/runbook.md,
+"Where the supplied artwork is kept"). A private build on the owner's machine
+uses them (`TABLETALK_ART=private`; see `src/identity/art-mode.ts`). A public
+build may contain a file only if it is authorised for publication, and shows
+a neutral badge otherwise.
