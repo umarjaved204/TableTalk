@@ -13,7 +13,11 @@
 #               code) and the data commit, installs the website's locked
 #               packages, runs `npm run verify` (type check, lint, unit tests,
 #               build, build check including _headers) and hands the built
-#               site over as an artifact, with the two commits it used.
+#               site over as an artifact, with the two commits it used. If any
+#               supplied artwork is authorised, it first downloads just those
+#               files from a private repository with a read-only key, in one
+#               step, before any package is installed (docs/runbook.md,
+#               "Where the supplied artwork is kept").
 #   deploy      no repository permissions. Environment "production" (deploys
 #               from main only), the only place the Cloudflare token lives.
 #               Until the token secret exists it skips with a notice and the
@@ -57,6 +61,9 @@ on:
       CLOUDFLARE_API_TOKEN:
         description: "Pass by name; the value comes from the production environment"
         required: false
+      ARTWORK_DEPLOY_KEY:
+        description: "Read-only key to the private artwork repository; used only if artwork is authorised"
+        required: false
 
 permissions: {}
 
@@ -91,6 +98,31 @@ jobs:
           node-version-file: web/.nvmrc
           cache: npm
           cache-dependency-path: web/package-lock.json
+
+      # Nothing authorised (or all of it switched off): no files are listed,
+      # the next two steps are skipped and the key isn't needed. The build
+      # compares every file with its fingerprint and stops if one is missing.
+      - name: List the supplied artwork this build may publish
+        id: artwork
+        run: node web/scripts/artwork-files.mjs >> "$GITHUB_OUTPUT"
+
+      - name: Download only those files
+        if: steps.artwork.outputs.files != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: umarjaved204/tabletalk-artwork
+          ref: ${{ steps.artwork.outputs.commit }}
+          ssh-key: ${{ secrets.ARTWORK_DEPLOY_KEY }}
+          persist-credentials: false
+          path: artwork-private
+          sparse-checkout: ${{ steps.artwork.outputs.files }}
+          sparse-checkout-cone-mode: false
+
+      - name: Put them where the build looks
+        if: steps.artwork.outputs.files != ''
+        run: |
+          cp -R artwork-private/supplied/. web/src/identity/supplied/
+          rm -rf artwork-private
 
       # Exact versions from web/package-lock.json, checked against its hashes.
       - name: Install the website's packages

@@ -17,18 +17,24 @@ import { dirname, join, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { build, type Rolldown } from "vite";
 import { ART_ENV, artMode, refuseUnsafeDeploy, type ArtMode } from "../../src/identity/art-mode.ts";
-import { isPrivateArt, privateArtPlugin } from "../../src/identity/art-plugin.ts";
+import { isPrivateArt, privateArtPlugin, type ArtworkSources } from "../../src/identity/art-plugin.ts";
+import { nothingAuthorised } from "../fixtures/synthetic-artwork.ts";
 
 const WEB = resolve(".").replaceAll("\\", "/");
 const temp = mkdtempSync(join(tmpdir(), "tabletalk-art-"));
 afterAll(() => rmSync(temp, { recursive: true, force: true }));
 
 /** Builds `code` as an entry with the plugin in `mode`; the emitted file names, or the error. */
-async function bundle(mode: ArtMode, code: string, root = WEB): Promise<{ assets: string[]; code: string }> {
+async function bundle(
+  mode: ArtMode,
+  code: string,
+  root = WEB,
+  sources?: ArtworkSources,
+): Promise<{ assets: string[]; code: string }> {
   const dir = mkdtempSync(join(temp, "entry-"));
   const entry = join(dir, "entry.ts");
   writeFileSync(entry, code);
-  return bundleFile(mode, entry, root);
+  return bundleFile(mode, entry, root, sources);
 }
 
 /** Builds an entry file that is already on disk. */
@@ -36,12 +42,13 @@ async function bundleFile(
   mode: ArtMode,
   entry: string,
   root: string,
+  sources?: ArtworkSources,
 ): Promise<{ assets: string[]; code: string }> {
   const result = await build({
     root,
     configFile: false,
     logLevel: "silent",
-    plugins: [privateArtPlugin(mode)],
+    plugins: [privateArtPlugin(mode, sources)],
     build: {
       write: false,
       assetsInlineLimit: 0,
@@ -130,7 +137,7 @@ describe("the build mode", () => {
 
 describe("a public build", () => {
   it("resolves every crest and mark to TableTalk's own files and emits no supplied artwork", async () => {
-    const out = await bundle("public", ALL_CRESTS);
+    const out = await bundle("public", ALL_CRESTS, WEB, nothingAuthorised());
     expect(out.assets.filter((n) => /\.(webp|png|jpe?g|avif)$/.test(n))).toEqual([]);
     expect(out.assets.filter((n) => n.endsWith(".svg")).length).toBeGreaterThanOrEqual(96 * 2 + 5);
     // No address of an image file other than TableTalk's SVGs anywhere in the code.
