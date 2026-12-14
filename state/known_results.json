@@ -660,6 +660,18 @@
    "recorded_at": "2026-10-20T17:50:20Z",
    "season": "2026-27"
   },
+  "bundesliga|2026-27|Mainz 05|SC Freiburg": {
+   "away_goals": 4,
+   "away_team": "SC Freiburg",
+   "competition": "bundesliga",
+   "date": "2026-12-13",
+   "home_goals": 1,
+   "home_team": "Mainz 05",
+   "kickoff_utc": "2026-12-13T14:30:00Z",
+   "match_id": "fdorg:565889",
+   "recorded_at": "2026-12-14T16:20:36Z",
+   "season": "2026-27"
+  },
   "bundesliga|2026-27|Mainz 05|Union Berlin": {
    "away_goals": 1,
    "away_team": "Union Berlin",
@@ -1080,6 +1092,18 @@
    "recorded_at": "2026-10-26T11:30:07Z",
    "season": "2026-27"
   },
+  "bundesliga|2026-27|TSG Hoffenheim|Bayern Munich": {
+   "away_goals": 1,
+   "away_team": "Bayern Munich",
+   "competition": "bundesliga",
+   "date": "2026-12-13",
+   "home_goals": 3,
+   "home_team": "TSG Hoffenheim",
+   "kickoff_utc": "2026-12-13T16:30:00Z",
+   "match_id": "fdorg:565891",
+   "recorded_at": "2026-12-14T16:20:36Z",
+   "season": "2026-27"
+  },
   "bundesliga|2026-27|TSG Hoffenheim|Borussia Dortmund": {
    "away_goals": 3,
    "away_team": "Borussia Dortmund",
@@ -1294,6 +1318,18 @@
    "kickoff_utc": "2026-11-07T17:30:00Z",
    "match_id": "fdorg:565849",
    "recorded_at": "2026-11-08T07:56:29Z",
+   "season": "2026-27"
+  },
+  "bundesliga|2026-27|Werder Bremen|Bayer Leverkusen": {
+   "away_goals": 3,
+   "away_team": "Bayer Leverkusen",
+   "competition": "bundesliga",
+   "date": "2026-12-13",
+   "home_goals": 0,
+   "home_team": "Werder Bremen",
+   "kickoff_utc": "2026-12-13T18:30:00Z",
+   "match_id": "fdorg:565885",
+   "recorded_at": "2026-12-14T16:20:36Z",
    "season": "2026-27"
   },
   "bundesliga|2026-27|Werder Bremen|Borussia Mönchengladbach": {
@@ -1632,6 +1668,18 @@
    "recorded_at": "2026-10-20T17:50:20Z",
    "season": "2026-27"
   },
+  "la_liga|2026-27|Atlético Madrid|Valencia": {
+   "away_goals": 2,
+   "away_team": "Valencia",
+   "competition": "la_liga",
+   "date": "2026-12-13",
+   "home_goals": 2,
+   "home_team": "Atlético Madrid",
+   "kickoff_utc": "2026-12-13T13:00:00Z",
+   "match_id": "fdorg:564787",
+   "recorded_at": "2026-12-14T16:20:36Z",
+   "season": "2026-27"
+  },
   "la_liga|2026-27|Atlético Madrid|Villarreal": {
    "away_goals": 2,
    "away_team": "Villarreal",
@@ -1846,6 +1894,18 @@
    "kickoff_utc": "2026-11-29T17:30:00Z",
    "match_id": "fdorg:564758",
    "recorded_at": "2026-11-30T10:33:53Z",
+   "season": "2026-27"
+  },
+  "la_liga|2026-27|Deportivo La Coruña|Athletic Bilbao": {
+   "away_goals": 1,
+   "away_team": "Athletic Bilbao",
+   "competition": "la_liga",
+   "date": "2026-12-13",
+   "home_goals": 1,
+   "home_team": "Deportivo La Coruña",
+   "kickoff_utc": "2026-12-13T15:15:00Z",
+   "match_id": "fdorg:564781",
+   "recorded_at": "2026-12-14T16:20:36Z",
    "season": "2026-27"
   },
   "la_liga|2026-27|Deportivo La Coruña|Barcelona": {
@@ -2820,6 +2880,18 @@
    "recorded_at": "2026-10-20T17:50:20Z",
    "season": "2026-27"
   },
+  "la_liga|2026-27|Real Madrid|Osasuna": {
+   "away_goals": 0,
+   "away_team": "Osasuna",
+   "competition": "la_liga",
+   "date": "2026-12-13",
+   "home_goals": 5,
+   "home_team": "Real Madrid",
+   "kickoff_utc": "2026-12-13T20:00:00Z",
+   "match_id": "fdorg:564780",
+   "recorded_at": "2026-12-14T16:20:36Z",
+   "season": "2026-27"
+  },
   "la_liga|2026-27|Real Madrid|Rayo Vallecano": {
    "away_goals": 1,
    "away_team": "Rayo Vallecano",
@@ -2914,6 +2986,18 @@
    "kickoff_utc": "2026-08-29T17:00:00Z",
    "match_id": "fdorg:564653",
    "recorded_at": "2026-10-20T17:50:20Z",
+   "season": "2026-27"
+  },
+  "la_liga|2026-27|Real Sociedad|Getafe": {
+   "away_goals": 0,
+   "away_team": "Getafe",
+   "competition": "la_liga",
+   "date": "2026-12-13",
+   "home_goals": 2,
+   "home_team": "Real Sociedad",
+   "kickoff_utc": "2026-12-13T17:30:00Z",
+   "match_id": "fdorg:564786",
+   "recorded_at": "2026-12-14T16:20:36Z",
    "season": "2026-27"
   },
   "la_liga|2026-27|Real Sociedad|Levante": {
@@ -3864,6 +3948,18 @@
    "recorded_at": "2026-11-03T08:32:48Z",
    "season": "2026-27"
   },
+  "ligue_1|2026-27|Lorient|Lille": {
+   "away_goals": 0,
+   "away_team": "Lille",
+   "competition": "ligue_1",
+   "date": "2026-12-13",
+   "home_goals": 2,
+   "home_team": "Lorient",
+   "kickoff_utc": "2026-12-13T14:00:00Z",
+   "match_id": "fdorg:559601",
+   "recorded_at": "2026-12-14T16:20:36Z",
+   "season": "2026-27"
+  },
   "ligue_1|2026-27|Lorient|Monaco": {
    "away_goals": 0,
    "away_team": "Monaco",
@@ -3958,6 +4054,18 @@
    "kickoff_utc": "2026-08-29T18:45:00Z",
    "match_id": "fdorg:559706",
    "recorded_at": "2026-10-20T17:50:20Z",
+   "season": "2026-27"
+  },
+  "ligue_1|2026-27|Lyon|Marseille": {
+   "away_goals": 2,
+   "away_team": "Marseille",
+   "competition": "ligue_1",
+   "date": "2026-12-13",
+   "home_goals": 1,
+   "home_team": "Lyon",
+   "kickoff_utc": "2026-12-13T19:45:00Z",
+   "match_id": "fdorg:559594",
+   "recorded_at": "2026-12-14T16:20:36Z",
    "season": "2026-27"
   },
   "ligue_1|2026-27|Lyon|Monaco": {
@@ -4464,6 +4572,18 @@
    "recorded_at": "2026-10-20T17:50:20Z",
    "season": "2026-27"
   },
+  "ligue_1|2026-27|Rennes|Monaco": {
+   "away_goals": 2,
+   "away_team": "Monaco",
+   "competition": "ligue_1",
+   "date": "2026-12-13",
+   "home_goals": 4,
+   "home_team": "Rennes",
+   "kickoff_utc": "2026-12-13T16:15:00Z",
+   "match_id": "fdorg:559600",
+   "recorded_at": "2026-12-14T16:20:36Z",
+   "season": "2026-27"
+  },
   "ligue_1|2026-27|Rennes|Paris Saint-Germain": {
    "away_goals": 2,
    "away_team": "Paris Saint-Germain",
@@ -4726,6 +4846,18 @@
    "kickoff_utc": "2026-09-06T13:00:00Z",
    "match_id": "fdorg:559700",
    "recorded_at": "2026-10-20T17:50:20Z",
+   "season": "2026-27"
+  },
+  "premier_league|2026-27|Arsenal|Bournemouth": {
+   "away_goals": 1,
+   "away_team": "Bournemouth",
+   "competition": "premier_league",
+   "date": "2026-12-13",
+   "home_goals": 4,
+   "home_team": "Arsenal",
+   "kickoff_utc": "2026-12-13T14:00:00Z",
+   "match_id": "fdorg:560688",
+   "recorded_at": "2026-12-14T16:20:36Z",
    "season": "2026-27"
   },
   "premier_league|2026-27|Arsenal|Chelsea": {
@@ -5136,6 +5268,18 @@
    "recorded_at": "2026-10-20T17:50:20Z",
    "season": "2026-27"
   },
+  "premier_league|2026-27|Brighton & Hove Albion|Everton": {
+   "away_goals": 1,
+   "away_team": "Everton",
+   "competition": "premier_league",
+   "date": "2026-12-13",
+   "home_goals": 2,
+   "home_team": "Brighton & Hove Albion",
+   "kickoff_utc": "2026-12-13T14:00:00Z",
+   "match_id": "fdorg:560685",
+   "recorded_at": "2026-12-14T16:20:36Z",
+   "season": "2026-27"
+  },
   "premier_league|2026-27|Brighton & Hove Albion|Leeds United": {
    "away_goals": 1,
    "away_team": "Leeds United",
@@ -5254,6 +5398,18 @@
    "kickoff_utc": "2026-10-24T16:30:00Z",
    "match_id": "fdorg:560617",
    "recorded_at": "2026-10-25T06:48:47Z",
+   "season": "2026-27"
+  },
+  "premier_league|2026-27|Coventry City|Aston Villa": {
+   "away_goals": 6,
+   "away_team": "Aston Villa",
+   "competition": "premier_league",
+   "date": "2026-12-13",
+   "home_goals": 0,
+   "home_team": "Coventry City",
+   "kickoff_utc": "2026-12-13T16:30:00Z",
+   "match_id": "fdorg:560687",
+   "recorded_at": "2026-12-14T16:20:36Z",
    "season": "2026-27"
   },
   "premier_league|2026-27|Coventry City|Brighton & Hove Albion": {
@@ -5386,6 +5542,18 @@
    "kickoff_utc": "2026-08-28T19:00:00Z",
    "match_id": "fdorg:560555",
    "recorded_at": "2026-10-20T17:50:20Z",
+   "season": "2026-27"
+  },
+  "premier_league|2026-27|Crystal Palace|Manchester United": {
+   "away_goals": 1,
+   "away_team": "Manchester United",
+   "competition": "premier_league",
+   "date": "2026-12-13",
+   "home_goals": 2,
+   "home_team": "Crystal Palace",
+   "kickoff_utc": "2026-12-13T19:00:00Z",
+   "match_id": "fdorg:560683",
+   "recorded_at": "2026-12-14T16:20:36Z",
    "season": "2026-27"
   },
   "premier_league|2026-27|Crystal Palace|Newcastle United": {
@@ -6348,6 +6516,18 @@
    "recorded_at": "2026-10-26T14:30:46Z",
    "season": "2026-27"
   },
+  "premier_league|2026-27|Sunderland|Nottingham Forest": {
+   "away_goals": 2,
+   "away_team": "Nottingham Forest",
+   "competition": "premier_league",
+   "date": "2026-12-13",
+   "home_goals": 2,
+   "home_team": "Sunderland",
+   "kickoff_utc": "2026-12-13T14:00:00Z",
+   "match_id": "fdorg:560682",
+   "recorded_at": "2026-12-14T16:20:36Z",
+   "season": "2026-27"
+  },
   "premier_league|2026-27|Sunderland|Tottenham Hotspur": {
    "away_goals": 2,
    "away_team": "Tottenham Hotspur",
@@ -7224,6 +7404,18 @@
    "recorded_at": "2026-10-20T17:50:20Z",
    "season": "2026-27"
   },
+  "serie_a|2026-27|Inter Milan|Torino": {
+   "away_goals": 3,
+   "away_team": "Torino",
+   "competition": "serie_a",
+   "date": "2026-12-13",
+   "home_goals": 3,
+   "home_team": "Inter Milan",
+   "kickoff_utc": "2026-12-13T14:00:00Z",
+   "match_id": "fdorg:558495",
+   "recorded_at": "2026-12-14T16:20:36Z",
+   "season": "2026-27"
+  },
   "serie_a|2026-27|Inter Milan|Udinese": {
    "away_goals": 3,
    "away_team": "Udinese",
@@ -7584,6 +7776,18 @@
    "recorded_at": "2026-10-20T17:50:20Z",
    "season": "2026-27"
   },
+  "serie_a|2026-27|Napoli|AC Milan": {
+   "away_goals": 1,
+   "away_team": "AC Milan",
+   "competition": "serie_a",
+   "date": "2026-12-13",
+   "home_goals": 1,
+   "home_team": "Napoli",
+   "kickoff_utc": "2026-12-13T19:45:00Z",
+   "match_id": "fdorg:558489",
+   "recorded_at": "2026-12-14T16:20:36Z",
+   "season": "2026-27"
+  },
   "serie_a|2026-27|Napoli|Bologna": {
    "away_goals": 0,
    "away_team": "Bologna",
@@ -7690,6 +7894,18 @@
    "kickoff_utc": "2026-08-22T18:45:00Z",
    "match_id": "fdorg:558636",
    "recorded_at": "2026-10-20T17:50:20Z",
+   "season": "2026-27"
+  },
+  "serie_a|2026-27|Parma|Fiorentina": {
+   "away_goals": 0,
+   "away_team": "Fiorentina",
+   "competition": "serie_a",
+   "date": "2026-12-13",
+   "home_goals": 1,
+   "home_team": "Parma",
+   "kickoff_utc": "2026-12-13T17:00:00Z",
+   "match_id": "fdorg:558493",
+   "recorded_at": "2026-12-14T16:20:36Z",
    "season": "2026-27"
   },
   "serie_a|2026-27|Parma|Genoa": {
