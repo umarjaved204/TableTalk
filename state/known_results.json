@@ -2100,6 +2100,18 @@
    "recorded_at": "2026-10-20T17:50:20Z",
    "season": "2026-27"
   },
+  "la_liga|2026-27|Espanyol|Celta Vigo": {
+   "away_goals": 1,
+   "away_team": "Celta Vigo",
+   "competition": "la_liga",
+   "date": "2026-12-14",
+   "home_goals": 1,
+   "home_team": "Espanyol",
+   "kickoff_utc": "2026-12-14T20:00:00Z",
+   "match_id": "fdorg:564778",
+   "recorded_at": "2026-12-15T03:59:05Z",
+   "season": "2026-27"
+  },
   "la_liga|2026-27|Espanyol|Deportivo La Coruña": {
    "away_goals": 0,
    "away_team": "Deportivo La Coruña",
@@ -5832,6 +5844,18 @@
    "recorded_at": "2026-12-03T02:59:03Z",
    "season": "2026-27"
   },
+  "premier_league|2026-27|Hull City|Tottenham Hotspur": {
+   "away_goals": 0,
+   "away_team": "Tottenham Hotspur",
+   "competition": "premier_league",
+   "date": "2026-12-14",
+   "home_goals": 2,
+   "home_team": "Hull City",
+   "kickoff_utc": "2026-12-14T20:00:00Z",
+   "match_id": "fdorg:560684",
+   "recorded_at": "2026-12-15T03:59:05Z",
+   "season": "2026-27"
+  },
   "premier_league|2026-27|Ipswich Town|Aston Villa": {
    "away_goals": 2,
    "away_team": "Aston Villa",
@@ -6756,6 +6780,18 @@
    "recorded_at": "2026-10-26T11:30:07Z",
    "season": "2026-27"
   },
+  "serie_a|2026-27|Atalanta|Genoa": {
+   "away_goals": 0,
+   "away_team": "Genoa",
+   "competition": "serie_a",
+   "date": "2026-12-14",
+   "home_goals": 3,
+   "home_team": "Atalanta",
+   "kickoff_utc": "2026-12-14T17:30:00Z",
+   "match_id": "fdorg:558497",
+   "recorded_at": "2026-12-15T03:59:05Z",
+   "season": "2026-27"
+  },
   "serie_a|2026-27|Atalanta|Inter Milan": {
    "away_goals": 4,
    "away_team": "Inter Milan",
@@ -7462,6 +7498,18 @@
    "kickoff_utc": "2026-10-18T18:45:00Z",
    "match_id": "fdorg:558570",
    "recorded_at": "2026-10-20T17:50:20Z",
+   "season": "2026-27"
+  },
+  "serie_a|2026-27|Juventus|Monza": {
+   "away_goals": 2,
+   "away_team": "Monza",
+   "competition": "serie_a",
+   "date": "2026-12-14",
+   "home_goals": 1,
+   "home_team": "Juventus",
+   "kickoff_utc": "2026-12-14T19:45:00Z",
+   "match_id": "fdorg:558496",
+   "recorded_at": "2026-12-15T03:59:05Z",
    "season": "2026-27"
   },
   "serie_a|2026-27|Juventus|Napoli": {
