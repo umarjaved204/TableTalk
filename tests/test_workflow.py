@@ -24,6 +24,7 @@ SITE = ROOT / ".github" / "workflows" / "site.yml"
 DEPLOY_SITE = ROOT / ".github" / "workflows" / "deploy-site.yml"
 DEPLOY = ROOT / "deploy"
 TOKEN = "${{ secrets.CLOUDFLARE_API_TOKEN }}"
+ARTWORK_KEY = "${{ secrets.ARTWORK_DEPLOY_KEY }}"
 
 
 def _load(path: Path) -> dict:
@@ -134,7 +135,15 @@ def test_the_build_job_verifies_the_tip_of_main_and_never_sees_the_token():
     assert workflow["env"]["SITE_URL"] == "https://tabletalk.fyi"
     build = workflow["jobs"]["build-site"]
     assert build["permissions"] == {"contents": "read"}
-    assert "secrets." not in yaml.safe_dump(build) and "environment" not in build
+    assert "environment" not in build
+    # One secret, in one step: the read-only key to the private artwork, used before any
+    # package is installed and not kept afterwards. Never the Cloudflare token.
+    steps = build["steps"]
+    with_secret = [i for i, step in enumerate(steps) if "secrets." in yaml.safe_dump(step)]
+    assert len(with_secret) == 1 and yaml.safe_dump(build).count("secrets.") == 1
+    artwork = steps[with_secret[0]]
+    assert artwork["with"]["ssh-key"] == ARTWORK_KEY and artwork["with"]["persist-credentials"] is False
+    assert with_secret[0] < next(i for i, step in enumerate(steps) if step.get("run") == "npm ci")
     # The tip of main, never the commit the (possibly hours-old) run started on.
     checkout = next(step for step in build["steps"] if "actions/checkout@" in step.get("uses", ""))
     assert checkout["with"]["ref"] == "main"
@@ -199,14 +208,15 @@ def test_every_deploy_ends_with_the_go_live_check_on_the_live_site():
     assert _load(SITE)["env"]["SITE_URL"] == "https://tabletalk.fyi"
 
 
-def test_both_callers_pass_the_cloudflare_token_by_name_and_nothing_else():
+def test_both_callers_pass_the_two_site_secrets_by_name_and_nothing_else():
     # A reusable workflow sees only the secrets its caller passes, even environment secrets:
     # without this the token is an empty string and the deploy silently skips (22 Oct 2026).
     declared = _triggers(_load(SITE))["workflow_call"]["secrets"]
-    assert list(declared) == ["CLOUDFLARE_API_TOKEN"]
+    assert list(declared) == ["CLOUDFLARE_API_TOKEN", "ARTWORK_DEPLOY_KEY"]
     for path in (DAILY, DEPLOY_SITE):
         site = _load(path)["jobs"]["site"]
-        assert site["secrets"] == {"CLOUDFLARE_API_TOKEN": TOKEN}, path.name  # never `inherit`
+        # Never `inherit`.
+        assert site["secrets"] == {"CLOUDFLARE_API_TOKEN": TOKEN, "ARTWORK_DEPLOY_KEY": ARTWORK_KEY}, path.name
 
 
 def test_an_out_of_date_deploy_starts_deploy_site_on_main_without_secrets():
