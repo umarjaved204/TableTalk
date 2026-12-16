@@ -18,6 +18,10 @@ concurrency:
   group: pr-checks-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+# Public artwork only, as every CI build (web/src/identity/art-mode.ts).
+env:
+  TABLETALK_ART: public
+
 jobs:
   checks:
     runs-on: ubuntu-24.04
@@ -61,6 +65,18 @@ jobs:
       - name: Browser tests on the fixture data
         working-directory: web
         run: npx playwright test
+
+      # A second site, built from a simulated next season (teams relegated and
+      # promoted): tests/e2e/rollover.spec.ts. Separate, as it needs its own build.
+      - name: Season-rollover tests on the simulated next season
+        working-directory: web
+        run: npm run test:rollover
+
+      # A third site, with made-up artwork "authorised" and some of it switched
+      # off (src/identity/publication.ts): tests/e2e/artwork.spec.ts.
+      - name: Artwork-switch tests on made-up artwork
+        working-directory: web
+        run: npm run test:artwork
 
       - name: Keep the test results when something fails
         if: failure()

@@ -6,7 +6,12 @@ import { LEAGUES } from "../../src/data/leagues.ts";
 import type { ReadyLeague, TeamRow, Zone } from "../../src/data/models.ts";
 import { formatPlaces } from "../../src/format/number.ts";
 import { formatChance } from "../../src/format/probability.ts";
-import { formatDifference, includesZero, trackRecordLine } from "../../src/format/track-record.ts";
+import {
+  formatDifference,
+  includesZero,
+  trackRecordLine,
+  trackRecordParts,
+} from "../../src/format/track-record.ts";
 import { illustratedSummary } from "../fixtures/illustrated.ts";
 import { REAL, useDataDir } from "./helpers.ts";
 
@@ -117,6 +122,23 @@ describe("one-line track record summary", () => {
 
   it("nothing scored yet", () => {
     expect(trackRecordLine(withBase(null, null, "no scored matches yet", 0))).toBe("No matches scored yet.");
+  });
+
+  it("the home band's two parts are the summary line's own words", () => {
+    expect(trackRecordParts(withBase(null, null, "no scored matches yet", 0))).toEqual({
+      headline: "No matches scored yet",
+      verdicts: null,
+    });
+    expect(trackRecordParts(real())).toEqual({
+      headline: "3 matches scored",
+      verdicts: "Too few to compare yet.",
+    });
+    const parts = trackRecordParts(withBase(...MODEL_BETTER));
+    expect(parts).toEqual({
+      headline: "120 matches scored",
+      verdicts: "Compared with league-average forecasts: model better.",
+    });
+    expect(`${parts.headline}. ${parts.verdicts}`).toBe(trackRecordLine(withBase(...MODEL_BETTER)));
   });
 
   it("too few to compare", () => {

@@ -77,3 +77,64 @@ Contents:
   league-phase-then-bracket format, a European results source, and a way to put
   teams from different leagues on one strength scale.
 - **Later** — API, website. Not in scope here.
+- **Website: season rollover and identity maintenance** (recorded 9 Dec 2026,
+  not started). Clubs change every summer through promotion and relegation, so
+  the club identity library must outlive one season: keep every approved
+  crest permanently, separate a club's identity from the season's league
+  membership, keep club identifiers stable across seasons, reuse approved
+  artwork when a club returns, and design and approve new artwork only for
+  clubs never covered before. Also: keep crests on historical matches and
+  predictions, keep a visitor's favourite when their club leaves the covered
+  leagues (with a fitting message), check active-club coverage automatically,
+  carry theme variants and fingerprints over, keep the public/private artwork
+  safeguards, check the pipeline's existing promoted-team handling, and
+  handle a club's identity changing in a controlled way. Today's 400 approved
+  artwork fingerprints are the baseline for the current library, not a
+  ceiling. Start by checking what the current architecture already supports.
+- **Website: relegation status ("The Drop Zone")** (recorded 9 Dec 2026, an
+  idea, not started; design and thresholds need separate approval). An
+  accessible indicator beside clubs in a relegation fight (for example amber
+  for a relegation battle, red for the automatic relegation places, a
+  distinct mark for a play-off place, and a separate confirmed-relegation
+  mark), opening a popover with the crest, position, relegation and survival
+  chances, points from safety, remaining fixtures, play-off status and any
+  confirmed status. It must keep four things apart: current position,
+  model-estimated risk, play-off position, and mathematically or officially
+  confirmed relegation (a 100% simulated chance is not confirmation). Not
+  colour alone; all eight themes; static site only. Possible places: home
+  league cards, the Your team panel, standings, forecast tables, team pages,
+  historical records.
+- **Website: artwork publication decision** (open, 14 Dec 2026; the owner's).
+  The supplied artwork has private storage and a way into a live build
+  (docs/runbook.md, "Where the supplied artwork is kept"), but none of it is
+  authorised, so the public site shows neutral badges. Showing a club's or a
+  competition's artwork needs a real basis for publishing it, recorded as an
+  entry in `web/src/identity/authorised-artwork.json`. Storing it privately
+  gives no permission, and nor does approving how it looks. The four
+  decorative stadium and goal images are authorised (16 Dec 2026).
+- **Website: font preloads** (recorded 10 Dec 2026, a possible Phase 6
+  performance task, not started). Every page preloads four font files (about
+  95 KB: Barlow Condensed 600, 700 and 800, and Source Sans 3). On a slow
+  connection they share the line with the first images, which is why the
+  team page's 120 px crest (its largest content) paints later than first
+  paint in the private build. Check which weights each page needs before
+  its first paint, and whether some preloads can go, without the title
+  appearing in the fallback face on a first visit.
+- **Website: artwork background suitability** (recorded 11 Dec 2026, widened
+  the same day after the track record page; a Phase 6 audit, not started).
+  Check the approved crests and marks against every background they sit on:
+  club-coloured hero bands, cards, standings and statistics tables and match
+  cards, in every theme. On the track record page's cards, 43 crest and theme
+  pairs measure under the 3:1 guide by the diagnostic below (lowest: Lazio on
+  Programme, 1.77:1); no competition mark does. Use the approved variants
+  first, then a restrained neutral surface; never recolour or redraw approved
+  artwork. First known case, on club bands: the team page's band shows the
+  league's 24 px mark in its dark-background variant. The approved red La
+  Liga mark has no variant, and on four club bands its artwork suitability
+  diagnostic (the 90th-percentile pixel contrast between the mark and the
+  band behind it; a diagnostic, not a WCAG certification) falls just under
+  the 3:1 guide for meaningful graphics: Athletic Bilbao 2.84:1, Real
+  Sociedad 2.93:1, Espanyol 2.94:1, Rayo Vallecano 2.94:1. Investigate first
+  whether a restrained neutral surface behind the mark helps without
+  changing the approved artwork or departing materially from the design; a
+  new artwork variant would need separate artistic approval.

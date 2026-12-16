@@ -10,10 +10,11 @@ test.describe("a team page with numbers (Premier League, with history)", () => {
 
   test("explanations are body size", async ({ page }) => {
     for (const selector of [
-      'section[aria-labelledby="now-heading"] .note',
+      "#outlook .intro",
+      "#key-numbers .key-note",
       "figure.finishing .intro",
       "figure.finishing .key",
-      ".match-key",
+      "#trends .intro",
     ]) {
       const size = await page
         .locator(selector)
@@ -45,24 +46,56 @@ test.describe("a team page with numbers (Premier League, with history)", () => {
     await expect(crumbs.locator("[aria-current]")).toHaveCount(1);
   });
 
-  test("record, Proj. pts with range, and every zone's chance, as scoreboard tiles", async ({ page }) => {
+  test("the club's band: place, record, projected points with range; every zone's chance as a tile", async ({
+    page,
+  }) => {
     await expect(page.getByRole("heading", { level: 1, name: "Brentford", exact: true })).toBeVisible();
-    const now = page.getByRole("region", { name: "Now and projected" });
-    const tile = (label: string) =>
-      now.locator(".tile").filter({ has: page.locator("dt", { hasText: label }) });
-    await expect(tile("Position").locator(".v")).toHaveText("4th");
-    await expect(tile("Proj. pts").locator(".s")).toHaveText(/^range \d+–\d+$/);
-    await expect(tile("Points").locator(".s")).toHaveText("won 2, drawn 3, lost 0");
-    // The second list of tiles, labelled by its "Chances" heading.
-    await expect(now.locator('dl[aria-labelledby="chances-heading"] .tile')).toHaveCount(5);
-    await expect(tile("Relegation").locator(".s")).toHaveText("18th–20th");
-    // Scoreboard digits: the "%" at half size, in its own element.
-    await expect(tile("Top four").locator(".v")).toHaveText("22%");
-    await expect(tile("Top four").locator(".v small")).toHaveText("%");
+    const band = page.locator(".team-band");
+    await expect(band).toHaveAttribute("data-club", "brentford");
+    await expect(band.locator(".place")).toHaveText("4th of 20");
+    const figure = (label: string) =>
+      band.locator(".figures div").filter({ has: page.locator("dt").getByText(label, { exact: true }) });
+    await expect(figure("Points").locator("dd")).toHaveText(/^\d+$/);
+    await expect(figure("W – D – L").locator("dd")).toHaveText("2 – 3 – 0");
+    await expect(
+      band
+        .locator(".figures div")
+        .filter({ has: page.locator("dt", { hasText: "Projected points" }) })
+        .locator("dt .range"),
+    ).toHaveText(/^\(\d+–\d+\)$/);
+    // Season outlook: one tile per zone in the league's data.
+    const tiles = page.locator("#outlook .tile");
+    await expect(tiles).toHaveCount(5);
+    await expect(tiles.filter({ has: page.locator("dt", { hasText: "Top four" }) }).locator("dd")).toHaveText(
+      "22%",
+    );
+    await expect(page.locator("#outlook .what-means")).toContainText(
+      /finished \d+(st|nd|rd|th) in about [\d,]+ of the/,
+    );
+  });
+
+  test("section links go to their sections (in-page links, not tabs)", async ({ page }) => {
+    const nav = page.getByRole("navigation", { name: "Brentford page sections" });
+    await expect(nav.getByRole("link")).toHaveText(["Overview", "Matches", "Trends", "Statistics"]);
+    for (const [name, id] of [
+      ["Overview", "outlook"],
+      ["Matches", "matches"],
+      ["Trends", "trends"],
+      ["Statistics", "key-numbers"],
+    ] as const) {
+      await expect(nav.getByRole("link", { name })).toHaveAttribute("href", `#${id}`);
+      await expect(page.locator(`#${id}`)).toHaveCount(1);
+    }
+    await expect(page.getByRole("tab")).toHaveCount(0);
+    // The section in view is marked: Overview at the top, Statistics after following its link.
+    await expect(nav.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "location");
+    await nav.getByRole("link", { name: "Statistics" }).click();
+    await expect(nav.getByRole("link", { name: "Statistics" })).toHaveAttribute("aria-current", "location");
+    await expect(nav.locator("[aria-current]")).toHaveCount(1);
   });
 
   test("finishing positions: a bar per position, 'Most likely' matches the table", async ({ page }) => {
-    const chart = page.getByRole("figure", { name: "Finishing position" });
+    const chart = page.getByRole("figure", { name: "Where could Brentford finish?" });
     await expect(chart.locator("rect.bar")).toHaveCount(20);
     await expect(chart.locator("rect.bar.likely")).toHaveCount(1);
     await chart.getByText("Show the numbers").click();
@@ -78,16 +111,42 @@ test.describe("a team page with numbers (Premier League, with history)", () => {
       text.startsWith("<") ? 0 : text.startsWith(">") ? 100 : parseInt(text, 10);
     const best = cells.reduce((a, b) => (value(b[1]!) > value(a[1]!) ? b : a));
     await expect(chart.locator("p.likely")).toHaveText(`Most likely: ${best[0]} (${best[1]})`);
-    // Zone bands, and the table names each position's zone.
-    await expect(chart.locator("rect.band")).toHaveCount(4);
+    // Zone bands (the title shown by its bar instead, green as in the
+    // design), every zone in the key, and the table names each position's zone.
+    await expect(chart.locator("rect.band")).toHaveCount(3);
+    await expect(chart.locator("rect.bar.title")).toHaveCount(1);
+    await expect(chart.locator("rect.bar").first()).toHaveClass(/\btitle\b/);
+    await expect(chart.locator(".key li")).toHaveCount(4);
+    await expect(chart.locator(".key li").first()).toHaveText("Title (1st)");
     await expect(rows.first().locator("td").nth(1)).toHaveText("Title");
     await expect(rows.last().locator("td").nth(1)).toHaveText("Relegation");
   });
 
-  test("chances over time: a panel per zone and projected points, with the numbers", async ({ page }) => {
+  test("chances over time: one chart, a choice of every zone and projected points, with the numbers", async ({
+    page,
+  }) => {
     const trend = page.getByRole("region", { name: "Chances over time" });
     await expect(trend.locator("[data-race-too-early]")).toHaveCount(0);
-    await expect(trend.locator(".panel")).toHaveCount(4); // title, top four, relegation, projected points
+    const pick = trend.getByRole("combobox", { name: "Chart shows" });
+    // Every zone in the league's data, then projected points (on its own, points scale).
+    await expect(pick.locator("option")).toHaveText([
+      "Win the title",
+      "Top four (1st–4th)",
+      "Top five (1st–5th)",
+      "Top half (1st–10th)",
+      "Relegation (18th–20th)",
+      "Projected points",
+    ]);
+    const shown = trend.locator("figure.metric:visible");
+    await expect(shown).toHaveCount(1);
+    await expect(shown).toHaveAttribute("data-metric", "title");
+    await expect(shown.locator(".scale span").first()).toHaveText("100%");
+    await pick.selectOption({ label: "Projected points" });
+    await expect(shown).toHaveAttribute("data-metric", "points");
+    await expect(shown.locator(".scale span").first()).toHaveText(/^\d+$/); // points, not a percentage
+    await expect(shown.locator("figcaption")).toContainText(/points? since/);
+    await pick.selectOption({ label: "Relegation (18th–20th)" });
+    await expect(shown.locator("figcaption")).toContainText(/percentage points? since|now\./);
     await trend.getByText("Show the numbers").click();
     // One row per round of results: the test data's last two updates share results up to 20 Sep.
     await expect(trend.locator("tbody tr")).toHaveCount(5);
@@ -96,6 +155,8 @@ test.describe("a team page with numbers (Premier League, with history)", () => {
       "Results up to",
       "Title",
       "Top four",
+      "Top five",
+      "Top half",
       "Relegation",
       "Proj. pts",
     ]);
@@ -105,7 +166,7 @@ test.describe("a team page with numbers (Premier League, with history)", () => {
     for (const name of ["Next matches", "Recent matches"]) {
       const cards = page.getByRole("region", { name }).locator("[data-match]");
       expect(await cards.count(), name).toBeGreaterThan(0);
-      expect(await cards.count(), name).toBeLessThanOrEqual(5);
+      expect(await cards.count(), name).toBeLessThanOrEqual(name === "Next matches" ? 3 : 5);
       for (const teams of await cards.evaluateAll((els) => els.map((e) => e.getAttribute("data-teams")))) {
         expect(teams?.split(" ")).toContain("brentford");
       }
@@ -121,7 +182,7 @@ test("too early, provisional and older numbers (Ligue 1)", async ({ page }) => {
   await expect(page.getByText("Last night's update failed for this league")).toBeVisible();
   // An 18-team league: 18 bars, and the play-off place has its own band.
   await expect(page.locator("rect.bar")).toHaveCount(18);
-  await expect(page.locator(".key")).toContainText("Play-off place (16th)");
+  await expect(page.locator("figure.finishing .key")).toContainText("Play-off place (16th)");
 });
 
 for (const [path, name, message] of [

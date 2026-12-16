@@ -2,11 +2,12 @@
 
 Two kinds:
 
-| Kind                       | Command                 | What it runs against                                                                |
-| -------------------------- | ----------------------- | ----------------------------------------------------------------------------------- |
-| Unit (Vitest)              | `npm test`              | The data layer, formatting helpers and theme files, directly                        |
-| Browser (Playwright + axe) | `npm run test:e2e`      | A **built** test site, served as plain files                                        |
-| Season rollover            | `npm run test:rollover` | A second built site, from a simulated next season (`playwright.rollover.config.ts`) |
+| Kind                       | Command                 | What it runs against                                                                              |
+| -------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------- |
+| Unit (Vitest)              | `npm test`              | The data layer, formatting helpers and theme files, directly                                      |
+| Browser (Playwright + axe) | `npm run test:e2e`      | A **built** test site, served as plain files                                                      |
+| Season rollover            | `npm run test:rollover` | A second built site, from a simulated next season (`playwright.rollover.config.ts`)               |
+| Artwork switch             | `npm run test:artwork`  | A third, with made-up artwork "authorised" and some switched off (`playwright.artwork.config.ts`) |
 
 ## Fixtures
 
@@ -106,6 +107,12 @@ Tests for stale data and kick-offs move the clock on.
 - `home.test.ts`: the home cards' values for every real league (including the
   play-off place), ties, never 0%/100%, and the one-line track record wording
   (difference ± 95% interval; "no detectable difference" when it includes zero).
+- `track-record.spec.ts` (browser tests): the track record page's two verdict
+  panels are the same size and style in every theme, both on a 360 × 740
+  phone's first screen; early-evidence labels; every column, count and all 50
+  matches present; the "Show N more" disclosure (7, 10, 17 and 50 matches),
+  by keyboard and without JavaScript, with no crest fetched before it opens;
+  and every data state (fixtures/track-record-states.ts) checked with axe.
 - `track-record-view.test.ts`: the track record page's model in each state
   (empty, a few matches, mature), when the calibration chart shows, the 50
   latest scored matches, and the comparison wording (difference ± interval,
@@ -117,8 +124,25 @@ Tests for stale data and kick-offs move the clock on.
 - `fonts.test.ts`: the font subsets (Latin and Latin Extended) cover every
   team name in the real data and names like Mönchengladbach, Alavés and
   Ołeksandr; no other subsets or .woff files are declared.
+- `artwork-policy.test.ts`: switching artwork off and authorising it: the order
+  of the rules, every kind of mistake, dates, and real builds with made-up
+  artwork (`fixtures/synthetic-artwork.ts`), including that the finished
+  build's own check agrees. Nothing real is authorised by any test.
+- `artwork.spec.ts` (`npm run test:artwork`): the same on a whole site: the
+  right picture for every club and competition on every kind of page, and
+  nothing of a switched-off one in any file.
+- `build-contents.test.ts`: the contents check accepts the site's own files and
+  refuses everything else: artwork re-encoded, renamed, embedded in text or put
+  in place of an icon; unknown drawings; test-only pages in a public or private
+  build; review documents and reports; a private page without its marker. Also
+  that exactly four decorative scenes are authorised, byte for byte, and that
+  the repository tracks no private file under any name.
 - `check-build.test.ts`: the build check catches a local address in a page,
   a .woff file, and a Cyrillic, Greek or Vietnamese subset.
+- `lighthouse-args.test.ts`: `npm run lighthouse` measures the folder it is
+  given, wherever it is among the options (until 9 Dec 2026 a folder named
+  first was ignored and `dist/` measured instead), stops on a folder that
+  doesn't exist, and measures only the live site with `--live`.
 - `themes.test.ts`: every theme defines every token; each theme is in exactly
   one data-colour set; the full WCAG 2.2 AA contrast report, recomputed from
   the CSS files (a failing theme fails the run); the inline theme script is
@@ -169,6 +193,19 @@ Tests for stale data and kick-offs move the clock on.
 | Numbers tables: one row per round of results                                   | `race.test.ts`                        | `pages.spec.ts`, `team-pages.spec.ts`         |
 | Heatmap: runs of blank cells merged                                            | `heat.test.ts`                        | `a11y-matrix`                                 |
 | No layout shift with every font 1.5 s late; out-of-date warning at first paint | `favourite-core.test.ts` (`staleCss`) | `layout-shift.spec.ts`                        |
+
+**Artwork against club bands** (`scripts/artwork-suitability.mjs`, run by
+hand, not in CI): a diagnostic, separate from checking which file loads at
+which size. On every club's team page, in Matchday, Floodlights, High
+Contrast and System (light and dark device), the band's crest and league mark
+are photographed shown and hidden; the 90th percentile of the contrast
+between the artwork's own pixels and the band behind them is compared with
+WCAG's 3:1 guide for meaningful graphics. It is not a WCAG certification.
+Run it on a private build (`TABLETALK_ART=private`) for the supplied artwork:
+`node scripts/artwork-suitability.mjs <build folder> [report.json]`. On 10-11
+Dec 2026: 480 crest measurements, none below 3:1; 480 league-mark
+measurements, 16 below (the La Liga mark on four club bands, recorded in
+`docs/limitations.md`).
 
 ## Motion (`e2e/animations.spec.ts`)
 
@@ -307,6 +344,79 @@ screenshots of each step, the page's DOM, console and network. Open it with
 **no retries** on purpose: a test that fails once and passes on a retry is
 still reported as failed, so an intermittent problem (such as the one seen once
 on the Pixel 7 landscape profile) is never hidden.
+
+Recorded failures still open (kept as they happened, not retried away):
+
+- **WebKit page crash in the crossfade test, 9 Dec 2026** (home page
+  redesign, local full run: 866 passed, 4 skipped as designed, 1 failed).
+  WebKit's page process crashed ("Page crashed") while going Back to the home
+  page in the `desktop-webkit` page-crossfade test. Not reproduced: the test
+  passed 40 times out of 40 on its own. Under heavy parallel load (8 workers,
+  the WebKit motion tests 4 times over, 332 tests), the commit before the
+  redesign had 4 timeouts and the redesign 6, with no crash in either. So
+  load explains the timeouts, but neither run shows the crash was caused by
+  the environment, or rules out a small effect of the redesign. Accepted as
+  an unreproduced limitation for that review.
+
+  **It came back, and was reproduced, on 11 Dec 2026** (artwork switch, local
+  full run: 943 passed, 4 skipped as designed, 1 failed). The 390 px
+  page-crossfade test crashed this time while opening the league page from the
+  link ("Navigation failed because page crashed"). Compared with the commit
+  before the branch, the crossfade test at both widths, in WebKit:
+  - One long block each, 6 workers, 80 tests a side: 41 failed before the
+    branch and 52 on it, crashes and 30-second timeouts on both, with 28 crash
+    messages each. Not a fair comparison: the machine's speed changed between
+    and during the blocks (the same test took from 5 to 41 seconds).
+  - Short alternating blocks, half with 1 worker and half with 6, 160 tests a
+    side: 2 failed before the branch, both crashes, and 0 on it.
+
+  So the crash is intermittent and was there before the artwork switch. Its
+  root cause is not established. Windows logged crashes of the computer's
+  antivirus service during several of these runs: a possible factor in the
+  environment, not a shown cause. Nothing in the animations or the tests was
+  changed. The final full run, with other programs closed: 944 passed, 0
+  failed, 4 skipped as designed. If it comes back, keep the trace and compare
+  with the commit before, in alternating blocks.
+
+- **Keyboard walk timeout, 11 Dec 2026** (artwork switch, second local full
+  run: 943 passed, 4 skipped as designed, 1 failed). A separate failure: the
+  walk at 1440 px on `/bundesliga/matches/` was still pressing Tab at the
+  30-second limit, with no failed assertion. The same test on the same code
+  took 11 seconds in the run before and passed in the final run above.
+
+- **Seven desktop-Chrome timeouts, 10 Dec 2026** (team page redesign, local
+  full run: 883 passed, 7 failed, 4 skipped as designed). Keyboard walks and
+  accessibility-matrix runs on the league and matches pages ran past the
+  30-second limit inside `page.evaluate`, with no failed assertion; all seven
+  passed on their own. Controlled comparison of the 13 heaviest of those tests:
+  the branch 99 and 118 s, the commit before it (a worktree in the temporary
+  folder) 80 and 88 s, and the branch again with its test output moved to the
+  temporary folder 84 s. The pages themselves loaded and scanned with axe in
+  the same time on both builds (3.3-3.6 s). The evidence points to file
+  contention when every test's trace is written into `test-results/` inside
+  the project folder, which the computer's security software scans; it does
+  not isolate the exact cause. Final full run with the output in the
+  temporary folder: 897 passed, 0 failed, 0 flaky, 4 skipped as designed.
+
+Recorded failures since fixed:
+
+- **Thirteen phone failures on the track record page, 11 Dec 2026** (track
+  record redesign, first local full run: 930 passed, 13 failed, 4 skipped as
+  designed). Three causes. The page's new table boxes lacked the `scroll`
+  class that marks a deliberate sideways scroller: added. A club name on two
+  lines overlapped the next club's link: a real fault, fixed with padding.
+  The layout audit measured links inside a closed `<details>`, which can't be
+  seen or tapped, as covering the footer: it now skips them, and
+  `mobile.spec.ts` audits each page a second time with every disclosure open,
+  so more is checked than before. Final full run: 944 passed, 0 failed, 4
+  skipped as designed.
+
+**Controlled local verification:** for a full run whose timing matters, write
+Playwright's output outside the project folder, changing nothing else (no
+test, timeout, retry or skip changes):
+`./node_modules/.bin/playwright test --output=<a temporary folder>`. Compare
+with another commit only when both write to the same kind of place. CI is
+unaffected (its runners don't scan the files).
 
 `unit/encoding.test.ts` checks that every source file is clean UTF-8 (no
 byte-order mark, no garbled characters).

@@ -30,9 +30,9 @@
 //      without flicker when the pointer rests on the name's bottom edge;
 //      other links on the card don't; a pressed button shrinks to 97%. With
 //      reduced motion the shadow still appears and nothing moves.
-//  10. Pitch lines (index.astro): drawn once on the home page, finished in
-//      0.6 s, and never over the heading or intro text at any width (hidden
-//      below 768px).
+//  10. Home hero artwork (index.astro): the stadium drawing (page-home
+//      replaced the drawn pitch) is still, never over the heading or intro
+//      text at any width, and hidden below 768px.
 //
 // Each run also fails on any Content Security Policy violation, with one
 // narrow exception: WebKit (Playwright's Windows build) refuses its own
@@ -501,6 +501,69 @@ async function viewTransition(page: Page, timeout = 2000): Promise<Fade[]> {
   return handle ? ((await handle.jsonValue()) as Fade[]) : [];
 }
 
+/** From now on, records inside the page the animations of the next view
+ *  transition at the moment it is ready: its pseudo-elements exist and its
+ *  animations are created but have not run a frame. A 240 ms fade can be over
+ *  before the test's first look on a busy machine (polling after the click
+ *  missed it about once in 20 runs); this record can't miss it. The site's
+ *  own startViewTransition still runs, unchanged: the wrapper only listens.
+ *  A transition the browser skips is recorded with the reason. */
+async function armViewTransition(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    type Recorded = { pseudo: string; changing: string[]; endTime: number }[] | { skipped: string };
+    const w = window as unknown as { __fade: Promise<Recorded | null> };
+    const start = document.startViewTransition as typeof document.startViewTransition | undefined;
+    w.__fade = new Promise((resolve) => {
+      if (typeof start !== "function") {
+        resolve(null);
+        return;
+      }
+      document.startViewTransition = ((...args: Parameters<typeof start>) => {
+        document.startViewTransition = start; // only the next transition
+        const transition = start.apply(document, args);
+        transition.ready.then(
+          () =>
+            resolve(
+              document
+                .getAnimations()
+                .filter((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith("::view-transition"))
+                .map((a) => {
+                  const effect = a.effect as KeyframeEffect;
+                  const frames = effect.getKeyframes() as Record<string, unknown>[];
+                  const keys = [...new Set(frames.flatMap((frame) => Object.keys(frame)))].filter(
+                    (key) => !["offset", "computedOffset", "easing", "composite"].includes(key),
+                  );
+                  return {
+                    pseudo: effect.pseudoElement ?? "",
+                    changing: keys.filter(
+                      (key) => new Set(frames.map((frame) => String(frame[key]))).size > 1,
+                    ),
+                    endTime: Number(effect.getComputedTiming().endTime ?? 0),
+                  };
+                }),
+            ),
+          (error: unknown) => resolve({ skipped: String(error) }),
+        );
+        return transition;
+      }) as typeof document.startViewTransition;
+      window.setTimeout(() => resolve(null), 10_000);
+    });
+  });
+}
+
+/** The view transition armed by armViewTransition (waits for it, up to 10 s):
+ *  its animations, or [] if none started. A skipped transition fails here
+ *  with the browser's reason. */
+async function armedViewTransition(page: Page): Promise<Fade[]> {
+  const recorded = await page.evaluate(
+    () => (window as unknown as { __fade: Promise<Fade[] | { skipped: string } | null> }).__fade,
+  );
+  if (recorded && "skipped" in recorded) {
+    expect(recorded.skipped, "the browser skipped the view transition").toBe("");
+  }
+  return Array.isArray(recorded) ? recorded : [];
+}
+
 const theme = (page: Page) =>
   page.evaluate(() => ({
     theme: document.documentElement.dataset["theme"],
@@ -512,8 +575,9 @@ test.describe("theme crossfade", () => {
   test("choosing a theme in Appearance crossfades to it, opacity only", async ({ page, browserName }) => {
     const collected = await open(page, "/", 1280);
     await page.locator("[data-open-appearance]").click();
+    await armViewTransition(page);
     await page.locator("#theme-floodlights").check();
-    const fade = await viewTransition(page);
+    const fade = await armedViewTransition(page);
     expect(fade.length, "the page crossfaded").toBeGreaterThan(0);
     const groups = new Set(fade.map((f) => f.pseudo).filter((p) => p.startsWith("::view-transition-group")));
     expect([...groups], "only the whole page, no element moves on its own").toEqual([
@@ -716,6 +780,20 @@ const card = (page: Page) =>
     };
   });
 
+/** Waits for the card to reach exactly this state (and fails if it never
+ *  does). Not a fixed time: twice on a busy CI machine (December 2026) the
+ *  browser hardly drew for 400 ms, so the 200 ms lift was still at its start. */
+const reaches = (page: Page, state: Awaited<ReturnType<typeof card>>, message: string) =>
+  expect
+    .poll(
+      async () => {
+        const now = await card(page);
+        return { ...now, transform: flat(now.transform) };
+      },
+      { message },
+    )
+    .toEqual(state);
+
 /** The card's state on each of the next `frames` frames. */
 const cardOverFrames = (page: Page, frames: number) =>
   page.evaluate(async (count) => {
@@ -746,17 +824,14 @@ test.describe("card hover and button press", () => {
       moving.filter((a) => a.properties.some((p) => p !== "transform" && p !== "opacity")),
       "only transform and opacity",
     ).toEqual([]);
-    await page.waitForTimeout(400);
-    expect(await card(page)).toEqual({ transform: LIFTED, shadow: "1", hovered: true });
+    await reaches(page, { transform: LIFTED, shadow: "1", hovered: true }, "the name: lifted");
 
     await page.locator(".cards li .fav-name").first().hover();
-    await page.waitForTimeout(400);
-    const other = await card(page);
-    expect({ ...other, transform: flat(other.transform) }, "another link on the card: no lift").toEqual({
-      transform: "none",
-      shadow: "0",
-      hovered: false,
-    });
+    await reaches(
+      page,
+      { transform: "none", shadow: "0", hovered: false },
+      "another link on the card: no lift",
+    );
   });
 
   test("a pointer resting on the name's bottom edge keeps the card lifted, without flicker", async ({
@@ -773,7 +848,7 @@ test.describe("card hover and button press", () => {
     expect(new Set(await cardOverFrames(page, 10)), "below the name").toEqual(new Set(["none not hovered"]));
     // Just inside its bottom edge: lifted, and it stays that way on every frame.
     await page.mouse.move(x, bottom - 1);
-    await page.waitForTimeout(400);
+    await reaches(page, { transform: LIFTED, shadow: "1", hovered: true }, "on the bottom edge: lifted");
     expect(new Set(await cardOverFrames(page, 30)), "on the bottom edge").toEqual(
       new Set([`${LIFTED} hovered`]),
     );
@@ -793,6 +868,8 @@ test.describe("card hover and button press", () => {
   test("a pressed button shrinks to 97%", async ({ page }) => {
     await open(page, "/", 1280);
     const button = page.locator('[data-fav-action="open-picker"][data-league="premier_league"]');
+    // The prompt is after the league cards (page-home): bring it on screen first.
+    await button.scrollIntoViewIfNeeded();
     const box = await button.boundingBox();
     if (!box) throw new Error("no league button");
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -804,15 +881,15 @@ test.describe("card hover and button press", () => {
   });
 });
 
-/** Whether the home page's pitch shows, and every line of intro text it overlaps. */
-const pitchClearance = (page: Page) =>
+/** Whether the home page's hero artwork shows, and every line of intro text it overlaps. */
+const artClearance = (page: Page) =>
   page.evaluate(() => {
-    const pitch = document.querySelector(".intro .pitch");
-    if (!pitch) throw new Error("no pitch");
-    const box = pitch.getBoundingClientRect();
-    const shown = getComputedStyle(pitch).display !== "none" && box.width > 0;
+    const art = document.querySelector(".hero-art");
+    if (!art) throw new Error("no hero artwork");
+    const box = art.getBoundingClientRect();
+    const shown = getComputedStyle(art).display !== "none" && box.width > 0;
     const overlaps: string[] = [];
-    for (const el of document.querySelectorAll(".intro > :not(.pitch)")) {
+    for (const el of document.querySelectorAll(".hero .intro > *")) {
       const range = document.createRange();
       range.selectNodeContents(el);
       for (const line of range.getClientRects()) {
@@ -828,38 +905,33 @@ const pitchClearance = (page: Page) =>
     return { shown, overlaps };
   });
 
-test.describe("pitch lines", () => {
-  test("the home page's pitch draws once, finished in 0.6 s, transform and opacity only", async ({
-    page,
-  }) => {
+test.describe("home hero artwork", () => {
+  test("the stadium drawing is still: no animation on it", async ({ page }) => {
     await open(page, "/", 1280);
-    const lines = (await running(page)).filter((a) => ["draw-x", "draw-y", "open-out"].includes(a.name));
-    expect(lines.length, "all 9 parts of the pitch are drawn").toBe(9);
-    expect(
-      lines.filter((a) => a.properties.some((p) => p !== "transform" && p !== "opacity")),
-      "only transform and opacity",
-    ).toEqual([]);
-    expect(
-      lines.filter((a) => a.iterations !== 1),
-      "once",
-    ).toEqual([]);
-    expect(Math.max(...lines.map((a) => a.endTime)), "finished in 0.6 s").toBe(600);
+    const onArt = await page.evaluate(
+      () =>
+        document.getAnimations().filter((a) => {
+          const target = (a.effect as KeyframeEffect | null)?.target;
+          return target instanceof Element && !!target.closest(".hero-art");
+        }).length,
+    );
+    expect(onArt).toBe(0);
   });
 
   for (const width of [320, 390, 767, 768, 1024, 1280, 1920]) {
-    test(`${width}px: the pitch is clear of the heading and intro text`, async ({ page }) => {
+    test(`${width}px: the artwork is clear of the heading and intro text`, async ({ page }) => {
       await open(page, "/", width);
-      const { shown, overlaps } = await pitchClearance(page);
+      const { shown, overlaps } = await artClearance(page);
       expect(shown, width < 768 ? "hidden below 768px" : "shown from 768px").toBe(width >= 768);
       expect(overlaps, "no overlap with any line of text").toEqual([]);
     });
   }
 
   for (const width of [768, 1280]) {
-    test(`${width}px, text at 200%: the pitch is clear of the heading and intro text`, async ({ page }) => {
+    test(`${width}px, text at 200%: the artwork is clear of the heading and intro text`, async ({ page }) => {
       await open(page, "/", width);
       await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
-      const { overlaps } = await pitchClearance(page);
+      const { overlaps } = await artClearance(page);
       expect(overlaps, "no overlap with any line of text").toEqual([]);
     });
   }
@@ -900,13 +972,40 @@ test.describe("reduced motion", () => {
 
   test("the team page's Make this my team shows the star without a pop", async ({ page }) => {
     await open(page, "/premier-league/arsenal/", 1280);
+    // Record, in the page, each time data-fav-just-saved is added or removed,
+    // with the page's own clock. The attribute lives for 2 s from the click,
+    // and in WebKit the click and the two checks below can take longer than
+    // that between them, so looking for it afterwards found it already gone
+    // (it failed about 12 runs in 20 on Windows, the same on redesign before
+    // this change). The record shows what happened however long the test's
+    // own steps take.
+    await page.evaluate(() => {
+      const log: { set: boolean; at: number }[] = [];
+      (window as unknown as { __justSaved: typeof log }).__justSaved = log;
+      new MutationObserver(() =>
+        log.push({
+          set: document.documentElement.hasAttribute("data-fav-just-saved"),
+          at: performance.now(),
+        }),
+      ).observe(document.documentElement, { attributes: true, attributeFilter: ["data-fav-just-saved"] });
+    });
     await page.locator('[data-fav-action="choose-this"]').click();
     expect(await running(page), "no animation with reduced motion").toEqual([]);
-    expect(await stars(page.locator(".team-head h1")), "the star shows").toBe(1);
-    // No pop means no animationend: the 2 s fallback removes the attribute.
-    const root = page.locator("html");
-    await expect(root).toHaveAttribute("data-fav-just-saved", "");
-    await expect(root).not.toHaveAttribute("data-fav-just-saved", "", { timeout: 4000 });
+    expect(await stars(page.locator(".team-band h1")), "the star shows").toBe(1);
+    // The attribute was set once and then removed: with no pop there is no
+    // animationend, so it is the 2 s fallback timer that removes it. The
+    // record's times can lag the change itself by a frame or more, so the
+    // check is that it lived well past the 420 ms a pop would take, not 2 s
+    // to the millisecond.
+    const record = () =>
+      page.evaluate(() => (window as unknown as { __justSaved: { set: boolean; at: number }[] }).__justSaved);
+    await expect
+      .poll(async () => (await record()).map((change) => change.set), { timeout: 4000 })
+      .toEqual([true, false]);
+    const [added, removed] = await record();
+    const lived = (removed?.at ?? 0) - (added?.at ?? 0);
+    expect(lived, "removed by the 2 s fallback, not by an animation ending").toBeGreaterThanOrEqual(1000);
+    expect(lived, "removed by the 2 s fallback, not by an animation ending").toBeLessThan(3500);
   });
 
   test("choosing a theme changes it at once, without a crossfade", async ({ page }) => {

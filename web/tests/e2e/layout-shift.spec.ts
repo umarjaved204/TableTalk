@@ -23,6 +23,8 @@ const PAGES = [
   "/ligue-1/",
   "/track-record/",
   "/methodology/",
+  "/about/",
+  "/404/",
 ];
 const MAX_SHIFT = 0.005;
 
@@ -68,6 +70,17 @@ for (const width of [390, 1280]) {
         expect(total, moved.join("; ")).toBeLessThan(MAX_SHIFT);
       });
     }
+  });
+}
+
+// The times' lost "UTC" must never save a whole line, which would pull the
+// matches up (it did at 412px, where the sentence with the prediction time
+// wrapped just before "UTC"). Where text wraps depends on the width.
+for (const width of [320, 360, 375, 412, 430, 600, 768, 900, 1024, 1448]) {
+  test(`matches page at ${width}px: rewriting the times moves no line`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const { total, moved } = await shiftDuringLoad(page, "/premier-league/matches/");
+    expect(total, moved.join("; ")).toBeLessThan(MAX_SHIFT);
   });
 }
 

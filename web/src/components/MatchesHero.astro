@@ -1,0 +1,235 @@
+---
+// The top of a league's matches page, after the league page's (LeagueHero,
+// from the owner's league page design), without its photograph (approved
+// plan, December 2026: the matches page is a list to work through): the
+// league pills (to each league's matches page), the league's mark (48 px)
+// beside "<league> matches" and the season in heavy capitals, a line on
+// what the page shows, when the numbers were made (with any warning about
+// them), and a "How to read the cards" box: what each number on a match
+// card means.
+//
+// Its styles are its own, kept in step with LeagueHero's by hand: shared
+// between the two pages they would make the shared stylesheet too large to
+// be inlined (see the league page's styles). league-design.spec.ts checks
+// that the two pages draw the pills, title and box alike.
+import type { ReadyLeague } from "../data/models.ts";
+import LeagueMark from "./LeagueMark.astro";
+import LeagueSwitcher from "./LeagueSwitcher.astro";
+import Notice from "./Notice.astro";
+import UpdatedStamp from "./UpdatedStamp.astro";
+
+interface Props {
+  data: ReadyLeague;
+}
+const { data } = Astro.props;
+const { league } = data;
+const season = data.season.replace("-", "–");
+---
+
+<div class="matches-hero">
+  <div class="container hero-inner">
+    <LeagueSwitcher current={league.slug} section="matches/" variant="pills" />
+    <div class="intro">
+      <h1 class="title">
+        <LeagueMark slug={league.slug} name={league.name} size={48} />
+        <span class="words">
+          <span class="name">{league.name} matches</span> <span class="season">{season}</span>
+        </span>
+      </h1>
+      <p class="lede">
+        Predictions for the next four weeks of matches, and how the last four weeks' locked predictions turned
+        out.
+      </p>
+      <UpdatedStamp
+        generatedAt={data.generatedAt}
+        dataThrough={data.dataThrough}
+        runStatus={data.runStatus}
+        resultsComplete={data.resultsComplete}
+      />
+      {data.provisional && (
+        <Notice title="Provisional" tone="warn">
+          <p>The table includes a result that is not confirmed yet.</p>
+        </Notice>
+      )}
+      {data.notices.map((notice) => (
+        <Notice title="Note">
+          <p>{notice}</p>
+        </Notice>
+      ))}
+    </div>
+    <section class="how" aria-labelledby="how-heading">
+      <h2 id="how-heading">
+        <svg class="info-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 10.5v6.5"></path>
+          <circle class="dot" cx="12" cy="7.3" r="1.3"></circle>
+        </svg>
+        How to read the cards
+      </h2>
+      <p class="match-key">
+        Each side's percentage and the draw's are the chances of each result. The most likely score is the
+        single likeliest score, with its chance; it can be a draw even when one team is favoured. Expected
+        goals (xG) is the average number of goals the model expects each team to score. In Recent, ✓ marks
+        what happened.
+      </p>
+    </section>
+  </div>
+</div>
+
+<style>
+  /* As LeagueHero (measured in the league page design at 1448 px), without
+     the photograph: the pills on a row of their own, the title's capitals,
+     the 390 px box beside the title from 1024px. */
+  .hero-inner {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr); /* the pills scroll, they don't widen the page */
+    gap: var(--space-4);
+  }
+
+  .hero-inner > :global(.switcher) {
+    max-width: 100%;
+    margin-top: 4px;
+  }
+
+  @media (width >= 768px) {
+    .hero-inner > :global(.switcher) {
+      padding-left: 20px;
+    }
+  }
+
+  @media (width >= 1024px) {
+    .hero-inner {
+      grid-template-columns: minmax(0, 1fr) 390px;
+      gap: 0 16px;
+      align-items: start;
+    }
+
+    .hero-inner > :global(.switcher) {
+      grid-row: 1;
+      grid-column: 1 / 3;
+    }
+
+    .intro {
+      grid-row: 2;
+      grid-column: 1;
+    }
+
+    .how {
+      grid-row: 2;
+      grid-column: 2;
+      margin-top: 1px;
+    }
+  }
+
+  /* From 1420px the league page keeps its match column's width clear on
+     the right (for its photograph); here the box ends where the page ends. */
+
+  .intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    min-width: 0;
+  }
+
+  @media (width >= 768px) {
+    .intro {
+      padding-left: 20px;
+    }
+  }
+
+  .title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 0;
+    font-family: var(--font-display);
+    font-size: clamp(2.25rem, 1.5rem + 2.6vw, 3.125rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0;
+    text-transform: uppercase;
+  }
+
+  .title :global(.league-mark) {
+    flex: none;
+  }
+
+  .season {
+    color: color-mix(in srgb, var(--accent) 80%, var(--bg));
+  }
+
+  .lede {
+    margin-top: 2px;
+    font-size: 1.025rem;
+    line-height: 1.35;
+  }
+
+  .intro :global(.stamp) {
+    margin-top: 6px;
+    font-size: 0.75rem;
+  }
+
+  .intro :global(.notice) {
+    margin-top: var(--space-3);
+  }
+
+  .how {
+    display: grid;
+    gap: 3px;
+    padding: 8px 16px 9px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+
+  .how h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 800;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+
+  .info-icon {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
+
+  .info-icon .dot {
+    fill: var(--accent);
+    stroke: none;
+  }
+
+  /* Phones and tablets: the explanation at body size. */
+  .how p {
+    color: var(--text);
+    font-size: var(--step-0);
+    line-height: 1.4;
+  }
+
+  @media (width >= 1024px) {
+    .how p {
+      font-size: 0.75rem;
+      line-height: 1.2;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .info-icon {
+      stroke: CanvasText;
+    }
+
+    .info-icon .dot {
+      fill: CanvasText;
+    }
+  }
+</style>

@@ -39,7 +39,7 @@ test.describe("home page: five cards, never one left alone on a row", () => {
 
 test.describe("league page tabs on phones", () => {
   for (const league of LEAGUES) {
-    test(`${league.name}: Table / Next matches / Positions, and the "All matches" link`, async ({ page }) => {
+    test(`${league.name}: Table / Next matches / Positions, and the "Matches" page tab`, async ({ page }) => {
       await openAs(page, `/${league.slug}/`, DARK, 390);
       const tabs = page.getByRole("tab");
       if ((await tabs.count()) === 0) {
@@ -48,7 +48,8 @@ test.describe("league page tabs on phones", () => {
         return;
       }
       await expect(tabs).toHaveText(["Table", "Next matches", "Positions"]);
-      await expect(page.locator(".league-nav a")).toHaveText(["Table and chances", "All matches"]);
+      // The page tabs (the design's) never share a name with the phone tabs.
+      await expect(page.locator(".league-nav a")).toHaveText(["Table & chances", "Matches"]);
     });
   }
 });

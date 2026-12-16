@@ -1,13 +1,15 @@
-/* Matchday: clean white with deep green. The default light theme, and what
-   visitors see before the theme script runs (or if scripts are off). */
+/* Matchday: warm off-white paper with deep forest green. The default light
+   theme, and what visitors see before the theme script runs (or if scripts
+   are off). */
 :root:not([data-theme]),
 [data-theme="matchday"] {
   color-scheme: light;
-  --bg: #f4f7f5;
+  --bg: #f5f4ee;
   --surface: #fff;
-  --surface-2: #ecf1ee;
-  --border: #dbe3de;
-  --border-strong: #7b8c82;
+  --surface-2: #eeede6;
+  --surface-raised: #fff;
+  --border: #dfddd3;
+  --border-strong: #7b8579;
   --text: #0e1a13;
   --text-muted: #4a5a50;
   --accent: #0a6b3b;
@@ -16,4 +18,61 @@
   --pitch-line: rgb(10 107 59 / 18%);
   --warn-bg: #fdf0d5;
   --warn-text: #5c3d00;
+  --shadow-color: #0e1a13;
+  --info-bg: #e5efe8;
+
+  /* The brand band: hero panels and the track-record strip. */
+  --band-bg: #0b4a2c;
+  --band-ink: #fff;
+  --band-muted: #c9e2d2;
+  --band-accent: #8fe0b0;
+  --band-edge: transparent;
+
+  /* Artwork: a stand on a bright afternoon. */
+  --art-sky: #e6ece6;
+  --art-stand: #cdd8cf;
+  --art-roof: #9fb3a5;
+  --art-pitch: #2f8a55;
+  --art-stripe: #2a7d4c;
+  --art-line: rgb(255 255 255 / 75%);
+  --art-light: #fffbe8;
+}
+
+/* The home page's own design (Homepage Reference Fidelity Review): a cooler
+   paper, lighter rules and a deeper green than the rest of Matchday. Scoped
+   to the home page: the league and team designs use other papers. */
+[data-theme="matchday"] body[data-page="home"],
+:root:not([data-theme]) body[data-page="home"] {
+  --bg: #f7f9f5;
+  --border: #e3e6e1;
+  --accent: #065f35;
+  --focus: #065f35;
+  --info-bg: #e8eee8;
+}
+
+/* The league page's own design (Premier League reference, 1448 px): a warm
+   paper with panels a shade lighter, firmer rules, the design's row
+   stripes and its green. (Pill outlines keep the theme's strong border colour, as the design's
+   lighter grey is under the 3:1 a control's edge needs.) Scoped to the
+   league pages. */
+[data-theme="matchday"] body[data-page="league"],
+:root:not([data-theme]) body[data-page="league"] {
+  --bg: #fbf8f1;
+  --surface: #fdfaf5;
+  --surface-2: #f5f3ed;
+  --border: #dddbd4;
+  --accent: #05652f;
+  --focus: #05652f;
+}
+
+/* The team page's own design (Arsenal reference): a cool pale grey paper,
+   near-white cards, light rules and the design's green. Scoped to the team
+   pages. */
+[data-theme="matchday"] body[data-page="team"],
+:root:not([data-theme]) body[data-page="team"] {
+  --bg: #f4f6f3;
+  --surface: #fbfbf9;
+  --border: #e1e4df;
+  --accent: #05652f;
+  --focus: #05652f;
 }

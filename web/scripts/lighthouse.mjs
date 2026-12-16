@@ -46,6 +46,7 @@ import { chromium } from "@playwright/test";
 import { launch } from "chrome-launcher";
 import lighthouse from "lighthouse";
 import { serve } from "../tests/e2e/serve.mjs";
+import { lighthouseTarget } from "./lighthouse-args.mjs";
 
 const PORT = 4330;
 const RUNS = 3;
@@ -96,13 +97,10 @@ function headlessShell() {
 }
 
 // npm run lighthouse [-- <folder>] [-- --uncompressed] [-- --live <address>]
-const args = process.argv.slice(2);
-const liveAt = args.indexOf("--live");
-const LIVE = liveAt === -1 ? null : new URL(args[liveAt + 1] ?? "").origin;
-const GZIP = !args.includes("--uncompressed");
-if (LIVE && !GZIP) throw new Error("--uncompressed is for the local build; the live site is served as it is");
-const folderArg = args.find((a, i) => !a.startsWith("--") && i !== liveAt + 1);
-const server = LIVE ? null : await serve(folderArg ?? "dist", PORT, { gzip: GZIP });
+// (see lighthouse-args.mjs; the folder measured is printed and recorded)
+const { live: LIVE, folder, gzip: GZIP, target: TARGET } = lighthouseTarget(process.argv.slice(2));
+const server = folder ? await serve(folder, PORT, { gzip: GZIP }) : null;
+console.log(`[lighthouse] measuring ${TARGET}`);
 const BASE = LIVE ?? `http://127.0.0.1:${PORT}`;
 const chrome = await launch(
   LIVE
@@ -172,7 +170,7 @@ writeFileSync(
   JSON.stringify(
     {
       measured_at: new Date().toISOString(),
-      target: LIVE ?? "local build",
+      target: LIVE ?? `local build: ${TARGET}`,
       runs: RUNS,
       gzip: GZIP,
       worstCase: !GZIP,

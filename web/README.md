@@ -128,6 +128,88 @@ Oct is the record from before them): performance 99-100, accessibility 100,
 best practices 100, SEO 92 (the same `robots.txt` fetch); LCP 1.41-1.84 s,
 CLS 0.000-0.003, TBT 0-105 ms.
 
+## Measuring another build folder
+
+`npm run lighthouse -- <folder>` measures that folder instead of `dist/` (for
+example a private-artwork review build). It prints the folder it measures,
+records it in `lighthouse/summary.json` (`target`), and stops if the folder
+doesn't exist.
+
+Until 9 Dec 2026 a folder named this way was ignored and `dist/` (the public
+build) was measured instead. Local Lighthouse figures from before that date
+that were described as a private build's are really the public build's, and
+are not private-build results. `tests/unit/lighthouse-args.test.ts` now
+guards this.
+
+Home page baseline after the fix (9 Dec 2026, home page redesign, local, gzip,
+median of 3, runs alternated with the commit before the redesign): private
+build LCP 1.06-1.07 s (before the redesign 1.06 s), TBT 0 ms, CLS 0.002,
+performance 100, accessibility 100; public build LCP 1.06 s. Every measured
+page was within budget in both builds.
+
+League page redesign (10 Dec 2026, local, gzip, median of 3; each run
+alternated with the commit before the redesign, the same data, CPU load
+recorded before each run). In the quietest round (CPU 3-26%) the redesign met
+every budget on every page in both builds (TBT at most 161 ms), and the commit
+before it went over the TBT budget in both of its runs. In a busy round (CPU
+45-71%) every run failed TBT, the commit before included. TBT here follows the
+computer's load; every failed run is kept with the review.
+
+Known, within budget: the league pages' LCP is later than before. On the
+Premier League page it was 1.37 s against 1.07 s. Moving the league page's
+own pill and tab styles out of the components (so the styles the league and
+matches pages share are small enough to be inlined again, with no extra
+render-blocking stylesheet) brought it to 1.22 s, and the Bundesliga page back
+to 1.07 s. The rest is first paint (LCP equals FCP, the "How to read the
+table" text): before it, the page now also loads the Barlow Condensed 800
+font (22 KB, preloaded for the shared header's brand and the title), 3 KB more
+CSS and 3 KB more HTML. Not yet changed: the font uses `font-display:
+optional`, so dropping its preload could show the title in the fallback face
+on a first visit. For the integrated performance audit, with one more note:
+the browser tests' and Lighthouse's local server (`tests/e2e/serve.mjs`)
+sends `.webp` files as `application/octet-stream` (browsers read them
+anyway; the host sends `image/webp`).
+
+Team page redesign (10 Dec 2026, local, gzip, median of 3, runs alternated
+with the commit before it). The band's 120 px crest became the page's LCP
+element (before, the text heading was), and as an image requested after the
+HTML and CSS it took the Arsenal page's LCP from about 1.3 s to about 2.0 s in
+both builds, though the file is small (1.4 KB public). Public builds now write
+TableTalk's own crest SVG into the page (no request): LCP 1.07-1.17 s, equal
+to first paint, the band's figures being the LCP element. The private build's
+supplied crest file is requested first (`fetchpriority="high"`): a known,
+accepted regression for the integrated performance audit (the private build
+is the intended artistic version). Measured twice: about 1.33 s to 1.97 s in
+a busy session, and 1,082 ms to 1,962 ms (880 ms, about 81%) in the
+controlled session below. Why: the crest is found
+at once (requested at 0.10 s, loaded by 0.11 s unthrottled), but in
+Lighthouse's simulated slow 4G its 13.9 KB share the line with the four
+preloaded font files (95 KB) and the two stylesheets, so it finishes after
+them; before the redesign the LCP element was text, painted with the first
+paint. A `<link rel="preload">` for it made no difference (median of five
+alternated runs 1.968 s against 1.971 s), so none was added. The page's
+other crests are all `loading="lazy"`; on a desktop screen they load at once
+only because they lie within Chrome's lazy-loading distance (about 1,250 px
+beyond the window on a fast connection).
+
+Controlled session (10 Dec 2026, quiet machine, CPU 14-30% before each run,
+one round of four alternated: branch private, the commit before it private,
+branch public, the commit before it public; each run's folder printed by the
+script). Every page of all four met every budget. Branch maximums: LCP
+1,962 ms (the private team page), TBT 89 ms, CLS 0.003. The matches page's LCP
+was 41 ms (private) and 85 ms (public) later than before the branch, within
+budget. Limitation: the CPU sample before the private run of the commit
+before the branch came back empty (the sampling command failed), so that
+run's load is not recorded. The earlier busy session, in which most runs
+failed TBT, is kept with the review.
+
+Controlled session for the track record page (11 Dec 2026, CPU 12-38% before
+each run, the same four builds). Every page of all four met every budget. The
+track record page's LCP went from 904 to 1,056 ms (private) and 920 to
+1,055 ms (public): its first screen now has the hero's panels, and the page
+has the crests and marks of its matches (2,293 elements, from 1,326). The
+other pages were within 10 ms of the baseline in the private builds.
+
 ## How it fits together
 
 ```
@@ -494,6 +576,28 @@ the pipeline's. The site decides only:
   yet".
 - **The calibration chart** appears once the all-leagues comparison with base
   rates reaches its `matches_needed`; before that, the table only.
+
+- **Early evidence.** A verdict whose sample is below `matches_needed` keeps
+  the pipeline's verdict and interval, with "Early evidence · 72 of about 87
+  matches" under it (`earlyEvidence`), the same words for a good, a bad and an
+  inconclusive result. The page explains that the number is an estimate, not a
+  pass mark. The home page's one-line summary is more cautious and still says
+  "too few to judge so far".
+
+**The order (11 Dec 2026).** The answer first: the hero has both comparisons
+in two panels of the same size, type and colour, whatever the verdicts, each
+with its own number of matches (bookmakers' odds arrive later, so that one can
+cover fewer). Then the league tables, calibration (the chart, its table under
+"Show the numbers"), how the record is kept honest with the seven counts, and
+the scored matches: ten open, the rest of the 50 in a `<details>` that needs
+no script. Below 46rem of room the tables scroll in their own box with the
+first column held in view, and a match's kick-off moves under its clubs.
+
+**Every data state** is built for the browser tests only, at
+`/identity-check/track-record/<state>/` (tests/fixtures/track-record-states.ts).
+A `summary.json` whose hash chain was not verified breaks the contract and
+stops the build; the published site then keeps its last version and says the
+numbers may be out of date.
 
 Every difference is shown as difference ± 95% interval; if the interval
 includes zero the verdict shown is "no detectable difference", whatever the

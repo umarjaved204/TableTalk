@@ -6,24 +6,48 @@ import type { OutcomePercents } from "../format/probability.ts";
 
 interface Props {
   percents: OutcomePercents;
+  /** Each segment its own bar with rounded ends (the team page's cards, as
+   *  in its design): drawn in real pixels (no stretched viewBox), so the
+   *  ends are true half circles inside each segment's exact share of the
+   *  width; a 2 px surface-coloured edge parts them without moving them. */
+  rounded?: boolean;
 }
-const { percents } = Astro.props;
+const { percents, rounded = false } = Astro.props;
+const segments = [
+  { cls: "home", x: 0, w: percents.home },
+  { cls: "draw", x: percents.home, w: percents.draw },
+  { cls: "away", x: percents.home + percents.draw, w: percents.away },
+].filter((s) => s.w > 0);
 const GAP = 0.8; // a thin surface-coloured gap between segments
 const drawStart = percents.home;
 const awayStart = percents.home + percents.draw;
 ---
 
-<svg class="bar" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-  <rect class="home" x="0" y="0" width={Math.max(0, percents.home - GAP / 2)} height="8"></rect>
-  <rect class="draw" x={drawStart + GAP / 2} y="0" width={Math.max(0, percents.draw - GAP)} height="8"></rect>
-  <rect
-    class="away"
-    x={awayStart + GAP / 2}
-    y="0"
-    width={Math.max(0, percents.away - GAP / 2)}
-    height="8"
-  ></rect>
-</svg>
+{rounded ? (
+  <svg class="bar rounded" aria-hidden="true" focusable="false">
+    {segments.map((s) => (
+      <rect class={s.cls} x={`${s.x}%`} y="0" width={`${s.w}%`} height="100%" rx="5" />
+    ))}
+  </svg>
+) : (
+  <svg class="bar" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <rect class="home" x="0" y="0" width={Math.max(0, percents.home - GAP / 2)} height="8"></rect>
+    <rect
+      class="draw"
+      x={drawStart + GAP / 2}
+      y="0"
+      width={Math.max(0, percents.draw - GAP)}
+      height="8"
+    ></rect>
+    <rect
+      class="away"
+      x={awayStart + GAP / 2}
+      y="0"
+      width={Math.max(0, percents.away - GAP / 2)}
+      height="8"
+    ></rect>
+  </svg>
+)}
 
 <style>
   .bar {
@@ -44,9 +68,22 @@ const awayStart = percents.home + percents.draw;
     fill: var(--data-away);
   }
 
+  .rounded {
+    overflow: visible;
+  }
+
+  .rounded rect {
+    stroke: var(--surface);
+    stroke-width: 2px;
+  }
+
   @media (forced-colors: active) {
     rect {
       fill: CanvasText;
+    }
+
+    .rounded rect {
+      stroke: Canvas;
     }
   }
 </style>

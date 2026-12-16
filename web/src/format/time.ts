@@ -48,6 +48,12 @@ export function formatDateTime(utc: string, timeZone: string): string {
   return `${part(p, "day")} ${part(p, "month")}, ${formatClock(utc, timeZone)}`;
 }
 
+/** "Sat 29 Nov, 21:30": a kick-off with its weekday (the league page's next matches). */
+export function formatDayDateTime(utc: string, timeZone: string): string {
+  const p = parts(utc, timeZone, { weekday: "short", day: "numeric", month: "short" });
+  return `${part(p, "weekday")} ${part(p, "day")} ${part(p, "month")}, ${formatClock(utc, timeZone)}`;
+}
+
 /** The calendar date of an instant in a time zone, as "YYYY-MM-DD" (for grouping). */
 export function localDateKey(utc: string, timeZone: string): string {
   const p = parts(utc, timeZone, { year: "numeric", month: "2-digit", day: "2-digit" });

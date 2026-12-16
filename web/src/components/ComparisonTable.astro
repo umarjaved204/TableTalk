@@ -1,0 +1,117 @@
+---
+// One comparison (with league-average forecasts, or with bookmakers' odds),
+// league by league, all leagues together first. Every number is the
+// pipeline's. The verdict comes straight after the league, so on a phone it
+// is on screen before the table is scrolled; a league below the "Matches
+// needed" estimate says so under its verdict, whatever the verdict is.
+import type { ComparisonView, CompetitionView } from "../data/track-record-view.ts";
+import { LEAGUES } from "../data/leagues.ts";
+import {
+  comparisonDifference,
+  displayVerdict,
+  earlyEvidence,
+  formatLogLoss,
+} from "../format/track-record.ts";
+import LeagueMark from "./LeagueMark.astro";
+
+interface Props {
+  id: string;
+  /** Column header for the other forecaster's log loss. */
+  other: string;
+  rows: { competition: CompetitionView; comparison: ComparisonView | null }[];
+}
+const { id, other, rows } = Astro.props;
+const whole = new Intl.NumberFormat("en-GB");
+const signed = (x: number | null) => (x === null ? "–" : formatLogLoss(x, true));
+const plain = (x: number | null) => (x === null ? "–" : formatLogLoss(x));
+const slugOf = (leagueId: string) => LEAGUES.find((l) => l.id === leagueId)?.slug;
+---
+
+<div class="record-table">
+  <p class="record-table-hint">Scroll the table sideways for every column.</p>
+  <div class="record-table-scroll scroll" role="region" aria-labelledby={`${id}-heading`} tabindex="0">
+    <table class="comparison" data-comparison={id}>
+      <thead>
+        <tr>
+          <th scope="col" class="text">
+            League
+          </th>
+          <th scope="col" class="text">
+            Verdict
+          </th>
+          <th scope="col">Matches</th>
+          <th scope="col">Model</th>
+          <th scope="col">{other}</th>
+          <th scope="col">Difference ± 95% interval</th>
+          <th scope="col">First half</th>
+          <th scope="col">Second half</th>
+          <th scope="col">Matches needed</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ competition, comparison: x }) => {
+          const slug = slugOf(competition.id);
+          const early = x && earlyEvidence(x);
+          return (
+            <tr data-competition={competition.id}>
+              <th scope="row">
+                <span class="league-cell">
+                  {slug && <LeagueMark slug={slug} name={competition.name} size={20} loading="lazy" />}
+                  {competition.name}
+                </span>
+              </th>
+              <td class="text verdict-cell">
+                {x ? displayVerdict(x) : "no scored matches yet"}
+                {early && (
+                  <span class="early" data-early>
+                    {early}
+                  </span>
+                )}
+              </td>
+              <td>{x ? whole.format(x.n) : "0"}</td>
+              <td>{plain(x?.modelLogLoss ?? null)}</td>
+              <td>{plain(x?.otherLogLoss ?? null)}</td>
+              <td>{x ? comparisonDifference(x) : "–"}</td>
+              <td>{signed(x?.firstHalf ?? null)}</td>
+              <td>{signed(x?.secondHalf ?? null)}</td>
+              <td>{x?.matchesNeeded != null ? whole.format(x.matchesNeeded) : "–"}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<style>
+  .league-cell {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .comparison tbody tr:first-child > * {
+    font-weight: 700;
+  }
+
+  .comparison .verdict-cell {
+    min-width: 11.5rem;
+    font-weight: 600;
+    white-space: normal;
+  }
+
+  .early {
+    display: block;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  /* Phones: the league and its whole verdict on screen before scrolling (no
+     wider than a verdict needs, so on a tablet the numbers are too). */
+  @container (width < 46rem) {
+    .comparison .verdict-cell {
+      min-width: clamp(8.5rem, calc(100cqw - 9.2rem), 15.5rem);
+      max-width: clamp(8.5rem, calc(100cqw - 9.2rem), 15.5rem);
+    }
+  }
+</style>

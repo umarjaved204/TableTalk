@@ -1,0 +1,301 @@
+---
+// One recent result on a team page, as in the owner's Arsenal team page
+// design: the date and the league on the left; both clubs' full crests
+// (48 px) with the score between them (the names under the crests, which
+// the design leaves out); the prediction locked before kick-off and when it
+// was locked; and on the right a mark: a tick when the likeliest of home
+// win, draw and away win happened, a minus when it didn't, and a hollow
+// circle when there is no prediction to judge (not counted, missed, or no
+// single likeliest outcome). predictionCheck in src/data/team-page.ts.
+//
+// A presentation of the result only: the track record's scoring is
+// separate and unchanged.
+import type { LeagueInfo } from "../data/leagues.ts";
+import type { MatchView } from "../data/models.ts";
+import { predictionCheck } from "../data/team-page.ts";
+import { teamSlug } from "../data/teams.ts";
+import { statusLabel } from "../format/match-status.ts";
+import { matchPercents } from "../format/probability.ts";
+import { formatDateTime, formatDayHeading } from "../format/time.ts";
+import ClubCrest from "./ClubCrest.astro";
+import FavName from "./FavName.astro";
+import LabelParts from "./LabelParts.astro";
+
+interface Props {
+  match: MatchView;
+  league: LeagueInfo;
+}
+const { match, league } = Astro.props;
+const { status, prediction } = match;
+const check = predictionCheck(match);
+const percents = prediction ? matchPercents(prediction.probabilities) : null;
+const score = status.kind === "played" ? status.score : null;
+const home = { name: match.home, slug: teamSlug(match.home) };
+const away = { name: match.away, slug: teamSlug(match.away) };
+const outcomeWords = { home: `${match.home} win`, draw: "a draw", away: `${match.away} win` } as const;
+const likeliest =
+  percents && prediction
+    ? (["home", "draw", "away"] as const).reduce((a, b) =>
+        prediction.probabilities[b] > prediction.probabilities[a] ? b : a,
+      )
+    : null;
+const checkText =
+  check === "correct"
+    ? `Predicted outcome correct: the model's likeliest outcome, ${likeliest ? outcomeWords[likeliest] : ""}, happened.`
+    : check === "incorrect"
+      ? `Predicted outcome incorrect: the model's likeliest outcome, ${likeliest ? outcomeWords[likeliest] : ""}, didn't happen.`
+      : "No eligible prediction to judge this result by.";
+const day = match.kickoffUtc ? match.kickoffUtc.slice(0, 10) : match.date;
+---
+
+<article
+  class="team-result"
+  data-match
+  data-status={status.kind}
+  data-teams={`${home.slug} ${away.slug}`}
+  data-check={check}
+>
+  <p class="when">
+    <span class="date">{day ? formatDayHeading(day).replace(/ (\w{3})\w*$/, " $1") : "Date unknown"}</span>
+    <span class="league">{league.name}</span>
+  </p>
+  <div class="score-row">
+    <span class="side" data-team={home.slug}>
+      <ClubCrest slug={home.slug} name={home.name} size={48} />
+      <span class="name">
+        <FavName name={home.name} />
+      </span>
+    </span>
+    <span class="score">
+      {score ? (
+        <>
+          <span class="visually-hidden">Final score </span>
+          {score.home}–{score.away}
+        </>
+      ) : (
+        <span class="no-score">{statusLabel(status).badge}</span>
+      )}
+    </span>
+    <span class="side" data-team={away.slug}>
+      <ClubCrest slug={away.slug} name={away.name} size={48} />
+      <span class="name">
+        <FavName name={away.name} />
+      </span>
+    </span>
+  </div>
+  <p class="forecast">
+    {percents ? (
+      <>
+        <span>
+          Forecast: Home {percents.home}% Draw {percents.draw}% Away {percents.away}%
+        </span>
+        {"predictedAt" in status && (
+          <span>
+            Locked:{" "}
+            <time datetime={status.predictedAt} data-format="datetime">
+              {formatDateTime(status.predictedAt, "UTC")}
+            </time>
+          </span>
+        )}
+      </>
+    ) : (
+      <span>
+        <LabelParts parts={statusLabel(status).parts} />
+      </span>
+    )}
+  </p>
+  {score === null && percents && (
+    <p class="forecast">
+      <LabelParts parts={statusLabel(status).parts} />
+    </p>
+  )}
+  <span class="mark" data-check={check}>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="12" cy="12" r="10"></circle>
+      {check === "correct" && <path d="M7.5 12.3l3 3 6-6.3"></path>}
+      {check === "incorrect" && <path d="M8 12h8"></path>}
+    </svg>
+    <span class="visually-hidden">{checkText}</span>
+  </span>
+</article>
+
+<style>
+  /* After the design: a pale card, the date and league on the left, the
+     crests and score in the middle (the score in a pale green box), the
+     forecast and lock time in small type under them, the mark on the
+     right: a filled green circle with a tick, a grey one with a minus, and
+     a hollow circle for "no prediction to judge". Not colour alone: each
+     mark has its own shape and its words for screen readers. */
+  .team-result {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "when mark"
+      "score mark"
+      "forecast forecast";
+    align-items: center;
+    gap: 6px 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--data-away) 5%, var(--surface));
+  }
+
+  /* From 560px the date, the score and the mark in one row, and the
+     forecast with its lock time in one line under them, the card's full
+     width (it wraps where it must). */
+  @media (width >= 560px) {
+    .team-result {
+      grid-template-columns: 6.5em minmax(0, 1fr) auto;
+      grid-template-areas:
+        "when score mark"
+        "forecast forecast forecast";
+      gap: 4px 10px;
+      padding: 10px 14px 8px;
+    }
+  }
+
+  .when {
+    grid-area: when;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    align-self: start;
+  }
+
+  @media (width >= 560px) {
+    .when {
+      display: grid;
+    }
+  }
+
+  .date {
+    font-weight: 700;
+  }
+
+  .league {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+  }
+
+  .score-row {
+    grid-area: score;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: start;
+    gap: 8px;
+  }
+
+  .side {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    min-width: 0;
+    text-align: center;
+  }
+
+  .name {
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  /* A 24 px target (20 px lines, 2 px above and below). */
+  .name :global(.fav-name) {
+    display: inline-block;
+    padding-block: 2px;
+    line-height: 20px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .name :global(.fav-name:hover) {
+    text-decoration: underline;
+  }
+
+  .score {
+    align-self: center;
+    margin-top: -14px;
+    padding: 2px 10px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--data-away) 16%, var(--surface));
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .no-score {
+    font-size: 0.875rem;
+  }
+
+  .forecast {
+    grid-area: forecast;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 12px;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+  }
+
+  /* A rule between the forecast and its lock time, as in the design (where
+     they share a line). */
+  @media (width >= 560px) {
+    .forecast span + span {
+      padding-left: 12px;
+      border-left: 1px solid var(--border-strong);
+    }
+  }
+
+  .mark {
+    grid-area: mark;
+  }
+
+  .mark svg {
+    display: block;
+    width: 26px;
+    height: 26px;
+  }
+
+  .mark circle {
+    fill: none;
+    stroke: var(--border-strong);
+    stroke-width: 1.5;
+  }
+
+  .mark[data-check="correct"] circle {
+    fill: var(--data-away);
+    stroke: var(--data-away);
+  }
+
+  .mark[data-check="incorrect"] circle {
+    fill: var(--text-muted);
+    stroke: var(--text-muted);
+  }
+
+  .mark path {
+    fill: none;
+    stroke: var(--surface);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @media (forced-colors: active) {
+    .team-result {
+      border-color: CanvasText;
+    }
+
+    .mark circle,
+    .mark[data-check] circle {
+      fill: none;
+      stroke: CanvasText;
+    }
+
+    .mark path {
+      stroke: CanvasText;
+    }
+  }
+</style>

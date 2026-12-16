@@ -5,10 +5,11 @@ const PAGE = "/premier-league/";
 
 test("on a phone, what a chance means comes before the table, at body size", async ({ page }) => {
   await openAs(page, PAGE, DARK, 360);
-  const intro = page.locator("[data-league-table] .intro");
-  await expect(intro).toContainText("Chances are the share of simulated seasons that end in that zone.");
+  // The design's "How to read the table" box, above the table.
+  const intro = page.locator(".league-hero .how p");
+  await expect(intro).toContainText("Each percentage is how often the team finished in that zone");
   const { introBottom, firstRowTop, size } = await page.evaluate(() => {
-    const p = document.querySelector("[data-league-table] .intro")!;
+    const p = document.querySelector(".league-hero .how p")!;
     const row = document.querySelector("[data-league-table] tbody tr")!;
     return {
       introBottom: p.getBoundingClientRect().bottom,
@@ -19,7 +20,7 @@ test("on a phone, what a chance means comes before the table, at body size", asy
   expect(introBottom).toBeLessThanOrEqual(firstRowTop);
   expect(size).toBe("16px");
   // Said once: no second copy in the key under the table.
-  await expect(page.locator("[data-league-table] .key")).not.toContainText("Chances are the share");
+  await expect(page.locator("[data-league-table] .key")).not.toContainText("how often the team finished");
 });
 
 // The accessibility runs for this page are in a11y-matrix.spec.ts.
@@ -60,9 +61,9 @@ test("Barlow Condensed digits are equal width when rendered (tabular figures)", 
 
 test("kick-off times are shown in the visitor's time zone", async ({ page }) => {
   await openAs(page, PAGE, DARK, 1024);
-  // Arsenal v Leeds United kicks off 11:30 UTC on 10 Oct: 12:30 in London (BST).
+  // Arsenal v Leeds United kicks off 11:30 UTC on Saturday 10 Oct: 12:30 in London (BST).
   const card = page.locator("[data-match]", { hasText: "Leeds United" }).first();
-  await expect(card.locator(".clock")).toHaveText("12:30");
+  await expect(card.locator(".when time")).toHaveText("Sat 10 Oct, 12:30");
   await expect(page.locator("[data-tz-label]").first()).toHaveText("your time zone (BST)");
 });
 
@@ -109,38 +110,42 @@ test.describe("league table views", () => {
   const visibleHeaders = (page: import("@playwright/test").Page) =>
     page.locator("[data-league-table] thead th:visible").allInnerTexts();
 
+  // The "Chance shown" pills: one radio button per zone in the league's data.
+  const chance = (page: import("@playwright/test").Page, name: string) =>
+    page.getByRole("group", { name: "Chance shown:" }).getByRole("radio", { name, exact: true });
+
   test("phone: Short view shows position, team, points and one chosen chance", async ({ page }) => {
     await openAs(page, PAGE, DARK, 360);
     expect(await visibleHeaders(page)).toEqual(["#", "TEAM", "PTS", "TITLE"]);
 
-    await page.getByLabel("Chance shown").selectOption({ label: "Relegation to the Championship" });
-    expect(await visibleHeaders(page)).toEqual(["#", "TEAM", "PTS", "DOWN"]);
+    await chance(page, "Relegation").check();
+    expect(await visibleHeaders(page)).toEqual(["#", "TEAM", "PTS", "RELEGATION"]);
 
     await page.getByText("Full", { exact: true }).click();
     expect((await visibleHeaders(page)).length).toBeGreaterThan(10);
     expect(await hasSidewaysScroll(page)).toBe(false); // the table scrolls inside its own box
-    await expect(page.getByLabel("Chance shown")).toBeHidden(); // every chance is already shown
   });
 
-  test("desktop: Full view by default, with no chance picker (it only applies to Short)", async ({
+  test("desktop: Full view by default; the pills pick the Short view's chance and mark it in Full", async ({
     page,
   }) => {
     await openAs(page, PAGE, DARK, 1440);
     expect((await visibleHeaders(page)).length).toBeGreaterThan(10);
-    const picker = page.getByLabel("Chance shown");
-    await expect(picker).toBeHidden();
+    // Every zone of the league's data has a pill (none dropped), the title picked.
+    await expect(page.getByRole("group", { name: "Chance shown:" }).getByRole("radio")).toHaveCount(5);
+    await expect(chance(page, "Win the title")).toBeChecked();
 
-    // Short: the picker appears and works.
-    await page.getByText("Short", { exact: true }).click();
-    await expect(picker).toBeVisible();
-    await picker.selectOption({ label: "Relegation to the Championship" });
-    expect(await visibleHeaders(page)).toEqual(["#", "TEAM", "PTS", "DOWN"]);
+    // In Full, the picked chance is the bold column.
+    await chance(page, "Relegation").check();
+    expect((await visibleHeaders(page)).length).toBeGreaterThan(10);
+    await expect(page.locator('[data-league-table] thead th.chosen[data-zone="relegation"]')).toHaveCount(1);
 
-    // Back to Full: hidden again, and the choice is kept for next time.
-    await page.getByText("Full", { exact: true }).click();
-    await expect(picker).toBeHidden();
+    // Short: only that chance; the choice is kept for next time.
     await page.getByText("Short", { exact: true }).click();
-    expect(await visibleHeaders(page)).toEqual(["#", "TEAM", "PTS", "DOWN"]);
+    expect(await visibleHeaders(page)).toEqual(["#", "TEAM", "PTS", "RELEGATION"]);
+    await page.reload();
+    expect(await visibleHeaders(page)).toEqual(["#", "TEAM", "PTS", "RELEGATION"]);
+    await expect(chance(page, "Relegation")).toBeChecked();
   });
 
   test("the table's caption reads as a sentence (for screen readers)", async ({ page }) => {

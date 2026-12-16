@@ -1,0 +1,148 @@
+---
+// The league page's next matches (the design's right-hand column): what the
+// numbers on a card mean, the next five matches in kick-off order, and the
+// link to the league's matches page (every upcoming match and recent
+// results). The time zone note comes last: the browser rewrites "UTC" as
+// the visitor's zone, a different length, and below the cards that can't
+// move them.
+import type { LeagueInfo } from "../data/leagues.ts";
+import type { MatchView } from "../data/models.ts";
+import { isOffSchedule } from "../format/match-status.ts";
+import { formatDateTime } from "../format/time.ts";
+import NextMatchCard from "./NextMatchCard.astro";
+
+interface Props {
+  league: LeagueInfo;
+  matches: MatchView[];
+}
+const { league, matches } = Astro.props;
+// The nightly run's prediction time, said once here: the time most of the
+// upcoming cards share (normally all of them). Cards with another time or
+// status say theirs in full.
+const times = matches.flatMap((m) =>
+  m.status.kind === "upcoming" && !isOffSchedule(m.status.fixtureStatus) ? [m.status.predictedAt] : [],
+);
+const counts = new Map<string, number>();
+for (const t of times) counts.set(t, (counts.get(t) ?? 0) + 1);
+const shared = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+---
+
+<div class="next-matches">
+  <h2 id="matches-heading">Next matches</h2>
+  <p class="intro">
+    Home, draw and away are the chances of each result. The most likely score is the single likeliest result,
+    which can be a draw even when one team is favoured. Expected goals (xG) is the average number of goals the
+    model expects each team to score. Predictions lock at kick-off.
+    {shared && (
+      <>
+        {" "}
+        These were made{" "}
+        <time datetime={shared} data-format="datetime">
+          {formatDateTime(shared, "UTC")} UTC
+        </time>
+        .
+      </>
+    )}
+  </p>
+  {matches.length > 0 ? (
+    <ol class="list">
+      {matches.map((match) => (
+        <li>
+          <NextMatchCard match={match} sharedPredictedAt={shared} />
+        </li>
+      ))}
+    </ol>
+  ) : (
+    <p class="empty">No matches in the next four weeks.</p>
+  )}
+  <p class="more">
+    <a href={`/${league.slug}/matches/`}>
+      All {league.name} matches<span aria-hidden="true">&nbsp;→</span>
+    </a>
+  </p>
+  <p class="note">
+    Times in <span data-tz-label>UTC</span>. Kick-off times can still change.
+  </p>
+</div>
+
+<script>
+  import "../scripts/local-times.ts";
+</script>
+
+<style>
+  /* Measured in the design: 24 px heading 16 px in, the intro at 12.5 px,
+     cards 10 px apart and 11 px from the column's edges. */
+  .next-matches {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+    padding: 14px 11px 16px;
+  }
+
+  h2 {
+    padding-inline: 5px;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+
+  .intro {
+    margin-top: -4px;
+    padding-inline: 5px;
+    font-size: 0.7813rem;
+    line-height: 1.33;
+  }
+
+  .list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .empty {
+    padding-inline: 5px;
+    color: var(--text-muted);
+  }
+
+  .more {
+    padding-inline: 5px;
+  }
+
+  .more a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-main);
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+
+  .note {
+    padding-inline: 5px;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+  }
+
+  /* Phones and tablets (no design): the column's text at body size. */
+  @media (width < 1280px) {
+    .intro {
+      font-size: var(--step-0);
+      line-height: 1.4;
+    }
+  }
+
+  /* Tablets: the cards two by two. */
+  @media (640px <= width < 1280px) {
+    .list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

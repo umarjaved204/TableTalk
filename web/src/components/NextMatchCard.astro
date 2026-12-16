@@ -1,0 +1,353 @@
+---
+// One upcoming match in the league page's match column, as in the owner's
+// league page design: "Home vs Away" with both crests (24 px), the kick-off
+// with its weekday, the three-way bar with each outcome's chance, the
+// likeliest score and expected goals in two chips, and the status line.
+// The visitor's favourite's match is tinted, with "Your team" on the right.
+// (The likeliest score's own chance is on the matches page, not here: the
+// design's chip is the score alone.)
+//
+// The same data attributes as MatchCard (the matches page's card), so
+// local-times.ts rewrites the kick-off in the visitor's time zone and marks
+// the card "Kicked off" once their clock passes it, and the favourite's
+// tint (favouriteCss) finds it. The status words are the site's own
+// (src/format/match-status.ts): when the prediction was made, and that it
+// locks at kick-off.
+import type { MatchView } from "../data/models.ts";
+import { teamHref } from "../data/team-page.ts";
+import { teamSlug } from "../data/teams.ts";
+import { formatGoals } from "../format/number.ts";
+import { earlierVoidedNote, isOffSchedule, statusLabel } from "../format/match-status.ts";
+import { matchPercents } from "../format/probability.ts";
+import { formatDayDateTime, formatDayHeading } from "../format/time.ts";
+import LabelParts from "./LabelParts.astro";
+import ProbabilityBar from "./ProbabilityBar.astro";
+import TeamName from "./TeamName.astro";
+
+interface Props {
+  match: MatchView;
+  /** When the column's predictions were made (said once, above the cards). A
+   *  card whose upcoming prediction was made then says only that it locks
+   *  at kick-off, as in the design; any other status keeps its full line. */
+  sharedPredictedAt?: string | null;
+}
+const { match, sharedPredictedAt = null } = Astro.props;
+const { status, prediction } = match;
+const plainUpcoming =
+  status.kind === "upcoming" &&
+  !isOffSchedule(status.fixtureStatus) &&
+  sharedPredictedAt !== null &&
+  status.predictedAt === sharedPredictedAt;
+const label = plainUpcoming
+  ? { ...statusLabel(status), parts: ["Prediction locks at kick-off."] }
+  : statusLabel(status);
+const percents = prediction ? matchPercents(prediction.probabilities) : null;
+const likeliest = prediction?.likelyScorelines[0];
+const home = teamSlug(match.home);
+const away = teamSlug(match.away);
+/** "Your team" links: one per side, shown only on the favourite's (its data-team). */
+const sides = [
+  { slug: home, href: teamHref(match.home) },
+  { slug: away, href: teamHref(match.away) },
+];
+const outcomes = percents
+  ? [
+      { key: "home", text: match.home, percent: percents.home },
+      { key: "draw", text: "Draw", percent: percents.draw },
+      { key: "away", text: match.away, percent: percents.away },
+    ]
+  : [];
+---
+
+<article
+  class:list={[
+    "next-match",
+    { "off-schedule": status.kind === "upcoming" && isOffSchedule(status.fixtureStatus) },
+  ]}
+  data-match
+  data-status={status.kind}
+  data-kickoff={match.kickoffUtc ?? undefined}
+  data-date={match.date ?? undefined}
+  data-predicted-at={
+    status.kind === "upcoming" && !isOffSchedule(status.fixtureStatus) ? status.predictedAt : undefined
+  }
+  aria-label={`${match.home} v ${match.away}`}
+  data-teams={`${home} ${away}`}
+>
+  <div class="head">
+    <h3 class="fixture">
+      <TeamName name={match.home} size={24} /> <span class="vs">vs</span>{" "}
+      <TeamName name={match.away} size={24} />
+    </h3>
+    {sides.map((side) =>
+      side.href ? (
+        <a class="your-team" data-team={side.slug} href={side.href}>
+          <span class="fav-star" aria-hidden="true" />
+          Your team
+        </a>
+      ) : null,
+    )}
+  </div>
+  <p class="when">
+    {match.kickoffUtc ? (
+      <time datetime={match.kickoffUtc} data-format="day-datetime">
+        {formatDayDateTime(match.kickoffUtc, "UTC")}
+      </time>
+    ) : match.date ? (
+      <>{formatDayHeading(match.date)}, time to be confirmed</>
+    ) : (
+      <>Date to be confirmed</>
+    )}
+  </p>
+
+  {percents && (
+    <>
+      <ProbabilityBar percents={percents} />
+      <p class="outcomes">
+        {outcomes.map((o) => (
+          <span class={o.key}>
+            {o.text} <strong>{o.percent}%</strong>
+          </span>
+        ))}
+      </p>
+    </>
+  )}
+
+  {(likeliest || prediction?.expectedGoals) && (
+    <p class="chips">
+      {likeliest && (
+        <span class="chip">
+          <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <circle cx="10" cy="10" r="8.2"></circle>
+            <path class="patch" d="M10 6.4 13.4 8.9 12.1 12.9H7.9L6.6 8.9Z"></path>
+            <path d="M10 6.4V1.9M13.4 8.9l4.2-1.4M12.1 12.9l2.6 3.6M7.9 12.9l-2.6 3.6M6.6 8.9 2.4 7.5"></path>
+          </svg>
+          <span>
+            Most likely score:{" "}
+            <strong>
+              {likeliest.home}–{likeliest.away}
+            </strong>
+          </span>
+        </span>
+      )}
+      {prediction?.expectedGoals && (
+        <span class="chip">
+          <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+            <path d="M3 17h14M5 14v-3M8.5 14V8M12 14v-5M15.5 14V5"></path>
+          </svg>
+          <span>
+            <abbr title="Expected goals">xG</abbr>:{" "}
+            <strong>
+              {formatGoals(prediction.expectedGoals.home)} – {formatGoals(prediction.expectedGoals.away)}
+            </strong>
+          </span>
+        </span>
+      )}
+    </p>
+  )}
+
+  <p class="status">
+    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+      <rect x="3" y="4.5" width="14" height="12.5" rx="2"></rect>
+      <path d="M3 8.5h14M7 2.8v3.4M13 2.8v3.4M7 12h2M11 12h2"></path>
+    </svg>
+    <span>
+      <span class="badge" data-status-badge>
+        {label.badge}
+      </span>
+      <span data-status-line>
+        <LabelParts parts={label.parts} />
+      </span>
+    </span>
+  </p>
+
+  {match.earlierVoided.map((voided) => (
+    <p class="earlier">
+      <LabelParts parts={earlierVoidedNote(voided)} />
+    </p>
+  ))}
+</article>
+
+<style>
+  /* Measured in the design: cards 10 px apart, 1 px rule, 8 px corners,
+     12 px inside; the fixture in 18 px bold condensed, the rest 12.5-13 px. */
+  .next-match {
+    display: grid;
+    gap: 6px;
+    padding: 10px 12px 11px;
+    border: 1px solid var(--fav-card-edge, var(--border));
+    border-radius: 8px;
+    background: var(--fav-card-bg, var(--surface));
+  }
+
+  .head {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px 10px;
+  }
+
+  /* Each side (crest and name) stays together; a long fixture wraps
+     between them, a row apart, so the two names' links (24 px targets)
+     never overlap. */
+  .fixture {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 6px;
+    min-width: 0;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .fixture :global(.crest-row) {
+    gap: 6px;
+  }
+
+  .fixture :global(.crest) {
+    margin-block: -2px;
+  }
+
+  .fixture :global(.fav-name) {
+    padding-block: 2px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .fixture :global(.fav-name:hover) {
+    text-decoration: underline;
+  }
+
+  .vs {
+    font-weight: 600;
+  }
+
+  /* "Your team": only on the favourite's own match (its data-team). */
+  .your-team {
+    display: var(--fav-mark, none);
+    flex: none;
+    align-items: center;
+    min-height: 24px;
+    color: var(--accent);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-underline-offset: 0.15em;
+  }
+
+  .your-team :global(.fav-star) {
+    margin-right: 5px;
+    background: var(--accent);
+  }
+
+  .when {
+    margin-top: -4px;
+    color: var(--text-muted);
+    font-size: 0.7813rem;
+  }
+
+  .next-match :global(.bar) {
+    height: 7px;
+    margin-top: 2px;
+    border-radius: 4px;
+  }
+
+  .outcomes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 8px;
+    font-size: 0.8125rem;
+    line-height: 1.25;
+  }
+
+  .outcomes .draw {
+    text-align: center;
+  }
+
+  .outcomes .away {
+    text-align: right;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    font-size: 0.8125rem;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px 2px 6px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    line-height: 1.35;
+  }
+
+  .icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .icon .patch {
+    fill: currentcolor;
+  }
+
+  .status .icon {
+    color: var(--accent);
+  }
+
+  .status {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 0.7813rem;
+    line-height: 1.35;
+  }
+
+  /* The badge says what isn't plain: an upcoming match needs no badge
+     ("locks at kick-off" says it), a postponed or kicked-off one does
+     (local-times.ts changes data-status when the visitor's clock passes
+     the kick-off). */
+  .badge {
+    margin-right: 4px;
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  .badge::after {
+    content: " ·" / "";
+  }
+
+  .next-match[data-status="upcoming"]:not(.off-schedule) .badge {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .earlier {
+    color: var(--text-muted);
+    font-size: 0.7813rem;
+  }
+
+  @media (forced-colors: active) {
+    .next-match {
+      border-color: CanvasText;
+    }
+  }
+</style>

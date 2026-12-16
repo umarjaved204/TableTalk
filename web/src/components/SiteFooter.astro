@@ -1,30 +1,76 @@
 ---
+// The site footer: what the numbers are and where the data comes from (left),
+// and links to every league and the site's own pages (right). The league
+// links are the way to every league on any page, including in a browser
+// whose header has no Leagues menu (no popover support). One column on
+// phones, two from 800px.
+//
+// The home, league and team pages have the footer of their reference designs
+// (page="home" | "league" | "team"): what the numbers are on the left, a
+// rule, then the site's pages and the data version, in the text face. The
+// home and league pages leave the league list out: each links every league
+// itself, in every browser (the home page's league cards, the league page's
+// league pills). The team page keeps it, and so does the track record page
+// (page="record"), which has no other links to the leagues.
+import { LEAGUES } from "../data/leagues.ts";
 import { dataSource } from "../data/source.ts";
+import LeagueMark from "./LeagueMark.astro";
 
+interface Props {
+  /** A page with a reference design for the footer (see above). */
+  page?: "home" | "league" | "team" | "record" | undefined;
+}
+const { page } = Astro.props;
 const source = dataSource();
 ---
 
-<footer class="site-footer">
+<footer class:list={["site-footer", page && ["designed", `on-${page}`]]}>
   <div class="container inner">
-    <p class="strong">Model probabilities, not certainties. Not betting advice.</p>
-    <p>
-      Football data provided by the <a href="https://www.football-data.org/">Football-Data.org API</a>.
-    </p>
-    <p>
-      No trackers, no cookies, no analytics scripts. Your theme, table settings and favourite team are stored
-      only in your own browser.
-    </p>
-    <p class="meta">
-      <a href="/track-record/">Track record</a>
-      <a href="/methodology/">Methodology</a>
-      <a href="/about/">About</a>
-      <a href="https://github.com/umarjaved204/TableTalk">Source code on GitHub</a>
+    <div class="about">
+      <p class="strong">Model probabilities, not certainties. Not betting advice.</p>
+      <p>
+        Football data provided by the <a href="https://www.football-data.org/">Football-Data.org API</a>.
+      </p>
+      <p>
+        {page
+          ? "No trackers, no cookies, no analytics scripts. Your preferences are stored in your browser."
+          : "No trackers, no cookies, no analytics scripts. Your theme, table settings and favourite team are stored only in your own browser."}
+      </p>
+    </div>
+    <nav class="links" aria-label="Footer">
+      <p class="title" id="footer-leagues">
+        Leagues
+      </p>
+      <ul class="leagues" aria-labelledby="footer-leagues">
+        {LEAGUES.map((league) => (
+          <li>
+            <a href={`/${league.slug}/`}>
+              <LeagueMark slug={league.slug} name={league.name} size={20} loading="lazy" />
+              {league.name}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <ul class="pages">
+        <li>
+          <a href="/track-record/">Track record</a>
+        </li>
+        <li>
+          <a href="/methodology/">Methodology</a>
+        </li>
+        <li>
+          <a href="/about/">About</a>
+        </li>
+        <li>
+          <a href="https://github.com/umarjaved204/TableTalk">Source code on GitHub</a>
+        </li>
+      </ul>
       {source && (
-        <span>
+        <p class="meta">
           Built from the <code>data</code> branch at <code>{source.commit.slice(0, 7)}</code>
-        </span>
+        </p>
       )}
-    </p>
+    </nav>
   </div>
 </footer>
 
@@ -40,7 +86,30 @@ const source = dataSource();
 
   .inner {
     display: grid;
+    gap: var(--space-6);
+  }
+
+  @media (width >= 800px) {
+    .inner {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-8);
+    }
+
+    .links {
+      padding-left: var(--space-8);
+      border-left: 1px solid var(--border);
+    }
+  }
+
+  .about,
+  .links {
+    display: grid;
+    align-content: start;
     gap: var(--space-2);
+  }
+
+  p {
+    margin: 0;
   }
 
   .strong {
@@ -48,21 +117,127 @@ const source = dataSource();
     font-weight: 600;
   }
 
-  .meta {
+  .title {
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: var(--step--1);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  ul {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-1) var(--space-4);
+    gap: var(--space-1) var(--space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
   /* A link on its own (not inside a sentence) needs a 24px-high tap target. */
-  .meta a {
+  li a {
     display: inline-flex;
     align-items: center;
+    gap: var(--space-2);
     min-height: var(--tap-min);
+  }
+
+  .leagues a {
+    min-height: var(--tap-main);
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: var(--step-0);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+  }
+
+  .leagues a:hover {
+    text-decoration: underline;
+  }
+
+  .pages {
+    margin-bottom: var(--space-1);
   }
 
   code {
     font-family: var(--font-mono);
+  }
+
+  /* ---------- The design version (home and league pages) ---------- */
+
+  .designed {
+    padding-block: 37px 24px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  /* Home: straight after the track record band, so no rule above. */
+  .on-home {
+    margin-top: 0;
+    border-top: 0;
+  }
+
+  .on-league,
+  .on-team,
+  .on-record {
+    margin-top: 17px;
+  }
+
+  .designed .inner {
+    padding-inline: var(--shell-footer, var(--gutter));
+  }
+
+  .designed .about {
+    gap: 3px;
+    line-height: 1.35;
+  }
+
+  .designed .strong {
+    font-weight: 700;
+  }
+
+  /* The home and league pages link every league themselves; the team
+     and track record pages keep the footer's list. */
+  :is(.on-home, .on-league) :is(.title, .leagues) {
+    display: none;
+  }
+
+  .designed .pages {
+    gap: 4px 26px;
+    margin-bottom: 0;
+  }
+
+  .designed .pages a {
+    font-size: 0.9062rem;
+    font-weight: 600;
+  }
+
+  .designed .meta {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+  }
+
+  .designed .meta code {
+    font-family: inherit;
+  }
+
+  @media (width >= 800px) {
+    .designed .inner {
+      grid-template-columns: minmax(0, 595fr) minmax(0, 445fr);
+      gap: 0;
+      align-items: start;
+    }
+
+    .designed .links {
+      gap: 8px;
+      padding-left: 28px;
+      border-left-color: var(--border-strong);
+    }
   }
 </style>

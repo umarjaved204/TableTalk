@@ -69,7 +69,7 @@ const panels = (["home", "draw", "away"] as const).map((outcome) => ({
 <style>
   .calibration-chart {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
     gap: var(--space-4);
     margin: 0;
     padding: 0;
@@ -85,6 +85,15 @@ const panels = (["home", "draw", "away"] as const).map((outcome) => ({
     width: 100%;
     max-width: 320px;
     height: auto;
+    overflow: visible; /* the last axis label is centred on the edge */
+  }
+
+  /* Phones, one chart under another: drawn at their own size, so the
+     labels stay 12 px and the three take less scrolling. */
+  @media (width < 600px) {
+    svg {
+      max-width: 240px;
+    }
   }
 
   .grid {

@@ -4,6 +4,7 @@
 import { loadLeague } from "../data/league.ts";
 import { LEAGUES } from "../data/leagues.ts";
 import type { ReadyLeague } from "../data/models.ts";
+import ReadingPage from "../components/ReadingPage.astro";
 import { dataSource } from "../data/source.ts";
 import { roleText, sourcesUsed } from "../data/sources.ts";
 import Base from "../layouts/Base.astro";
@@ -26,15 +27,12 @@ function uses(roles: string[]): string {
   title="About"
   description="About TableTalk: what it is, where its football data comes from, privacy (no trackers), and why it is not betting advice."
 >
-  <div class="container page">
-    <header class="head">
-      <h1>About TableTalk</h1>
-      <p class="lede">
-        TableTalk forecasts five European football leagues every night: each team's chances of the title, the
-        top places and relegation, and a prediction for every match. The method is written down, the
-        assumptions are flagged, and the predictions are checked against what actually happened.
-      </p>
-    </header>
+  <ReadingPage title="About TableTalk">
+    <Fragment slot="lede">
+      TableTalk forecasts five European football leagues every night: each team's chances of the title, the
+      top places and relegation, and a prediction for every match. The method is written down, the assumptions
+      are flagged, and the predictions are checked against what actually happened.
+    </Fragment>
 
     <section aria-labelledby="advice-heading">
       <h2 id="advice-heading">Not betting advice</h2>
@@ -176,34 +174,14 @@ function uses(roles: string[]): string {
         <a href="/fonts/source-sans-3-OFL.txt">Source Sans 3</a>.
       </p>
     </section>
-  </div>
+  </ReadingPage>
 </Base>
 
 <style>
-  /* A long link (a URL) may break anywhere rather than widen the page. */
-  .page a {
-    overflow-wrap: anywhere;
-  }
-
-  .page {
-    display: grid;
-    gap: var(--space-6);
-    padding-block: var(--space-6) 0;
-  }
-
-  .head {
-    display: grid;
-    gap: var(--space-3);
-  }
-
-  .lede {
-    max-width: 70ch;
-    font-size: var(--step-1);
-  }
-
   .stored {
     display: grid;
     gap: var(--space-3);
+    max-width: 75ch;
     margin: 0;
   }
 
@@ -215,31 +193,6 @@ function uses(roles: string[]): string {
     font-family: var(--font-mono);
     font-size: var(--step--1);
     overflow-wrap: anywhere;
-  }
-
-  section {
-    display: grid;
-    gap: var(--space-3);
-    padding: var(--space-4);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-2);
-    background: var(--surface);
-  }
-
-  section h2 {
-    font-size: var(--step-1);
-  }
-
-  section p,
-  section ul {
-    max-width: 75ch;
-    margin: 0;
-  }
-
-  section ul {
-    display: grid;
-    gap: var(--space-2);
-    padding-left: 1.4em;
   }
 
   .leagues {

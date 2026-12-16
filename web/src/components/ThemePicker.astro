@@ -7,21 +7,31 @@ import { PICKER_OPTIONS } from "../themes.ts";
 ---
 
 <button type="button" class="open" data-open-appearance aria-haspopup="dialog">
-  <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+  <svg class="icon-default" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
     <circle cx="10" cy="10" r="8"></circle>
     <path d="M10 2a8 8 0 0 1 0 16z"></path>
   </svg>
-  Appearance
+  {/* The home page design's icons (shown there only, src/pages/index.astro):
+      a moon on the light themes, a sun on the dark ones. The button still
+      opens the theme picker. */}
+  <svg class="icon-moon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+    <path d="M15.6 12.4A6.6 6.6 0 0 1 7.6 4.4a6.6 6.6 0 1 0 8 8z"></path>
+  </svg>
+  <svg class="icon-sun" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+    <circle cx="10" cy="10" r="3.6"></circle>
+    <path d="M10 1.8v2.2M10 16v2.2M1.8 10h2.2M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6"></path>
+  </svg>
+  <span class="visually-hidden">Appearance</span>
 </button>
 
 <dialog id="appearance" aria-labelledby="appearance-title">
-  <div class="panel">
-    <div class="head">
-      <h2 id="appearance-title">Appearance</h2>
-      <button type="button" class="close" data-close>
-        Close
-      </button>
-    </div>
+  <div class="head">
+    <h2 id="appearance-title">Appearance</h2>
+    <button type="button" class="button" data-close>
+      Close
+    </button>
+  </div>
+  <div class="body">
     <fieldset>
       <legend class="visually-hidden">Theme</legend>
       {PICKER_OPTIONS.map((option) => (
@@ -57,27 +67,28 @@ import { PICKER_OPTIONS } from "../themes.ts";
 </script>
 
 <style>
+  /* Icon only (the name "Appearance" is kept for screen readers): a round
+     44 px button, so it no longer outweighs the site's own links. */
   .open {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--tap-main);
-    padding: 0 var(--space-4);
+    display: inline-grid;
+    place-items: center;
+    width: var(--tap-main);
+    height: var(--tap-main);
+    padding: 0;
     border: 1px solid var(--border-strong);
-    border-radius: var(--radius-pill);
+    border-radius: 50%;
     background: var(--surface);
     color: var(--text);
-    font-family: var(--font-display);
-    font-size: var(--step-0);
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
     cursor: pointer;
   }
 
+  .open:hover {
+    border-color: var(--text);
+  }
+
   .open svg {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
     fill: none;
     stroke: currentcolor;
     stroke-width: 1.6;
@@ -87,15 +98,28 @@ import { PICKER_OPTIONS } from "../themes.ts";
     fill: currentcolor;
   }
 
+  .open .icon-moon,
+  .open .icon-sun {
+    display: none;
+  }
+
+  /* As the Your team dialog (FavouritePicker.astro): the heading and Close
+     stay in view, and only the choices scroll. */
   dialog {
     width: min(560px, calc(100vw - 2 * var(--space-4)));
     max-height: calc(100dvh - 2 * var(--space-4));
     padding: 0;
+    overflow: hidden;
     border: 1px solid var(--border-strong);
-    border-radius: var(--radius-2);
+    border-radius: var(--radius-3);
     background: var(--surface);
     color: var(--text);
     box-shadow: var(--shadow-2);
+  }
+
+  dialog[open] {
+    display: flex;
+    flex-direction: column;
   }
 
   dialog::backdrop {
@@ -108,30 +132,40 @@ import { PICKER_OPTIONS } from "../themes.ts";
     z-index: 20;
   }
 
-  .panel {
-    display: grid;
-    gap: var(--space-4);
-    padding: var(--space-5);
+  .head,
+  .body {
+    padding-inline: var(--space-4);
   }
 
   .head {
     display: flex;
+    flex: none;
     justify-content: space-between;
     align-items: center;
     gap: var(--space-4);
+    padding-block: var(--space-4) var(--space-2);
   }
 
-  .close {
-    min-height: var(--tap-main);
-    padding: 0 var(--space-4);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-2);
-    background: transparent;
-    color: var(--text);
-    font-family: var(--font-text);
-    font-size: var(--step-0);
-    font-weight: 600;
-    cursor: pointer;
+  .head h2 {
+    font-weight: 800;
+    letter-spacing: 0;
+  }
+
+  .body {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    min-height: 0;
+    padding-block: var(--space-2) var(--space-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  @media (width >= 600px) {
+    .head,
+    .body {
+      padding-inline: var(--space-5);
+    }
   }
 
   fieldset {
@@ -157,6 +191,7 @@ import { PICKER_OPTIONS } from "../themes.ts";
     margin: 0;
     opacity: 0;
     cursor: pointer;
+    scroll-margin-block: var(--space-2); /* room for the focus ring when scrolled to */
   }
 
   .option label {

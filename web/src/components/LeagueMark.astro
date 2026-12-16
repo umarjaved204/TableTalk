@@ -1,0 +1,79 @@
+---
+// A league's mark, from whichever file assets.ts finds (licensed, supplied
+// artwork, or TableTalk's own): the one way a page shows a mark. Artwork with
+// a theme variant (a -light or -dark file) is two images, and identity.css
+// shows the one for the current theme; the hidden one is lazy, so it isn't
+// downloaded. Smallest size: MARK_MIN (16 px). Decorative by default, as the
+// league's name is written beside it; pass `label` where it stands alone.
+import { MARK_MIN, leagueMark, themeFiles } from "../identity/assets.ts";
+
+interface Props {
+  /** The league's URL slug ("premier-league"). */
+  slug: string;
+  name: string;
+  size: number;
+  label?: boolean;
+  class?: string;
+  /** "lazy" where the mark is off screen or hidden at first (the header's
+   *  Leagues menu, the footer), so it is fetched only when shown. */
+  loading?: "lazy" | "eager";
+  /** The background the mark sits on, where it isn't the page's (a club's
+   *  own band, always dark): the mark's variant for that background, as one
+   *  image, whatever the theme (as ClubCrest's `on`). Without it, a mark
+   *  with variants follows the theme. A mark without variants is the same
+   *  either way. */
+  on?: "dark" | "light";
+}
+
+const { slug, name, size, label = false, class: extra, loading, on } = Astro.props;
+if (!(size >= MARK_MIN)) {
+  throw new Error(`LeagueMark for ${name}: size ${size} px is below the ${MARK_MIN} px minimum`);
+}
+const mark = leagueMark(slug);
+const files = mark ? themeFiles(mark, on) : undefined;
+const cls = ["league-mark", extra].filter(Boolean).join(" ");
+---
+
+{files &&
+  (files.pair && on ? (
+    <img
+      class={cls}
+      src={on === "dark" ? files.dark : files.light}
+      width={size}
+      height={size}
+      alt={label ? name : ""}
+      loading={loading}
+      decoding="async"
+    />
+  ) : files.pair ? (
+    <>
+      <img
+        class={`${cls} league-mark--light`}
+        src={files.light}
+        width={size}
+        height={size}
+        alt={label ? name : ""}
+        loading="lazy"
+        decoding="async"
+      />
+      <img
+        class={`${cls} league-mark--dark`}
+        src={files.dark}
+        width={size}
+        height={size}
+        alt={label ? name : ""}
+        loading="lazy"
+        decoding="async"
+      />
+    </>
+  ) : (
+    <img
+      class={cls}
+      src={files.light}
+      width={size}
+      height={size}
+      alt={label ? name : ""}
+      loading={loading}
+      decoding="async"
+    />
+  ))}

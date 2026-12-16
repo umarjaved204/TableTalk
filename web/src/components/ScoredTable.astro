@@ -1,0 +1,224 @@
+---
+// Scored matches, newest first: the locked forecast, the score and how the
+// forecast was checked. Used twice on the track record page: the newest
+// matches, and the rest inside "Show N more".
+//
+// One table at every width. Where it doesn't fit (phones), the kick-off moves
+// into the match's own cell, so the clubs, the score and the three chances
+// are on screen together; the log loss, when the prediction was made and the
+// model version are further along the same table, reached by scrolling it.
+// Nothing is left out at any width, and no script is involved.
+import { LEAGUES } from "../data/leagues.ts";
+import type { ScoredMatchView } from "../data/track-record-view.ts";
+import { teamSlug } from "../data/teams.ts";
+import { matchPercents } from "../format/probability.ts";
+import { formatDateTime } from "../format/time.ts";
+import { formatLogLoss } from "../format/track-record.ts";
+import LeagueMark from "./LeagueMark.astro";
+import TeamName from "./TeamName.astro";
+
+interface Props {
+  id: string;
+  caption: string;
+  matches: readonly ScoredMatchView[];
+}
+const { id, caption, matches } = Astro.props;
+const slugOf = (leagueId: string) => LEAGUES.find((l) => l.id === leagueId)?.slug;
+---
+
+<div class="record-table">
+  <p class="record-table-hint">
+    Scroll the table sideways for the log loss, prediction time and model version.
+  </p>
+  <div class="record-table-scroll scroll" role="region" aria-labelledby={id} tabindex="0">
+    <table class="scored" data-scored-table>
+      <caption id={id}>{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col" class="text kickoff">
+            Kick-off
+          </th>
+          <th scope="col" class="text match">
+            Match
+          </th>
+          <th scope="col" class="score">
+            Score
+          </th>
+          <th scope="col" class="chance">
+            Home
+          </th>
+          <th scope="col" class="chance">
+            Draw
+          </th>
+          <th scope="col" class="chance">
+            Away
+          </th>
+          <th scope="col" class="loss">
+            Log loss
+          </th>
+          <th scope="col" class="predicted">
+            Predicted
+          </th>
+          <th scope="col" class="version">
+            Model version
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {matches.map((m) => {
+          const p = matchPercents(m.probabilities);
+          const slug = slugOf(m.competition);
+          const kickoff = m.kickoffUtc ? (
+            <time datetime={m.kickoffUtc} data-format="datetime">
+              {formatDateTime(m.kickoffUtc, "UTC")}
+            </time>
+          ) : (
+            "–"
+          );
+          return (
+            <tr>
+              <td class="text kickoff">{kickoff}</td>
+              <th scope="row" class="match">
+                <span class="sides">
+                  <span data-team={teamSlug(m.home)}>
+                    <TeamName name={m.home} />
+                  </span>
+                  <span class="v">v</span>
+                  <span data-team={teamSlug(m.away)}>
+                    <TeamName name={m.away} />
+                  </span>
+                </span>
+                <span class="league">
+                  {slug && <LeagueMark slug={slug} name={m.leagueName} size={20} loading="lazy" />}
+                  {m.leagueName}
+                </span>
+                <span class="kickoff-in">{kickoff}</span>
+              </th>
+              <td class="score">
+                {m.score.home}–{m.score.away}
+              </td>
+              <td class="chance">{p.home}%</td>
+              <td class="chance">{p.draw}%</td>
+              <td class="chance">{p.away}%</td>
+              <td class="loss">{formatLogLoss(m.logLoss)}</td>
+              <td class="predicted">
+                <time datetime={m.predictedAt} data-format="datetime">
+                  {formatDateTime(m.predictedAt, "UTC")}
+                </time>
+              </td>
+              <td class="version">
+                <code>{m.codeCommit ? m.codeCommit.slice(0, 7) : "–"}</code>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<style>
+  .sides {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+  }
+
+  .sides > [data-team] {
+    display: flex;
+    min-width: 0;
+  }
+
+  .v {
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  .league {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    color: var(--text-muted);
+    font-weight: 400;
+  }
+
+  .kickoff-in {
+    display: none;
+  }
+
+  .score {
+    font-weight: 700;
+  }
+
+  .match {
+    white-space: normal;
+  }
+
+  /* Wide: fixed column widths, so the two tables line up. */
+  @container (width >= 46rem) {
+    .scored {
+      table-layout: fixed;
+    }
+
+    .kickoff,
+    .predicted {
+      width: 12%;
+    }
+
+    .match {
+      width: 36%;
+    }
+
+    .version {
+      width: 10%;
+    }
+  }
+
+  /* Narrow: the kick-off under the match, and the match's cell as wide as
+     leaves room for the score and the three chances beside it. */
+  @container (width < 46rem) {
+    .kickoff {
+      display: none;
+    }
+
+    .kickoff-in {
+      display: block;
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    .match {
+      min-width: clamp(7.5rem, calc(100cqw - 10.6rem), 16rem);
+      max-width: clamp(7.5rem, calc(100cqw - 10.6rem), 16rem);
+    }
+
+    .sides {
+      display: grid;
+      justify-items: start;
+      gap: 0;
+    }
+
+    /* Each club's link keeps its own height under a finger: the padding is
+       the link's own reach above and below its text, so a name on two
+       lines doesn't reach into the next club's. */
+    .sides > [data-team] {
+      align-items: center;
+      padding-block: 4px;
+    }
+
+    .v {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .score,
+    .chance {
+      min-width: 2.6rem;
+    }
+  }
+</style>

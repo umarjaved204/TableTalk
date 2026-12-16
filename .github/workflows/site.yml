@@ -13,7 +13,11 @@
 #               code) and the data commit, installs the website's locked
 #               packages, runs `npm run verify` (type check, lint, unit tests,
 #               build, build check including _headers) and hands the built
-#               site over as an artifact, with the two commits it used.
+#               site over as an artifact, with the two commits it used. If any
+#               supplied artwork is authorised, it first downloads just those
+#               files from a private repository with a read-only key, in one
+#               step, before any package is installed (docs/runbook.md,
+#               "Where the supplied artwork is kept").
 #   deploy      no repository permissions. Environment "production" (deploys
 #               from main only), the only place the Cloudflare token lives.
 #               Until the token secret exists it skips with a notice and the
@@ -57,6 +61,9 @@ on:
       CLOUDFLARE_API_TOKEN:
         description: "Pass by name; the value comes from the production environment"
         required: false
+      ARTWORK_DEPLOY_KEY:
+        description: "Read-only key to the private artwork repository; used only if artwork is authorised"
+        required: false
 
 permissions: {}
 
@@ -64,6 +71,10 @@ permissions: {}
 # sitemap and robots.txt.
 env:
   SITE_URL: https://tabletalk.fyi
+  # Public artwork only (web/src/identity/art-mode.ts): the owner's supplied
+  # artwork is uncleared and never reaches a deployed build. Public is also
+  # the default; it is set here so the deploy never depends on a default.
+  TABLETALK_ART: public
 
 jobs:
   build-site:
@@ -87,6 +98,31 @@ jobs:
           node-version-file: web/.nvmrc
           cache: npm
           cache-dependency-path: web/package-lock.json
+
+      # Nothing authorised (or all of it switched off): no files are listed,
+      # the next two steps are skipped and the key isn't needed. The build
+      # compares every file with its fingerprint and stops if one is missing.
+      - name: List the supplied artwork this build may publish
+        id: artwork
+        run: node web/scripts/artwork-files.mjs >> "$GITHUB_OUTPUT"
+
+      - name: Download only those files
+        if: steps.artwork.outputs.files != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: umarjaved204/tabletalk-artwork
+          ref: ${{ steps.artwork.outputs.commit }}
+          ssh-key: ${{ secrets.ARTWORK_DEPLOY_KEY }}
+          persist-credentials: false
+          path: artwork-private
+          sparse-checkout: ${{ steps.artwork.outputs.files }}
+          sparse-checkout-cone-mode: false
+
+      - name: Put them where the build looks
+        if: steps.artwork.outputs.files != ''
+        run: |
+          cp -R artwork-private/supplied/. web/src/identity/supplied/
+          rm -rf artwork-private
 
       # Exact versions from web/package-lock.json, checked against its hashes.
       - name: Install the website's packages
@@ -185,7 +221,7 @@ jobs:
         run: |
           git init --quiet src
           git -C src fetch --quiet --depth=1 "https://github.com/$REPO.git" "$SHA"
-          git -C src checkout --quiet FETCH_HEAD -- deploy
+          git -C src checkout --quiet FETCH_HEAD -- deploy web/src/identity/authorised-artwork.json web/src/art/scenes/authorised.json
 
       # No cache: nothing another job wrote is restored here.
       - name: Set up Node
@@ -219,6 +255,31 @@ jobs:
           WRANGLER_SEND_METRICS: "false"
         run: |
           test -f dist/_headers || { echo "::error::The built site has no _headers file."; exit 1; }
+          # Written only with SITE_URL set, and such a build refuses private
+          # artwork, test pages and test data: a test or local build has none.
+          test -f dist/sitemap.xml || { echo "::error::Not a build for the live site (no sitemap.xml). Not deployed."; exit 1; }
+          # A private build (TABLETALK_ART=private) marks every page; never deploy one.
+          if grep -rlq 'name="tabletalk-artwork"' dist; then
+            echo "::error::This build contains private artwork (tabletalk-artwork marker). Not deployed."
+            exit 1
+          fi
+          # The build job has checked every file (web/scripts/build-contents.mjs).
+          # This is a second look, with none of the site's code: no test-only
+          # pages, and none of the file types a public build never has.
+          extra="$(find dist \( -name 'identity-check' -o -iname '*.jpg' -o -iname '*.jpeg' \
+            -o -iname '*.avif' -o -iname '*.gif' -o -iname '*.bmp' -o -iname '*.pdf' -o -iname '*.md' \
+            -o -iname '*.log' -o -iname '*.zip' -o -iname '*.map' \) -print | head -5)"
+          # A .webp only if this exact file is in a list of authorised pictures
+          # (crests and marks; the four decorative scenes).
+          for file in $(find dist -iname '*.webp'); do
+            sum="$(sha256sum "$file" | cut -d ' ' -f 1)"
+            grep -qF "\"$sum\"" ../web/src/identity/authorised-artwork.json ../web/src/art/scenes/authorised.json \
+              || extra="$extra $file"
+          done
+          if [ -n "$extra" ]; then
+            echo "::error::This build has files a public build never has: $extra. Not deployed."
+            exit 1
+          fi
           ./node_modules/.bin/wrangler deploy
 
       # The new files take a moment to reach every Cloudflare location. Once

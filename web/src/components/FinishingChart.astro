@@ -5,8 +5,12 @@
 // SVG at build time; heights are attributes (the CSP allows no style="").
 // The SVG is decorative (aria-hidden); "Most likely" is text, and every
 // value is in the table under "Show the numbers".
+//
+// As in the owner's design, the title is shown by its bar, not a band: the
+// title position's bar is green (the theme's accent, the colour of the
+// page's achievement chances) and its key entry a green bar; every other
+// zone keeps its shading, and the other bars the site's blue.
 import type { Band } from "../data/team-page.ts";
-import { chanceTop } from "../format/chart.ts";
 import { formatOrdinal, formatPlaces } from "../format/number.ts";
 import { formatChance } from "../format/probability.ts";
 import type { Zone } from "../data/models.ts";
@@ -23,10 +27,15 @@ const { team, finishing, mostLikely, bands, zones, nSimulations } = Astro.props;
 
 const SLOT = 10; // viewBox units per position
 const HEIGHT = 100;
-const top = chanceTop(Math.max(...finishing));
+// The scale's top: 20%, 40%, ... 100%, so the lines are round steps of 20%
+// as in the owner's design.
+const top = [0.2, 0.4, 0.6, 0.8, 1].find((t) => Math.max(...finishing) <= t) ?? 1;
+const ticks = Array.from({ length: Math.round(top / 0.2) + 1 }, (_, i) => top - i * 0.2);
 const height = (p: number) => Math.round((Math.min(p, top) / top) * HEIGHT * 10) / 10;
 const simulations = new Intl.NumberFormat("en-GB").format(nSimulations);
 const bandAt = (position: number) => bands.find((b) => position >= b.from && position <= b.to);
+const isTitle = (position: number) => bandAt(position)?.id === "title";
+const shaded = bands.filter((b) => b.id !== "title");
 const zonePlaces = (id: string) => {
   const zone = zones.find((z) => z.id === id);
   return zone ? formatPlaces(zone.positions) : "";
@@ -37,20 +46,36 @@ const major = (position: number) => position === 1 || position === last || posit
 ---
 
 <figure class="finishing" aria-labelledby="finishing-heading">
-  <h2 id="finishing-heading">Finishing position</h2>
-  <p class="likely">
-    Most likely:{" "}
-    <strong>
-      {formatOrdinal(mostLikely.position)} ({formatChance(mostLikely.chance)})
-    </strong>
-  </p>
+  <div class="head">
+    <h2 id="finishing-heading">Where could {team} finish?</h2>
+    <p class="likely">
+      Most likely:{" "}
+      <strong>
+        {formatOrdinal(mostLikely.position)} ({formatChance(mostLikely.chance)})
+      </strong>
+    </p>
+  </div>
   <p class="intro">
-    Chance of each finishing position, from {simulations} simulated seasons. Bars run from 0 to{" "}
-    {Math.round(top * 100)}%.
+    Chance of each finishing position, from {simulations} simulated seasons.
+    <span class="visually-hidden">The scale runs from 0 to {Math.round(top * 100)}%.</span>
   </p>
   <div class="plot" aria-hidden="true">
+    <div class="y">
+      {ticks.map((t) => (
+        <span>{Math.round(t * 100)}%</span>
+      ))}
+    </div>
     <svg viewBox={`0 0 ${last * SLOT} ${HEIGHT}`} preserveAspectRatio="none" focusable="false">
-      {bands.map((b) => (
+      {ticks.map((t) => (
+        <line
+          class="tick"
+          x1="0"
+          x2={last * SLOT}
+          y1={HEIGHT - (t / top) * HEIGHT}
+          y2={HEIGHT - (t / top) * HEIGHT}
+        />
+      ))}
+      {shaded.map((b) => (
         <rect
           class="band"
           data-end={b.end}
@@ -64,7 +89,7 @@ const major = (position: number) => position === 1 || position === last || posit
       <line class="base" x1="0" x2={last * SLOT} y1={HEIGHT} y2={HEIGHT} />
       {finishing.map((p, i) => (
         <rect
-          class:list={["bar", { likely: i + 1 === mostLikely.position }]}
+          class:list={["bar", { likely: i + 1 === mostLikely.position, title: isTitle(i + 1) }]}
           x={i * SLOT + 2}
           width={SLOT - 4}
           y={HEIGHT - height(p)}
@@ -72,7 +97,7 @@ const major = (position: number) => position === 1 || position === last || posit
         />
       ))}
     </svg>
-    <ol class="axis">
+    <ol class="axis x">
       {finishing.map((_, i) => (
         <li class:list={{ minor: !major(i + 1) }}>{i + 1}</li>
       ))}
@@ -82,7 +107,12 @@ const major = (position: number) => position === 1 || position === last || posit
     <ul class="key" aria-label="Key to the shading">
       {bands.map((b) => (
         <li>
-          <span class="sample" data-end={b.end} data-marker={b.marker} aria-hidden="true"></span>
+          <span
+            class:list={["sample", { title: b.id === "title" }]}
+            data-end={b.end}
+            data-marker={b.marker}
+            aria-hidden="true"
+          ></span>
           {b.name} ({zonePlaces(b.id)})
         </li>
       ))}
@@ -115,20 +145,39 @@ const major = (position: number) => position === 1 || position === last || posit
 </figure>
 
 <style>
+  /* After the owner's team page design: the question as the heading with
+     "Most likely" in a pale green pill beside it, the scale on the left in
+     20% steps, the zones shaded behind the bars, the key under them. */
   .finishing {
     display: grid;
     grid-template-columns: minmax(0, 1fr); /* never wider than the card */
-    gap: var(--space-3);
+    gap: 10px;
     margin: 0;
-    padding: var(--space-4);
+    padding: 18px 20px;
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
   }
 
   h2 {
-    font-size: var(--step-1);
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: 0;
+    text-transform: none;
   }
 
   .likely {
-    font-size: var(--step-1);
+    padding: 4px 12px;
+    border-radius: 8px;
+    background: var(--info-bg);
+    font-size: 1rem;
   }
 
   .intro,
@@ -138,13 +187,43 @@ const major = (position: number) => position === 1 || position === last || posit
 
   .plot {
     display: grid;
-    gap: var(--space-1);
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 8px;
+  }
+
+  .y {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 11rem;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    line-height: 1;
+    text-align: right;
+  }
+
+  .y span:first-child {
+    margin-top: -0.5em;
+  }
+
+  .y span:last-child {
+    margin-bottom: -0.5em;
   }
 
   svg {
     display: block;
     width: 100%;
-    height: 9rem;
+    height: 11rem;
+  }
+
+  .tick {
+    stroke: var(--border);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .x {
+    grid-column: 2;
   }
 
   /* The zone shading: the table's colours (blue top, red bottom), lighter the
@@ -178,6 +257,10 @@ const major = (position: number) => position === 1 || position === last || posit
 
   .bar {
     fill: var(--data-home);
+  }
+
+  .bar.title {
+    fill: var(--accent);
   }
 
   /* Grow up from the baseline once, only if the device allows motion. A
@@ -228,7 +311,7 @@ const major = (position: number) => position === 1 || position === last || posit
   .key {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1) var(--space-4);
+    gap: 2px var(--space-4);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -258,10 +341,17 @@ const major = (position: number) => position === 1 || position === last || posit
     box-shadow: inset 0 0 0 1px var(--zone);
   }
 
+  .sample.title {
+    width: 12px;
+    height: 14px;
+    background: var(--accent);
+  }
+
   summary {
     display: inline-flex;
     align-items: center;
     min-height: var(--tap-main);
+    margin-block: -6px -10px;
     color: var(--accent);
     cursor: pointer;
   }
@@ -299,6 +389,13 @@ const major = (position: number) => position === 1 || position === last || posit
   @media (forced-colors: active) {
     .bar {
       fill: CanvasText;
+    }
+
+    .bar.title,
+    .sample.title {
+      forced-color-adjust: none;
+      fill: Highlight;
+      background: Highlight;
     }
 
     .band {

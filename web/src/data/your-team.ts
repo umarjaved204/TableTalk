@@ -109,6 +109,9 @@ export function cardFields(
     Object.assign(fields, {
       mh: next.home,
       ma: next.away,
+      // The two clubs' slugs: the fill script copies their 24 px crests in.
+      mhs: teamSlug(next.home),
+      mas: teamSlug(next.away),
       mk: next.kickoffUtc ?? "",
       mt: next.kickoffUtc ? `${formatDateTime(next.kickoffUtc, "UTC")} UTC` : "",
       ph: `${p.home}%`,

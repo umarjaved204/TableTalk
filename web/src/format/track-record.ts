@@ -64,6 +64,38 @@ export function sampleSentence(c: ComparisonView): string | null {
   return `${matches(c.n)} so far, too few to judge: roughly ${whole.format(c.matchesNeeded)} are needed to detect a gap the size the backtest found (${gap} in log loss).`;
 }
 
+/**
+ * The qualification under a verdict whose sample is below the pipeline's
+ * `matches_needed` estimate: "Early evidence · 72 of about 87 matches". The
+ * same words whatever the verdict (better, worse or no difference). Null once
+ * the estimate is reached, and while there is nothing to judge yet.
+ */
+export function earlyEvidence(
+  c: Pick<ComparisonView, "n" | "matchesNeeded" | "enoughMatches">,
+): string | null {
+  if (c.n === 0 || c.enoughMatches || c.matchesNeeded === null) return null;
+  return `Early evidence · ${whole.format(c.n)} of about ${whole.format(c.matchesNeeded)} matches`;
+}
+
+/**
+ * Where every locked prediction went: "408 locked = 407 scored + 1 voided".
+ * Only the kinds that have happened are named. Null if the counts don't add
+ * up (the page then shows the counts alone, never a wrong sum). Missed
+ * matches never had a lock, so they aren't part of it.
+ */
+export function lockAccounting(counts: TrackRecordSummary["counts"]): string | null {
+  const parts: [number, string][] = [
+    [counts.scored, "scored"],
+    [counts.awaiting_result, "awaiting a result"],
+    [counts.voided, "voided"],
+    [counts.invalid, "not counted"],
+    [counts.awarded_not_scored, "awarded"],
+  ];
+  if (counts.locks === 0 || parts.reduce((sum, [n]) => sum + n, 0) !== counts.locks) return null;
+  const named = parts.filter(([n]) => n > 0).map(([n, label]) => `${whole.format(n)} ${label}`);
+  return `${whole.format(counts.locks)} locked = ${named.join(" + ")}`;
+}
+
 /** "a match" / "12 matches". */
 function matches(n: number): string {
   return n === 1 ? "1 match" : `${whole.format(n)} matches`;
@@ -91,13 +123,35 @@ function plainVerdict(c: RawComparison): string {
  * The bookmakers' half is left out until that comparison has a result.
  */
 export function trackRecordLine(summary: TrackRecordSummary): string {
+  const { headline, verdicts } = trackRecordParts(summary);
+  if (verdicts === null) return `${headline}.`;
+  return verdicts.startsWith("Compared") ? `${headline}. ${verdicts}` : `${headline}: ${lower(verdicts)}`;
+}
+
+/**
+ * The same, in two parts, for the home page's track record band:
+ *   headline  "144 matches scored" (or "No matches scored yet")
+ *   verdicts  "Compared with league-average forecasts: model better. Compared
+ *             with bookmakers' odds: too few to judge so far.", "Too few to
+ *             compare yet.", or null when nothing is scored.
+ * The verdicts are the summary line's own words, never new ones.
+ */
+export function trackRecordParts(summary: TrackRecordSummary): { headline: string; verdicts: string | null } {
   const all = summary.competitions.find((c) => c.id === "all");
   const base = all?.comparisons.find((c) => c.against === "base rates");
   const market = all?.comparisons.find((c) => c.against === "market");
   const scored = summary.counts.scored;
-  if (scored === 0 || !base) return "No matches scored yet.";
-  if (!hasResult(base)) return `${matches(scored)} scored: too few to compare yet.`;
+  if (scored === 0 || !base) return { headline: "No matches scored yet", verdicts: null };
+  const headline = `${matches(scored)} scored`;
+  if (!hasResult(base)) return { headline, verdicts: "Too few to compare yet." };
   const marketPart =
     market && hasResult(market) ? ` Compared with bookmakers' odds: ${plainVerdict(market)}.` : "";
-  return `${matches(scored)} scored. Compared with league-average forecasts: ${plainVerdict(base)}.${marketPart}`;
+  return {
+    headline,
+    verdicts: `Compared with league-average forecasts: ${plainVerdict(base)}.${marketPart}`,
+  };
+}
+
+function lower(s: string): string {
+  return s.charAt(0).toLowerCase() + s.slice(1);
 }

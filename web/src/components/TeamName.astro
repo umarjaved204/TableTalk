@@ -1,0 +1,34 @@
+---
+// A club's crest and name together, the way every list, table and card shows
+// a club (Phase 5): the crest (ClubCrest, decorative) then the name
+// (FavName: the favourite star, the "(your team)" label for screen readers,
+// and the link to the team's page). The crest's slug is made from the name
+// with the site's one rule (teamSlug), so a club the identity system doesn't
+// know yet gets the fallback crest and its name, never another club's crest.
+//
+// Sizes (decision V1): 20 px in rows and tables (the default), 24 px in
+// fixture cards and the team picker, 48 px in favourite panels. Never below
+// 20 px. Layout: .crest-row in blocks.css (crest and name on one line,
+// centred, 8 px apart; the crest never shrinks and the name may wrap).
+import { teamSlug } from "../data/teams.ts";
+import ClubCrest from "./ClubCrest.astro";
+import FavName from "./FavName.astro";
+
+interface Props {
+  name: string;
+  /** Crest size in CSS pixels: 20 (rows), 24 (cards, picker) or 48 (panels). */
+  size?: 20 | 24 | 48;
+  /** Link the name to the team's page (FavName); false on that page itself. */
+  link?: boolean;
+  class?: string;
+}
+
+const { name, size = 20, link = true, class: extra } = Astro.props;
+---
+
+<span class:list={["crest-row", extra]}>
+  <ClubCrest slug={teamSlug(name)} name={name} size={size} />
+  <span class="crest-row-name">
+    <FavName name={name} link={link} />
+  </span>
+</span>

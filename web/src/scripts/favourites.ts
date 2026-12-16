@@ -63,7 +63,8 @@ const dialogStatus = dialog?.querySelector<HTMLElement>("[data-fav-dialog-status
 function updateSelected(): void {
   const line = dialog?.querySelector<HTMLElement>("[data-picker-selected]");
   if (!line) return;
-  const name = picker?.checked()?.nextElementSibling?.textContent;
+  // The tile's name (its crest sits between the radio and the name).
+  const name = picker?.checked()?.closest("label")?.querySelector(".team-name")?.textContent;
   if (!name) {
     line.textContent = "No team selected";
     return;

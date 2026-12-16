@@ -3,6 +3,7 @@ import {
   formatAge,
   formatClock,
   formatDateTime,
+  formatDayDateTime,
   formatDayHeading,
   formatShortDate,
   isStale,
@@ -65,6 +66,11 @@ describe("plain dates are never shifted by a time zone", () => {
 
   it("formats an instant with date and time", () => {
     expect(formatDateTime("2026-09-29T17:56:40Z", "Europe/London")).toMatch(/^29 Sept?, 18:56$/);
+  });
+
+  it("formats a kick-off with its weekday, in the visitor's zone (a late UTC kick-off is the next day in Tokyo)", () => {
+    expect(formatDayDateTime("2026-11-29T21:30:00Z", "Europe/London")).toBe("Sun 29 Nov, 21:30");
+    expect(formatDayDateTime("2026-11-29T21:30:00Z", "Asia/Tokyo")).toBe("Mon 30 Nov, 06:30");
   });
 });
 

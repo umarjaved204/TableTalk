@@ -23,6 +23,19 @@ const PAGES = [
  *  time, so each tab is tapped and measured in turn. Problems are merged. */
 async function auditAllViews(page: Page, options: AuditOptions = {}): Promise<AuditResult> {
   const merged = await auditLayout(page, options);
+  // Then with the page's own disclosures open ("Show 40 more", "Show the
+  // numbers"), and closed again.
+  const closed = page.locator("main details:not([open])");
+  if ((await closed.count()) > 0) {
+    const handles = await closed.elementHandles();
+    const setOpen = (open: boolean) =>
+      Promise.all(handles.map((h) => h.evaluate((el, o) => ((el as HTMLDetailsElement).open = o), open)));
+    await setOpen(true);
+    const result = await auditLayout(page, options);
+    for (const key of Object.keys(merged) as (keyof AuditResult)[])
+      merged[key].push(...result[key].map((p) => `[disclosures open] ${p}`));
+    await setOpen(false);
+  }
   const tabs = page.getByRole("tab");
   const count = (await page.getByRole("tablist").isVisible()) ? await tabs.count() : 0;
   for (let i = 1; i < count; i++) {
@@ -161,4 +174,58 @@ test.describe("touch", () => {
     await page.locator('label[for="view-short"]').tap();
     await expect(page.locator("[data-league-table] thead th:visible")).toHaveCount(4);
   });
+});
+
+// The header's Leagues menu and the skip link on this phone (site shell):
+// every menu link can be reached and is fully on screen when focused, on
+// short, landscape and enlarged-text screens (WebKit only scrolls a focused
+// element that is wholly out of view; the menu's script scrolls the rest).
+test.describe("site header on this phone", () => {
+  for (const enlarged of [false, true]) {
+    const text = enlarged ? " with 200% text" : "";
+    test(`menu${text}: opens on tap, every link fully on screen when focused`, async ({ page }) => {
+      await page.goto("/premier-league/", { waitUntil: "networkidle" });
+      if (enlarged) await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+      await page.locator(".menu-button").tap();
+      const menu = page.locator("#site-menu");
+      await expect(menu).toBeVisible();
+      const results = await menu.locator("a").evaluateAll((links) =>
+        links
+          .filter((a) => a.checkVisibility())
+          .map((a) => {
+            (a as HTMLElement).focus();
+            const r = a.getBoundingClientRect();
+            const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+            const onScreen =
+              r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight + 0.5 && r.right <= innerWidth + 0.5;
+            return {
+              text: a.textContent!.trim().replace(/\s+/g, " "),
+              onScreen,
+              reached: !!hit && a.contains(hit),
+            };
+          }),
+      );
+      // Five leagues and their matches, plus Track record and Methodology below 800px.
+      expect(results.length).toBeGreaterThanOrEqual(10);
+      const problems = results.filter((r) => !r.onScreen || !r.reached).map((r) => r.text);
+      expect(problems, "menu links not fully on screen, or covered, when focused").toEqual([]);
+    });
+  }
+
+  for (const enlarged of [false, true]) {
+    test(`skip link${enlarged ? " with 200% text" : ""}: out of view until focused`, async ({ page }) => {
+      await page.goto("/premier-league/", { waitUntil: "networkidle" });
+      if (enlarged) await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+      const link = page.locator(".skip-link");
+      const hidden = (await link.boundingBox())!;
+      expect(hidden.y + hidden.height, "unfocused skip link shows at the top").toBeLessThanOrEqual(0);
+      await link.focus();
+      const shown = (await link.boundingBox())!;
+      const viewport = page.viewportSize()!;
+      expect(shown.y).toBeGreaterThanOrEqual(0);
+      expect(shown.x).toBeGreaterThanOrEqual(0);
+      expect(shown.y + shown.height).toBeLessThanOrEqual(viewport.height);
+      expect(shown.x + shown.width).toBeLessThanOrEqual(viewport.width);
+    });
+  }
 });

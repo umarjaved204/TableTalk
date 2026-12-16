@@ -80,8 +80,18 @@ export function buildPicker(host: HTMLElement, teams: TeamList, onChange: () => 
   const buttons = new Map<string, HTMLButtonElement>();
   const sets = new Map<string, HTMLFieldSetElement>();
 
+  // The approved crests and marks, from the page's inert template (made by
+  // ClubCrest and LeagueMark in FavouritePicker.astro): copies of its nodes.
+  const art = document.getElementById("picker-art");
+  const artFor = (key: string): Node[] => {
+    const source =
+      art instanceof HTMLTemplateElement ? art.content.querySelector(`[data-art="${key}"]`) : null;
+    return source ? [...source.childNodes].map((node) => node.cloneNode(true)) : [];
+  };
+
   for (const [id, name, list] of teams) {
-    const button = make("button", "league", name);
+    const button = make("button", "league");
+    button.append(...artFor(`mark:${id}`), name);
     button.type = "button";
     button.setAttribute("aria-pressed", "false");
     button.addEventListener("click", () => {
@@ -101,7 +111,7 @@ export function buildPicker(host: HTMLElement, teams: TeamList, onChange: () => 
       radio.type = "radio";
       radio.name = "favourite-team";
       radio.value = slug;
-      tile.append(radio, make("span", "", teamName));
+      tile.append(radio, ...artFor(`crest:${slug}`), make("span", "team-name", teamName));
       grid.append(tile);
     }
     // The legend names the group for screen readers. It is shown only in

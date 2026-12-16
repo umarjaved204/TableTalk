@@ -169,14 +169,39 @@ export function sitemapPaths(pages: readonly TeamPageEntry[] = teamPages()): str
 // What one team page shows.
 // ---------------------------------------------------------------------------
 
-/** How many upcoming and recent matches a team page lists. */
-export const TEAM_MATCHES = 5;
+/** How many upcoming matches and recent results a team page lists (the
+ *  owner's team page design: three and five). The league's matches page has
+ *  the rest. */
+export const TEAM_UPCOMING = 3;
+export const TEAM_RECENT = 5;
+
+/** A recent match's result against the prediction locked before kick-off:
+ *  did the likeliest of home win, draw and away win happen? Only a played
+ *  match (a prediction locked before kick-off and a final score) can be
+ *  judged; a voided, not counted or missed match is "unavailable", and so is
+ *  an exact tie for the likeliest outcome (there is no single one). This is
+ *  shown beside the result only: the track record's scoring (log loss and
+ *  Brier score over all three probabilities) is separate and unchanged. */
+export type PredictionCheck = "correct" | "incorrect" | "unavailable";
+
+export function predictionCheck(match: MatchView): PredictionCheck {
+  if (match.status.kind !== "played" || !match.prediction) return "unavailable";
+  const p = match.prediction.probabilities;
+  const top = Math.max(p.home, p.draw, p.away);
+  const likeliest = (["home", "draw", "away"] as const).filter((o) => p[o] === top);
+  if (likeliest.length !== 1) return "unavailable";
+  const { home: h, away: a } = match.status.score;
+  const happened = h > a ? "home" : h < a ? "away" : "draw";
+  return likeliest[0] === happened ? "correct" : "incorrect";
+}
 
 export interface ZoneChance {
   id: string;
   /** In plain words: "Top four", "Relegation". */
   name: string;
   positions: number[];
+  /** A top zone (an achievement) or a bottom one (relegation). */
+  end: "top" | "bottom";
   chance: number;
 }
 
@@ -198,7 +223,8 @@ export interface TeamTrend {
   resultDates: number;
   /** The race charts' rule: at least MIN_RESULT_DATES different "results up to" dates. */
   enoughForTrend: boolean;
-  /** The Your team card's zones (title, top four or five, relegation, play-off place). */
+  /** Every zone in the league's data, in its order (title, top four, top
+   *  five, top half, the play-off place where there is one, relegation). */
   chances: (ZoneChance & { values: (number | null)[] })[];
   points: (number | null)[];
 }
@@ -261,10 +287,11 @@ export function teamTrend(league: ReadyLeague, team: string, history: readonly R
     dataThrough: points.map((p) => p.dataThrough),
     resultDates,
     enoughForTrend: resultDates >= MIN_RESULT_DATES,
-    chances: cardZones(league.zones).map((z) => ({
+    chances: league.zones.map((z) => ({
       id: z.id,
       name: zoneName(z),
       positions: [...z.positions],
+      end: z.end,
       chance: now[z.id] ?? 0,
       values: points.map((p) => p.teams.get(team)?.zones[z.id] ?? null),
     })),
@@ -289,13 +316,25 @@ export function teamView(
       id: z.id,
       name: zoneName(z),
       positions: [...z.positions],
+      end: z.end,
       chance: row.zoneChances[z.id] ?? 0,
     })),
     mostLikely: mostLikely(row.finishing),
     bands: zoneBands(league),
-    upcoming: upcomingViews(league, known).filter(plays(team)).slice(0, TEAM_MATCHES),
+    upcoming: upcomingViews(league, known).filter(plays(team)).slice(0, TEAM_UPCOMING),
+    // Results: matches that were played (with or without a prediction that
+    // counts), newest first. A locked match is still awaiting its result, and
+    // a voided one (postponed) wasn't played. The whole season, not the
+    // matches page's last four weeks: "last five" means the last five, however
+    // far back (only matches TableTalk locked a prediction for, from the
+    // track record's start, are known).
     recent:
-      records.status === "ok" ? recentViews(league, known).filter(plays(team)).slice(0, TEAM_MATCHES) : null,
+      records.status === "ok"
+        ? recentViews(league, known, Number.POSITIVE_INFINITY)
+            .filter(plays(team))
+            .filter((m) => ["played", "invalid", "missed"].includes(m.status.kind))
+            .slice(0, TEAM_RECENT)
+        : null,
     trend: teamTrend(league, team, history),
   };
 }
