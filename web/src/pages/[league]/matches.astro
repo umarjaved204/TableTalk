@@ -168,7 +168,7 @@ const description = `${league.name}: predictions for the next matches, and how r
      stylesheet too large to be inlined (see the league page's styles).
      league-design.spec.ts checks that the two pages draw them alike. */
   :global(body[data-page="league"]) {
-    --league-max: 1354px;
+    --league-max: clamp(1354px, 93.5%, var(--content-max)); /* the design's share of its width, 1354 / 1448 */
     --league-gutter: var(--space-4);
     --league-side: 346px;
     --league-gap: 19px;

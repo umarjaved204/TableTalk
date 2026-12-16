@@ -80,7 +80,7 @@
   --tap-min: 24px; /* WCAG 2.2 AA minimum target */
   --tap-main: 44px; /* main controls: league switcher, tabs, theme picker */
   --zone-edge: 6px;
-  --content-max: 1320px;
+  --content-max: 1480px; /* the widest any page's content gets, gutters not counted */
   --gutter: var(--space-4);
 
   /* Motion: switched off for people who ask for less. */

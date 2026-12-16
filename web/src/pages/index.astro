@@ -324,8 +324,10 @@ const cardData = scriptJson(
 
 <style>
   /* Measurements are the design's, at its width of 1122 px (the review lists
-     them). The page's content is 1070 px at most, 26 px from the screen's
+     them). The page's content is 1070 px there, 26 px from the screen's
      edges; the hero text and the header's brand start 28 px further in.
+     Wider screens keep that share of the width (1070 / 1122), up to
+     --content-max.
      Narrower screens keep the same order and look; their layout is not in
      the design and is written down in the review. */
 
@@ -335,7 +337,7 @@ const cardData = scriptJson(
      design's; here they only line up with the page (--shell-*): the
      header's brand 28 px in from the content's edge, the footer 10 px. */
   :global(body[data-page="home"]) {
-    --home-max: 1070px;
+    --home-max: clamp(1070px, 95.36%, var(--content-max));
     --home-gutter: var(--space-4);
     --home-inset: 0px;
     --shell-start: calc(var(--home-gutter) + var(--home-inset));
@@ -524,8 +526,9 @@ const cardData = scriptJson(
     }
 
     /* The photograph's box: from the header to 322 px down, its left edge
-       541 px into the content (as in the design), to the screen's right
-       edge. The intro text is at most 513 px wide (the design's), so it ends
+       541 px into the design's 1070 px content (about half the screen at
+       every width, so its crop doesn't follow the wider content), to the
+       screen's right edge. The intro text is at most 513 px wide (the design's), so it ends
        where the photograph starts at every width: on narrower screens the
        photograph narrows instead of running under the text. Wider than the
        photograph, it is scaled to cover and cropped evenly top and bottom;
@@ -538,7 +541,7 @@ const cardData = scriptJson(
       position: absolute;
       top: 0;
       right: 0;
-      left: calc(max(var(--home-gutter), (100% - var(--home-max)) / 2) + 541px);
+      left: calc(max(var(--home-gutter), (100% - 1070px) / 2) + 541px);
       display: block;
       height: 322px;
       pointer-events: none;
@@ -623,6 +626,18 @@ const cardData = scriptJson(
 
     .promises li + li {
       border-left: 1px solid var(--border);
+    }
+  }
+
+  /* Wider than the design, the facts spread with the page. */
+  @media (width > 1122px) {
+    .promises {
+      padding-inline: 11px;
+    }
+
+    .promises li {
+      flex: 1 1 auto;
+      justify-content: center;
     }
   }
 
@@ -861,6 +876,13 @@ const cardData = scriptJson(
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
       align-items: center;
       column-gap: var(--space-6);
+    }
+  }
+
+  /* Its text starts under the hero's, as the "Your team" panel's does. */
+  @media (width > 1122px) {
+    .prompt {
+      padding-left: 27px;
     }
   }
 
