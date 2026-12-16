@@ -365,7 +365,7 @@ const noteParts = (note: string) => note.split("`").map((text, i) => ({ text, co
 <style>
   /* The team page's width, cards and headings, on the theme's own paper. */
   :global(body[data-page="record"]) {
-    --record-max: 1166px;
+    --record-max: clamp(1166px, 97.16%, var(--content-max));
     --record-gutter: var(--space-4);
     --shell-start: var(--record-gutter);
     --shell-end: var(--record-gutter);

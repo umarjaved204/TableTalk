@@ -36,6 +36,35 @@ for (const [path, narrow, names] of [
   });
 }
 
+// Content width on a desktop: the design's own at the design's width, the same
+// share of a wider screen, and never over 1480 px (--content-max).
+for (const [path, content, widths] of [
+  ["/", ".cards", { 1122: 1070, 1490: 1421, 1728: 1480, 1920: 1480 }],
+  ["/premier-league/", ".sections", { 1448: 1354, 1490: 1393, 1728: 1480 }],
+  ["/premier-league/matches/", ".board", { 1448: 1354, 1490: 1393, 1728: 1480 }],
+  ["/premier-league/brentford/", ".columns", { 1200: 1166, 1490: 1448, 1728: 1480 }],
+  ["/track-record/", ".record-hero", { 1200: 1166, 1490: 1448, 1728: 1480 }],
+] as const) {
+  test(`${path} is as wide as its design, up to 1480 px, centred`, async ({ page }) => {
+    await openAs(page, path, LIGHT, 1280);
+    for (const [width, expected] of Object.entries(widths)) {
+      await page.setViewportSize({ width: Number(width), height: 900 });
+      const box = (await page.locator(content).first().boundingBox())!;
+      expect(Math.round(box.width), `${width} px`).toBe(expected);
+      expect(Math.abs(Number(width) - box.width - 2 * box.x), `${width} px, centred`).toBeLessThan(1);
+    }
+  });
+}
+
+test("home: the brand, the headline and the Your team panel's text share one left edge", async ({ page }) => {
+  await openAs(page, "/", LIGHT, 1490);
+  const left = async (selector: string) =>
+    Math.round((await page.locator(selector).filter({ visible: true }).first().boundingBox())!.x);
+  const edge = await left("#home-heading");
+  expect(await left(".site-header .brand")).toBe(edge);
+  expect(await left(".prompt .tab")).toBe(edge);
+});
+
 test("the league cards write the season with an en dash", async ({ page }) => {
   await openAs(page, "/", LIGHT, 1280);
   for (const season of await page.locator(".cards .season").allTextContents())

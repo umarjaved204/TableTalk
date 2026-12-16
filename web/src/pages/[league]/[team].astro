@@ -406,7 +406,7 @@ const crumbs = [
      corners, a soft shadow and 18 px between them; headings in 32 px heavy
      condensed, mixed case; body text 15-17 px. */
   :global(body[data-page="team"]) {
-    --team-max: 1166px;
+    --team-max: clamp(1166px, 97.16%, var(--content-max)); /* the design's share of its width, 1166 / 1200 */
     --team-gutter: var(--space-4);
     --shell-start: calc(var(--team-gutter) + 14px);
     --shell-end: var(--team-gutter);
