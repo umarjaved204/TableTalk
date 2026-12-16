@@ -117,11 +117,32 @@ test("the two page tabs are drawn the same height, side by side", async ({ page 
   const drawn = await page.locator(".league-nav.tabs a").evaluateAll((links) =>
     links.map((a) => {
       const r = a.getBoundingClientRect();
-      const top = parseFloat(getComputedStyle(a).borderTopWidth);
-      return [Math.round(r.top + top), Math.round(r.bottom)];
+      const style = getComputedStyle(a);
+      // The colour must stop at the transparent border, or the border is drawn too.
+      const top = style.backgroundClip === "padding-box" ? parseFloat(style.borderTopWidth) : 0;
+      return [Math.round(r.top + top), Math.round(r.bottom), Math.round(r.height)];
     }),
   );
   expect(drawn[0]).toEqual(drawn[1]);
+  expect(drawn[0]![1]! - drawn[0]![0]!).toBe(33); // the design's height
+  expect(drawn[0]![2]).toBe(44); // the whole target
+});
+
+test("the favourite's row is tinted and starred; only High Contrast rules its name", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "tabletalk-favourite",
+      JSON.stringify({ v: 1, team: "arsenal", name: "Arsenal", league: "premier_league" }),
+    ),
+  );
+  const rules = () =>
+    page
+      .locator('[data-league-table] tbody tr[data-team="arsenal"] .team')
+      .evaluate((cell) => getComputedStyle(cell).boxShadow);
+  await openAs(page, PAGE, LIGHT, 1448);
+  expect(await rules()).toBe("none");
+  await page.evaluate(() => (document.documentElement.dataset["theme"] = "contrast"));
+  expect(await rules()).toContain("2px");
 });
 
 test("the next matches column is as tall as its matches, not the main column", async ({ page }) => {

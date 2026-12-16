@@ -221,7 +221,7 @@ jobs:
         run: |
           git init --quiet src
           git -C src fetch --quiet --depth=1 "https://github.com/$REPO.git" "$SHA"
-          git -C src checkout --quiet FETCH_HEAD -- deploy web/src/identity/authorised-artwork.json
+          git -C src checkout --quiet FETCH_HEAD -- deploy web/src/identity/authorised-artwork.json web/src/art/scenes/authorised.json
 
       # No cache: nothing another job wrote is restored here.
       - name: Set up Node
@@ -269,10 +269,12 @@ jobs:
           extra="$(find dist \( -name 'identity-check' -o -iname '*.jpg' -o -iname '*.jpeg' \
             -o -iname '*.avif' -o -iname '*.gif' -o -iname '*.bmp' -o -iname '*.pdf' -o -iname '*.md' \
             -o -iname '*.log' -o -iname '*.zip' -o -iname '*.map' \) -print | head -5)"
-          # A .webp only if this exact file is in the list of authorised artwork.
+          # A .webp only if this exact file is in a list of authorised pictures
+          # (crests and marks; the four decorative scenes).
           for file in $(find dist -iname '*.webp'); do
             sum="$(sha256sum "$file" | cut -d ' ' -f 1)"
-            grep -qF "\"$sum\"" ../web/src/identity/authorised-artwork.json || extra="$extra $file"
+            grep -qF "\"$sum\"" ../web/src/identity/authorised-artwork.json ../web/src/art/scenes/authorised.json \
+              || extra="$extra $file"
           done
           if [ -n "$extra" ]; then
             echo "::error::This build has files a public build never has: $extra. Not deployed."

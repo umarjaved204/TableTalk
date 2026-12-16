@@ -110,7 +110,8 @@ Contents:
   authorised, so the public site shows neutral badges. Showing a club's or a
   competition's artwork needs a real basis for publishing it, recorded as an
   entry in `web/src/identity/authorised-artwork.json`. Storing it privately
-  gives no permission, and nor does approving how it looks.
+  gives no permission, and nor does approving how it looks. The four
+  decorative stadium and goal images are authorised (16 Dec 2026).
 - **Website: font preloads** (recorded 10 Dec 2026, a possible Phase 6
   performance task, not started). Every page preloads four font files (about
   95 KB: Barlow Condensed 600, 700 and 800, and Source Sans 3). On a slow

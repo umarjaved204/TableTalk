@@ -215,6 +215,17 @@ describe("a public build", () => {
     120_000,
   );
 
+  it("may have a decorative scene the owner authorised, and fails on a changed copy of it", async () => {
+    const scene = resolve("src/art/scenes/league-stadium.webp");
+    const root = mkdtempSync(join(temp, "scene-"));
+    writeFileSync(join(root, "league-stadium.webp"), Buffer.concat([readFileSync(scene), Buffer.from([0])]));
+    const use = (dir: string) =>
+      `import url from "${dir.replaceAll("\\", "/")}/league-stadium.webp?url";\nexport default url;`;
+    const out = await bundle("public", use(dirname(scene)));
+    expect(out.assets).toHaveLength(1);
+    await expect(bundle("public", use(root), root)).rejects.toThrow(/is a bitmap that isn't authorised/);
+  }, 120_000);
+
   it("fails on the private module imported by hand", async () => {
     const code = `import { SUPPLIED_URLS } from "${WEB}/src/identity/supplied-files.private.ts";\nexport default SUPPLIED_URLS;`;
     await expect(bundle("public", code)).rejects.toThrow(/private artwork in a public build/);

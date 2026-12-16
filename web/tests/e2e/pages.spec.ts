@@ -8,6 +8,40 @@ import { expect, test } from "./test.ts";
 
 // The accessibility runs for these pages are in a11y-matrix.spec.ts.
 
+// The owner's decorative images (src/art/scenes/), from the widths they were
+// approved at; below them nothing is downloaded.
+for (const [path, narrow, names] of [
+  ["/", 767, ["home-stadium", "home-goal-net"]],
+  ["/track-record/", 767, ["home-goal-net"]],
+  ["/premier-league/", 1419, ["league-stadium"]],
+  ["/premier-league/arsenal/", 767, ["team-stadium"]],
+] as [string, number, string[]][]) {
+  test(`${path} shows its decorative images, only on wide screens`, async ({ page }) => {
+    // A set: widening the window fetches an image just before the next page does.
+    const fetched = new Set<string>();
+    page.on("request", (r) => {
+      const scene = /\/_astro\/([\w-]+)\.[\w-]{8}\.webp$/.exec(r.url());
+      if (scene) fetched.add(scene[1]!);
+    });
+    await openAs(page, path, LIGHT, narrow);
+    expect([...fetched]).toEqual([]);
+    await openAs(page, path, LIGHT, 1448);
+    const images = page.locator("[data-scene] img:visible");
+    await expect(images).toHaveCount(names.length);
+    for (const image of await images.all()) {
+      await image.scrollIntoViewIfNeeded();
+      await expect.poll(() => image.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    }
+    expect([...fetched].sort()).toEqual([...names].sort());
+  });
+}
+
+test("the league cards write the season with an en dash", async ({ page }) => {
+  await openAs(page, "/", LIGHT, 1280);
+  for (const season of await page.locator(".cards .season").allTextContents())
+    expect(season).toMatch(/^\d{4}–\d{2}$/);
+});
+
 test.describe("matches page: every status (London time, BST)", () => {
   test.beforeEach(async ({ page }) => {
     await openAs(page, "/premier-league/matches/", DARK, 1440);

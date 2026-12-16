@@ -23,8 +23,10 @@
 //      however it is imported, so a build that reaches one fails. Before
 //      anything is written it also looks at the files the build is about to
 //      emit, which catches what never passes through an import (a CSS url(),
-//      new URL(), a copy elsewhere): a public build emits no photographs or
-//      bitmaps at all.
+//      new URL(), a copy elsewhere): a public build emits no bitmap
+//      that isn't authorised by its exact bytes: crests and marks in
+//      authorised-artwork.json, the four decorative scenes in
+//      src/art/scenes/authorised.json.
 //   3. The output: scripts/check-build.mjs looks through a public build for
 //      private artwork by fingerprint, by the bytes of every private file on
 //      disk and by file name, and for PRIVATE_MARKER; then

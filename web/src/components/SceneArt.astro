@@ -1,31 +1,30 @@
 ---
-// A decorative scene on the home page: the owner's photograph from their
-// design (supplied/art, private builds only), or TableTalk's own drawing in
-// a public build, which has no supplied files (identity/art-mode.ts).
+// A decorative scene: the image from the owner's design (src/art/scenes/),
+// or TableTalk's own drawing if that image's file isn't there.
 //
-// The photograph is fetched only where it is shown: `media` is the screen
+// The image is fetched only where it is shown: `media` is the screen
 // width it appears from, and a <picture> source that doesn't match is never
 // downloaded (an <img> hidden with CSS would be). Always decoration: alt="",
 // no clicks.
-import { suppliedArt, type SceneArtName } from "../identity/scene-art.ts";
+import { sceneArt, type SceneArtName } from "../identity/scene-art.ts";
 import type { ArtName, ArtTone } from "../art/artwork.ts";
 import Artwork from "./Artwork.astro";
 
 interface Props {
   name: SceneArtName;
-  /** TableTalk's own artwork, drawn when the photograph isn't in the build. */
+  /** TableTalk's own artwork, drawn when the image isn't there. */
   fallback: ArtName;
   tone?: ArtTone;
   width: number;
   height: number;
   /** The media query the scene is shown from, e.g. "(min-width: 768px)". */
   media: string;
-  /** The hero's photograph: fetched first (it is a large part of the first screen). */
+  /** The hero's image: fetched first (it is a large part of the first screen). */
   priority?: boolean;
 }
 
 const { name, fallback, tone = "scene", width, height, media, priority = false } = Astro.props;
-const src = suppliedArt(name);
+const src = sceneArt(name);
 ---
 
 {src ? (

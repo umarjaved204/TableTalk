@@ -130,7 +130,7 @@ for (const [what, path, must] of PLACES) {
   });
 }
 
-test("a switched-off favourite works as any other: panel, picker and star", async ({ page }) => {
+test("a switched-off favourite: no badge beside its name, the rest as any other", async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem(
       "tabletalk-favourite",
@@ -140,9 +140,8 @@ test("a switched-off favourite works as any other: panel, picker and star", asyn
   await openAs(page, "/", "matchday", 1280);
   const panel = page.locator(".your-team-slot");
   await expect(panel).toContainText("Arsenal");
-  const crest = panel.locator(".crest").first();
-  await expect(crest).toHaveAttribute("width", "48");
-  await expect(crest).toHaveAttribute("src", /\/arsenal\.[\w-]{8}\.svg$/);
+  await expect(panel.locator('.crest[width="48"]')).toHaveCount(0);
+  await expect(panel.locator(".star-icon").first()).toBeVisible();
   await expectRight(page, "home with Arsenal chosen");
   await page.getByRole("button", { name: "Your team", exact: true }).click();
   await expect(page.locator("#favourite").getByText("Arsenal").first()).toBeVisible();

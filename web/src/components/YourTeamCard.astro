@@ -15,7 +15,7 @@
 // season chances in ruled columns; the next match with its three-part bar.
 // The design predates the club crests; the approved ones are added: the
 // favourite's 48 px full crest beside its name and context line (no extra
-// height), and each club's 24 px crest in the next match. The page holds one
+// height; nothing there while the club has only a neutral badge), and each club's 24 px crest in the next match. The page holds one
 // small ClubCrest template per club and size; the fill script copies the
 // right ones into the data-fav-crest holes (favourite-head.js), so only the
 // crests shown are downloaded.
@@ -135,11 +135,11 @@ const CHANCES = [0, 1, 2, 3]; // title, top four or five, relegation, play-off p
     min-width: 0;
   }
 
-  /* The green tab, its right edge cut on a slant. */
+  /* The green tab, both ends cut on a slant. */
   .tab {
     padding: 3px 19px 3px 13px;
     background: var(--accent);
-    clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+    clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
     color: var(--on-accent);
     font-family: var(--font-display);
     font-size: 0.9375rem;

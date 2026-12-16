@@ -221,9 +221,17 @@ test("the home Your team panel: the club's 48 px full crest, 24 px crests for bo
     );
   const before = await shown();
   const own = before.filter((c) => !c.inFixture);
-  expect(own).toHaveLength(1);
-  expect(own[0]!.file).toMatch(/^arsenal\./); // the full crest, not arsenal-small
-  expect(own[0]!.size).toBe("48");
+  if (artwork) {
+    expect(own).toHaveLength(1);
+    expect(own[0]!.file).toMatch(/^arsenal\./); // the full crest, not arsenal-small
+    expect(own[0]!.size).toBe("48");
+  } else {
+    // A neutral badge isn't shown beside the name (the design has the star
+    // alone), and leaves no gap: the star starts where the tab above does.
+    expect(own).toHaveLength(0);
+    const left = (sel: string) => panel.locator(sel).evaluate((el) => el.getBoundingClientRect().left);
+    expect(await left("h2 .star-icon")).toBeCloseTo(await left(".tab"), 0);
+  }
   const fixture = before.filter((c) => c.inFixture);
   if (await panel.locator(".fixture").count()) {
     expect(fixture).toHaveLength(2);
@@ -263,5 +271,6 @@ test("the home Your team panel: the club's 48 px full crest, 24 px crests for bo
     ),
   );
   const after = (await shown()).filter((c) => !c.inFixture);
-  expect(after.map((c) => c.file.split(".")[0])).toEqual(["chelsea"]);
+  expect(after.map((c) => c.file.split(".")[0])).toEqual(artwork ? ["chelsea"] : []);
+  await expect(panel.locator("h2")).toContainText("Chelsea");
 });

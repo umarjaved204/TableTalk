@@ -42,6 +42,9 @@ interface Props {
   /** The page's largest image (the team page's hero crest): fetched first
    *  (fetchpriority="high"). For one crest on a page at most. */
   priority?: boolean;
+  /** False: draw nothing while the club has only a neutral badge. For the
+   *  home page's Your team panel, whose design has no badge there. */
+  badge?: boolean;
   class?: string;
 }
 
@@ -54,6 +57,7 @@ const {
   loading = "lazy",
   on,
   priority = false,
+  badge = true,
   class: extra,
 } = Astro.props;
 if (!(size >= CREST_MIN)) {
@@ -66,7 +70,9 @@ let files: ReturnType<typeof themeFiles> | undefined;
 let svg = inline ? crestInline(slug, name, on) : undefined;
 if (svg === undefined) {
   const source = crestSource(slug, name, variantFor(size));
-  if (source.kind === "file") files = themeFiles(source, on);
+  // Only a neutral badge has a reversed version (onSrc).
+  if (!badge && (source.kind === "fallback" || source.onSrc)) svg = "";
+  else if (source.kind === "file") files = themeFiles(source, on);
   else svg = source.svg;
 }
 // A crest with a theme variant (a -light or -dark file) is two images, one
