@@ -1,0 +1,10 @@
+{
+  "about": "The decorative scene images the public site may show, by exact fingerprint (SHA-256). Only these bytes: the build and the deploy refuse any other picture. Crests and league marks can't be authorised here (src/identity/authorised-artwork.json).",
+  "basis": "The site owner's own designs, made with ChatGPT without third-party source photographs; public use on the website and in this repository authorised by the owner, 16 Dec 2026.",
+  "files": {
+    "home-stadium.webp": "b3db0434bd51beb736e5dd4db414bc1211bcd9037092eccde89f327872d632aa",
+    "home-goal-net.webp": "e27a68e6b80aefd038b305ccb9874e7e9091d70cf7253d21337f072c2faafa99",
+    "league-stadium.webp": "ef7d57632bf74bbccc9ad0bb99a601d7534ddf7d0d9ea0cebdcca1c217f1dd5f",
+    "team-stadium.webp": "b08c8ca37cb1ec61f8bfaef1af2a698df1caf6b727a5a2c28af5bbe0cdc6db8e"
+  }
+}

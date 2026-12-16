@@ -541,8 +541,15 @@ names and contact details out of it: the file is public. An entry covers only
 the files in it, so a new or changed picture needs approving
 (`tests/fixtures/approved-crests.json`) and adding. When `until` passes, the
 next nightly build shows the badge. If permission is withdrawn, switch the
-artwork off first, then remove the entry. Photographs can't be authorised
-here: they have their own protection and stay out of public builds.
+artwork off first, then remove the entry.
+
+**The decorative stadium and goal images** are separate: four files in
+`web/src/art/scenes/`, authorised by the owner on 16 Dec 2026 and listed by
+exact fingerprint in `authorised.json` there. They are in this repository and in
+every build. The build and the deploy job refuse any other picture, a changed
+copy included. To take one off the site, delete its file and its line in the
+list, and update the list in `tests/unit/build-contents.test.ts`: the page
+then draws TableTalk's own artwork in its place.
 
 **Where the supplied artwork is kept:** in a private repository,
 `umarjaved204/tabletalk-artwork`, with the same paths as here
@@ -593,6 +600,7 @@ separate matter.
 | `web/src/identity/art-mode.ts`      | The artwork mode (`TABLETALK_ART`, public by default). The build plugin that enforces it: `art-plugin.ts`. |
 | `web/src/identity/publication.ts`   | What artwork the site should show, and what is switched off. The owner's switch.                         |
 | `web/src/identity/authorised-artwork.json` | What artwork may be published, by fingerprint. Empty.                                             |
+| `web/src/art/scenes/authorised.json` | The four decorative images every build may have, by fingerprint.                                       |
 
 Nothing about hosting is set by hand in the Cloudflare dashboard, apart from
 the account and zone settings in the set-up list below.

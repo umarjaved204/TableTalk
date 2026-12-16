@@ -83,6 +83,15 @@ export function artworkSources(): ArtworkSources {
   };
 }
 
+/** The decorative scene images any build may have: these exact files only. */
+const SCENES: readonly string[] = Object.values(
+  (
+    JSON.parse(readFileSync(new URL("../art/scenes/authorised.json", import.meta.url), "utf8")) as {
+      files: Record<string, string>;
+    }
+  ).files,
+);
+
 const hashOf = (bytes: string | Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
 /** The permitted files that are here and unchanged: absolute path -> its name
@@ -141,7 +150,7 @@ export function privateArtPlugin(mode: ArtMode, sources?: ArtworkSources): Plugi
   const from = mode === "public" ? (sources ?? artworkSources()) : undefined;
   // Worked out once, as the build starts, so a mistake stops it at once.
   const available = from ? availableArtwork(from) : new Map<string, string>();
-  const bytes = new Set([...available.keys()].map((path) => hashOf(readFileSync(path))));
+  const bytes = new Set([...SCENES, ...[...available.keys()].map((path) => hashOf(readFileSync(path)))]);
   const clean = (id: string) => id.replace(/\?.*$/, "").replaceAll("\\", "/");
   const refused = (id: string) => (isPrivateArt(id) || isUnlistedArt(id)) && !available.has(clean(id));
   return {

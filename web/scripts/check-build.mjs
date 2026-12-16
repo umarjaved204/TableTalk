@@ -47,7 +47,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { basename, extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PRIVATE_MARKER, artMode, refuseUnsafeDeploy } from "../src/identity/art-mode.ts";
-import { checkContents, publishable } from "./build-contents.mjs";
+import { authorisedScenes, checkContents, publishable } from "./build-contents.mjs";
 
 const WEB = fileURLToPath(new URL("..", import.meta.url));
 const RASTER = new Set([".webp", ".png", ".jpg", ".jpeg", ".avif", ".gif"]);
@@ -246,18 +246,9 @@ export function privateArt(web = WEB) {
       stems.add(stemOf(name));
     }
   }
-  // Scene artwork (supplied/art: the photographs) is private too, but it is
-  // not a crest or a mark, so its names are kept apart (check 6). Its
-  // fingerprints are in their own file, so CI, which has no copy of the
-  // photographs, knows them as well.
+  // Other private pictures (supplied/art) aren't crests or marks, so their
+  // names are kept apart (check 6).
   const artStems = new Set();
-  const scenes = join(web, "tests/fixtures/private-scene-art.json");
-  if (existsSync(scenes)) {
-    for (const [name, hash] of Object.entries(JSON.parse(readFileSync(scenes, "utf8")).files)) {
-      hashes.set(hash, name);
-      artStems.add(stemOf(name));
-    }
-  }
   for (const folder of ["crests", "marks", "art"]) {
     const dir = join(web, "src/identity/supplied", folder);
     if (!existsSync(dir)) continue;
@@ -335,7 +326,8 @@ function checkIdentityImages(name, html, stems) {
  * TABLETALK_ART, as the build read it); private artwork is looked for in a
  * public build. `known`: what is private (default: privateArt()).
  * `allowTestPage`: the browser tests' build may hold the identity check page.
- * `allowed`: private artwork a public build may have (default: publishable()).
+ * `allowed`: the artwork a public build may have (default: publishable() and
+ * the decorative scenes).
  * @param {string} dir
  * @param {{ mode?: import("../src/identity/art-mode.ts").ArtMode,
  *   known?: { hashes: Map<string, string>, stems: Set<string>, artStems?: Set<string> },
@@ -347,7 +339,7 @@ export function checkBuild(
     mode = artMode(),
     known = privateArt(),
     allowTestPage = process.env["TABLETALK_IDENTITY_CHECK"] === "1",
-    allowed = publishable(),
+    allowed = new Map([...publishable(), ...authorisedScenes()]),
   } = {},
 ) {
   const problems = [];

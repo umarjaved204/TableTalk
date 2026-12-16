@@ -52,7 +52,7 @@ const length = (chance: number) => Math.round(chance * 1000) / 10;
       <a class="title-link" href={`/${league.slug}/`}>
         {league.name}
       </a>
-      {data.state === "ready" && <span class="season">{data.season}</span>}
+      {data.state === "ready" && <span class="season">{data.season.replace("-", "–")}</span>}
     </h2>
   </div>
 

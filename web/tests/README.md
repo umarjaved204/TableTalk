@@ -135,7 +135,8 @@ Tests for stale data and kick-offs move the clock on.
   refuses everything else: artwork re-encoded, renamed, embedded in text or put
   in place of an icon; unknown drawings; test-only pages in a public or private
   build; review documents and reports; a private page without its marker. Also
-  that the repository tracks no private file under any name.
+  that exactly four decorative scenes are authorised, byte for byte, and that
+  the repository tracks no private file under any name.
 - `check-build.test.ts`: the build check catches a local address in a page,
   a .woff file, and a Cyrillic, Greek or Vietnamese subset.
 - `lighthouse-args.test.ts`: `npm run lighthouse` measures the folder it is

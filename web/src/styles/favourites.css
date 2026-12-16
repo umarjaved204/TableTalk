@@ -6,7 +6,7 @@
      --fav-unmark       none: hide what only a team that isn't the favourite shows
                         (the team page's "Make this my team")
      --fav-bg           row background (the tint)
-     --fav-ring         the 2px rule around the favourite's name cell
+     --fav-ring         the 2px rule around the favourite's name cell (High Contrast)
      --fav-card-bg      a match card involving the favourite
      --fav-order        -1 for the favourite's league card on the home page
      --fav-league-ring  outline of that card
@@ -22,7 +22,7 @@
   --star-outline-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.8l-5.3 2.8 1.1-5.8-4.3-4.1 5.9-.8z'/%3E%3C/svg%3E");
 
   /* Browsers without color-mix() (older than the support policy in README.md)
-     get the striped-row colour: the star and the accent rules still mark the row. */
+     get the striped-row colour: the star still marks the row. */
   --fav-tint: var(--surface-2);
   --fav-edge: var(--accent);
 }

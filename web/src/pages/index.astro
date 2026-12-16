@@ -96,9 +96,7 @@ const cardData = scriptJson(
   page="home"
 >
   <section class="hero" aria-labelledby="home-heading">
-    {/* Decorative: the stadium photograph from the owner's design (private
-        builds), or TableTalk's own stadium drawing (public builds). From
-        768 px, on the right, fading into the page behind the text. */}
+    {/* Decorative: the stadium from the owner's design. From 768 px, on the right, fading into the page behind the text. */}
     <div class="hero-art">
       <SceneArt
         name="home-stadium"
@@ -206,11 +204,12 @@ const cardData = scriptJson(
       {/* Each club's 48 px full crest for the panel, copied in for the
           favourite by the fill script (favourite-head.js). Inert until
           copied, so only the favourite's is downloaded; eager, as the panel
-          is near the top. The next match's 24 px crests come from the
+          is near the top. Empty while the club has only a neutral badge: the
+          design shows the star and the name alone. The next match's 24 px crests come from the
           picker's template (FavouritePicker.astro). */}
       {teams.map((team) => (
         <template data-for={`crest:${team.slug}`}>
-          <ClubCrest slug={team.slug} name={team.name} size={48} loading="eager" />
+          <ClubCrest slug={team.slug} name={team.name} size={48} loading="eager" badge={false} />
         </template>
       ))}
       <script type="application/json" id="your-team-values" set:html={cardData} />
@@ -289,9 +288,8 @@ const cardData = scriptJson(
     </ul>
 
     <section class="record track-record" aria-labelledby="record-heading">
-      {/* Decorative: the goal-net photograph from the owner's design
-          (private builds), or TableTalk's goal-net drawing (public builds),
-          with the shield-and-tick mark. From 768 px. */}
+      {/* Decorative: the goal net from the owner's design, with the
+          shield-and-tick mark. From 768 px. */}
       <div class="record-art">
         <SceneArt
           name="home-goal-net"
@@ -869,7 +867,7 @@ const cardData = scriptJson(
   .tab {
     padding: 3px 18px 3px 12px;
     background: var(--accent);
-    clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
+    clip-path: polygon(9px 0, 100% 0, calc(100% - 9px) 100%, 0 100%);
     color: var(--on-accent);
     font-family: var(--font-display);
     font-size: 0.9375rem;
@@ -1062,7 +1060,7 @@ const cardData = scriptJson(
       inset: 0;
     }
 
-    /* TableTalk's goal net (public build): the band's green behind it. */
+    /* TableTalk's goal net, if the image isn't there: the band's green behind it. */
     .record-art:not(:has(:global(.scene-photo))) {
       background: var(--band-bg);
       color: var(--band-ink);

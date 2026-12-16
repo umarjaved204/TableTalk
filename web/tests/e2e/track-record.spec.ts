@@ -94,6 +94,7 @@ test.describe("the hero", () => {
     await expect(page.locator(".record-hero .scene")).toBeHidden();
     await openAs(page, PAGE, LIGHT, 1280);
     await expect(page.locator(".record-hero .scene")).toBeVisible();
+    expect(new Set(art).size).toBe(1);
     await page.evaluate((t) => (document.documentElement.dataset["theme"] = t), CONTRAST);
     await expect(page.locator(".record-hero .scene")).toBeHidden();
   });

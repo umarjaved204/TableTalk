@@ -8,7 +8,14 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { authorise, checkContents, fingerprint, sniff, staticFiles } from "../../scripts/build-contents.mjs";
+import {
+  authorise,
+  authorisedScenes,
+  checkContents,
+  fingerprint,
+  sniff,
+  staticFiles,
+} from "../../scripts/build-contents.mjs";
 import { privateArt } from "../../scripts/check-build.mjs";
 
 const temp = mkdtempSync(join(tmpdir(), "tabletalk-contents-"));
@@ -194,15 +201,40 @@ describe("the lists the check uses", () => {
     );
   });
 
-  it("the photographs' fingerprints are known where the files are absent, and match their README", () => {
-    const fixture = JSON.parse(readFileSync("tests/fixtures/private-scene-art.json", "utf8")) as {
-      files: Record<string, string>;
-    };
-    const readme = readFileSync("src/identity/supplied/art/README.md", "utf8");
-    const listed = [...readme.matchAll(/\| ([\w-]+\.webp) +\| ([0-9a-f]{64}) \|/g)];
-    expect(Object.fromEntries(listed.map((m) => [`supplied/art/${m[1]}`, m[2]]))).toEqual(fixture.files);
-    const known = privateArt();
-    for (const hash of Object.values(fixture.files)) expect(known.hashes.has(hash)).toBe(true);
+  // The owner authorised these four files and no others (16 Dec 2026). Written
+  // out here too, so the list can't grow without this test changing.
+  const SCENES = {
+    "home-goal-net.webp": "e27a68e6b80aefd038b305ccb9874e7e9091d70cf7253d21337f072c2faafa99",
+    "home-stadium.webp": "b3db0434bd51beb736e5dd4db414bc1211bcd9037092eccde89f327872d632aa",
+    "league-stadium.webp": "ef7d57632bf74bbccc9ad0bb99a601d7534ddf7d0d9ea0cebdcca1c217f1dd5f",
+    "team-stadium.webp": "b08c8ca37cb1ec61f8bfaef1af2a698df1caf6b727a5a2c28af5bbe0cdc6db8e",
+  };
+  const scene = (name: string) => readFileSync(join("src/art/scenes", name));
+
+  it("exactly four decorative scenes are authorised, and the files are exactly those", () => {
+    expect(Object.fromEntries([...authorisedScenes()].map(([hash, name]) => [name, hash]))).toEqual(SCENES);
+    const onDisk = readdirSync("src/art/scenes").filter((name) => !/\.(md|json)$/.test(name));
+    expect(Object.fromEntries(onDisk.map((name) => [name, sha(scene(name))]))).toEqual(SCENES);
+  });
+
+  it.each(["public", "private"] as const)("a %s build may have those scenes, byte for byte", (mode) => {
+    for (const name of Object.keys(SCENES)) {
+      const built = `_astro/${name.replace(".webp", ".Ab3dE5f7.webp")}`;
+      expect(check({ [built]: scene(name) }, mode)).toEqual([]);
+      const changed = Buffer.concat([scene(name), Buffer.from([0])]);
+      expect(check({ [built]: changed }, mode)).toEqual([
+        `${built}: not expected in a ${mode} build (a WebP file)`,
+      ]);
+      expect(check({ [`share/${name}`]: scene(name) }, mode), "only where the build puts it").toHaveLength(1);
+    }
+  });
+
+  it("the deploy job's own look at the pictures uses the same two lists", () => {
+    const workflow = readFileSync("../.github/workflows/site.yml", "utf8");
+    for (const list of ["web/src/identity/authorised-artwork.json", "web/src/art/scenes/authorised.json"]) {
+      expect(workflow.match(/checkout --quiet FETCH_HEAD -- .*/)?.[0]).toContain(list);
+      expect(workflow.match(/grep -qF .*/)?.[0]).toContain(`../${list}`);
+    }
   });
 });
 
@@ -214,7 +246,6 @@ describe("the public repository", () => {
 
   it("tracks only the READMEs in the private artwork folders", () => {
     expect(tracked.filter((f) => f.startsWith("web/src/identity/supplied/")).sort()).toEqual([
-      "web/src/identity/supplied/art/README.md",
       "web/src/identity/supplied/crests/README.md",
       "web/src/identity/supplied/marks/README.md",
     ]);
@@ -233,11 +264,10 @@ describe("the public repository", () => {
       "new/a.webp",
     ])
       expect(ignored(name), name).toBe(true);
-    for (const folder of ["crests", "marks", "art"])
-      expect(ignored(`${folder}/README.md`), folder).toBe(false);
+    for (const folder of ["crests", "marks"]) expect(ignored(`${folder}/README.md`), folder).toBe(false);
   });
 
-  it("tracks no private file under any name, and no pictures but the site's and the charts'", () => {
+  it("tracks no private file under any name, and no pictures but the site's, the charts' and the authorised scenes", () => {
     const { hashes } = privateArt();
     const problems: string[] = [];
     for (const name of tracked) {
@@ -250,7 +280,9 @@ describe("the public repository", () => {
       if (hashes.has(sha(bytes))) problems.push(`${name}: same bytes as ${hashes.get(sha(bytes))}`);
       const kind = sniff(bytes);
       const known =
-        /^reports\/figures\/[\w-]+\.png$/.test(name) || staticFiles().has(name.slice("web/public/".length));
+        /^reports\/figures\/[\w-]+\.png$/.test(name) ||
+        staticFiles().has(name.slice("web/public/".length)) ||
+        (name.startsWith("web/src/art/scenes/") && authorisedScenes().has(sha(bytes)));
       if (kind && !known) problems.push(`${name}: a ${kind} file`);
     }
     expect(problems).toEqual([]);

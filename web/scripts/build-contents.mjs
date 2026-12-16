@@ -16,7 +16,8 @@
 //      that is both authorised and not switched off. That is worked out here
 //      from publication.ts and authorised-artwork.json, not taken from the
 //      build, so a mistake in one of the two is caught by the other. A
-//      private or preview build may have all the artwork.
+//      private or preview build may have all the artwork. Every build may
+//      have the decorative scenes in src/art/scenes/authorised.json.
 //   4. Nothing hidden inside a file: no picture under another file type, no
 //      picture written into text (data: addresses, long encoded runs), no
 //      <image> in a drawing, and in a public build no crest or mark drawing
@@ -132,6 +133,12 @@ export function publishable({
   return allowed;
 }
 
+/** The decorative scene images any build may have: fingerprint -> file name. */
+export function authorisedScenes() {
+  const { files: listed } = JSON.parse(readFileSync(join(WEB, "src/art/scenes/authorised.json"), "utf8"));
+  return new Map(Object.entries(listed).map(([name, hash]) => [hash, name]));
+}
+
 /** Every approved artwork file: path in src/identity -> fingerprint. */
 export function approvedArtwork() {
   const { files: listed } = JSON.parse(
@@ -187,9 +194,10 @@ function hidden(name, text) {
  * @param {string} dir
  * @param {{ mode: import("../src/identity/art-mode.ts").ArtMode, allowTestPage?: boolean,
  *   statics?: Map<string, string>, own?: Set<string>, supplied?: Set<string>,
- *   allowed?: Map<string, string>, refused?: Map<string, string>, drawings?: Map<string, string> }} options
+ *   scenes?: Map<string, string>, allowed?: Map<string, string>, refused?: Map<string, string>, drawings?: Map<string, string> }} options
  *   allowTestPage: the browser tests' own build. The rest: what is expected
  *   (default: from this repository). own: the drawings this mode may have.
+ *   scenes: the decorative images every mode may have.
  *   allowed: artwork a public build may have besides; refused: known artwork
  *   by fingerprint, to say whose it is; drawings: outlines not to be found.
  */
@@ -201,6 +209,7 @@ export function checkContents(
     statics = staticFiles(),
     own = identityFiles(WEB, mode === "public" ? ["badges"] : ["badges", "crests", "marks"]),
     supplied = identityFiles(WEB, ["supplied"]),
+    scenes = authorisedScenes(),
     allowed = mode === "public" ? publishable() : new Map(),
     refused = new Map([...approvedArtwork()].map(([path, hash]) => [hash, path])),
     drawings = mode === "public" ? drawingOutlines(WEB, allowed) : new Map(),
@@ -236,7 +245,7 @@ export function checkContents(
       } else if (extension === ".woff2") {
         if (bytes.subarray(0, 4).toString("latin1") !== "wOF2") problems.push(`${name}: not a WOFF2 font`);
       } else if (extension !== ".css" && extension !== ".js") {
-        if (!artwork && !(everything && supplied.has(hash)))
+        if (!artwork && !scenes.has(hash) && !(everything && supplied.has(hash)))
           problems.push(`${name}: not expected in a ${mode} build${kind ? ` (a ${kind} file)` : ""}`);
       } else if (kind) problems.push(`${name}: a ${kind} file named ${extension}`);
     } else if (statics.has(name)) {
