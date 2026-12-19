@@ -228,6 +228,18 @@
    "recorded_at": "2026-10-20T17:50:20Z",
    "season": "2026-27"
   },
+  "bundesliga|2026-27|Bayern Munich|Werder Bremen": {
+   "away_goals": 0,
+   "away_team": "Werder Bremen",
+   "competition": "bundesliga",
+   "date": "2026-12-18",
+   "home_goals": 2,
+   "home_team": "Bayern Munich",
+   "kickoff_utc": "2026-12-18T19:30:00Z",
+   "match_id": "fdorg:565894",
+   "recorded_at": "2026-12-19T06:56:12Z",
+   "season": "2026-27"
+  },
   "bundesliga|2026-27|Borussia Dortmund|Bayer Leverkusen": {
    "away_goals": 2,
    "away_team": "Bayer Leverkusen",
@@ -7212,6 +7224,18 @@
    "recorded_at": "2026-10-20T17:50:20Z",
    "season": "2026-27"
   },
+  "serie_a|2026-27|Frosinone|Lazio": {
+   "away_goals": 6,
+   "away_team": "Lazio",
+   "competition": "serie_a",
+   "date": "2026-12-18",
+   "home_goals": 2,
+   "home_team": "Frosinone",
+   "kickoff_utc": "2026-12-18T17:30:00Z",
+   "match_id": "fdorg:558482",
+   "recorded_at": "2026-12-19T06:56:12Z",
+   "season": "2026-27"
+  },
   "serie_a|2026-27|Frosinone|Lecce": {
    "away_goals": 1,
    "away_team": "Lecce",
@@ -7690,6 +7714,18 @@
    "kickoff_utc": "2026-11-01T17:00:00Z",
    "match_id": "fdorg:558540",
    "recorded_at": "2026-11-02T08:14:54Z",
+   "season": "2026-27"
+  },
+  "serie_a|2026-27|Lecce|Inter Milan": {
+   "away_goals": 5,
+   "away_team": "Inter Milan",
+   "competition": "serie_a",
+   "date": "2026-12-18",
+   "home_goals": 1,
+   "home_team": "Lecce",
+   "kickoff_utc": "2026-12-18T19:45:00Z",
+   "match_id": "fdorg:558486",
+   "recorded_at": "2026-12-19T06:56:12Z",
    "season": "2026-27"
   },
   "serie_a|2026-27|Lecce|Juventus": {
