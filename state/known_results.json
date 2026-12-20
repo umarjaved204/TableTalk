@@ -96,6 +96,18 @@
    "recorded_at": "2026-12-06T12:28:00Z",
    "season": "2026-27"
   },
+  "bundesliga|2026-27|Bayer Leverkusen|Eintracht Frankfurt": {
+   "away_goals": 1,
+   "away_team": "Eintracht Frankfurt",
+   "competition": "bundesliga",
+   "date": "2026-12-19",
+   "home_goals": 4,
+   "home_team": "Bayer Leverkusen",
+   "kickoff_utc": "2026-12-19T14:30:00Z",
+   "match_id": "fdorg:565896",
+   "recorded_at": "2026-12-20T09:41:19Z",
+   "season": "2026-27"
+  },
   "bundesliga|2026-27|Bayer Leverkusen|Paderborn 07": {
    "away_goals": 0,
    "away_team": "Paderborn 07",
@@ -516,6 +528,18 @@
    "recorded_at": "2026-11-23T09:44:29Z",
    "season": "2026-27"
   },
+  "bundesliga|2026-27|FC Augsburg|Paderborn 07": {
+   "away_goals": 2,
+   "away_team": "Paderborn 07",
+   "competition": "bundesliga",
+   "date": "2026-12-19",
+   "home_goals": 3,
+   "home_team": "FC Augsburg",
+   "kickoff_utc": "2026-12-19T14:30:00Z",
+   "match_id": "fdorg:565901",
+   "recorded_at": "2026-12-20T09:41:19Z",
+   "season": "2026-27"
+  },
   "bundesliga|2026-27|FC Augsburg|SC Freiburg": {
    "away_goals": 2,
    "away_team": "SC Freiburg",
@@ -622,6 +646,18 @@
    "kickoff_utc": "2026-10-17T13:30:00Z",
    "match_id": "fdorg:565822",
    "recorded_at": "2026-10-20T17:50:20Z",
+   "season": "2026-27"
+  },
+  "bundesliga|2026-27|Mainz 05|1. FC Köln": {
+   "away_goals": 2,
+   "away_team": "1. FC Köln",
+   "competition": "bundesliga",
+   "date": "2026-12-19",
+   "home_goals": 2,
+   "home_team": "Mainz 05",
+   "kickoff_utc": "2026-12-19T14:30:00Z",
+   "match_id": "fdorg:565899",
+   "recorded_at": "2026-12-20T09:41:19Z",
    "season": "2026-27"
   },
   "bundesliga|2026-27|Mainz 05|Bayer Leverkusen": {
@@ -790,6 +826,18 @@
    "kickoff_utc": "2026-10-10T13:30:00Z",
    "match_id": "fdorg:565813",
    "recorded_at": "2026-10-20T17:50:20Z",
+   "season": "2026-27"
+  },
+  "bundesliga|2026-27|RB Leipzig|Borussia Dortmund": {
+   "away_goals": 0,
+   "away_team": "Borussia Dortmund",
+   "competition": "bundesliga",
+   "date": "2026-12-19",
+   "home_goals": 2,
+   "home_team": "RB Leipzig",
+   "kickoff_utc": "2026-12-19T17:30:00Z",
+   "match_id": "fdorg:565898",
+   "recorded_at": "2026-12-20T09:41:19Z",
    "season": "2026-27"
   },
   "bundesliga|2026-27|RB Leipzig|Borussia Mönchengladbach": {
@@ -982,6 +1030,18 @@
    "kickoff_utc": "2026-10-17T13:30:00Z",
    "match_id": "fdorg:565824",
    "recorded_at": "2026-10-20T17:50:20Z",
+   "season": "2026-27"
+  },
+  "bundesliga|2026-27|SV Elversberg|Hamburger SV": {
+   "away_goals": 1,
+   "away_team": "Hamburger SV",
+   "competition": "bundesliga",
+   "date": "2026-12-19",
+   "home_goals": 1,
+   "home_team": "SV Elversberg",
+   "kickoff_utc": "2026-12-19T14:30:00Z",
+   "match_id": "fdorg:565895",
+   "recorded_at": "2026-12-20T09:41:19Z",
    "season": "2026-27"
   },
   "bundesliga|2026-27|SV Elversberg|Mainz 05": {

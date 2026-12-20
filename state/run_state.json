@@ -1,17 +1,11 @@
 {
  "date": "2026-12-20",
- "generated_at": "2026-12-20T07:04:09Z",
+ "generated_at": "2026-12-20T09:41:19Z",
  "last_try": false,
  "leagues": {
   "bundesliga": {
-   "missing": [
-    "fdorg:565896",
-    "fdorg:565901",
-    "fdorg:565899",
-    "fdorg:565895",
-    "fdorg:565898"
-   ],
-   "results_complete": false,
+   "missing": [],
+   "results_complete": true,
    "updated": true
   },
   "la_liga": {
