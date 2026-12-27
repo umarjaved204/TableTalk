@@ -1,10 +1,10 @@
-# Live track record (2026-12-26T07:48:17Z)
+# Live track record (2026-12-27T07:45:25Z)
 
 Live since 2026-09-29T16:31:51Z. Lock log hash chain verified.
-Locks: 495 (1 voided, 0 invalid); missed: 0; scored: 494; awaiting a result: 0
+Locks: 502 (1 voided, 0 invalid); missed: 0; scored: 501; awaiting a result: 0
 
-## all (494 scored)
-- vs base rates: model better: -0.093 +/- 0.033 (n = 494; first half -0.120, second half -0.065)
+## all (501 scored)
+- vs base rates: model better: -0.092 +/- 0.033 (n = 501; first half -0.121, second half -0.064)
 - vs market: model worse: +0.015 +/- 0.012 (n = 494; first half +0.014, second half +0.016)
 
 ## bundesliga (90 scored)
@@ -24,8 +24,8 @@ Locks: 495 (1 voided, 0 invalid); missed: 0; scored: 494; awaiting a result: 0
 - vs market: no detectable difference: +0.010 +/- 0.028 (n = 81; first half -0.003, second half +0.023)
   the interval is wide: roughly 157 matches are needed to detect a gap the size the backtest found
 
-## premier_league (110 scored)
-- vs base rates: model better: -0.059 +/- 0.055 (n = 110; first half -0.041, second half -0.076)
+## premier_league (117 scored)
+- vs base rates: model better: -0.059 +/- 0.053 (n = 117; first half -0.024, second half -0.093)
 - vs market: no detectable difference: -0.008 +/- 0.026 (n = 110; first half +0.032, second half -0.048)
   the interval is wide: roughly 188 matches are needed to detect a gap the size the backtest found
 
@@ -37,15 +37,15 @@ Locks: 495 (1 voided, 0 invalid); missed: 0; scored: 494; awaiting a result: 0
 ## Calibration (all leagues)
 
 outcome  bin      n  forecast  observed  95% interval
-home     0%-20%    40  0.15      0.12      0.05-0.26
-home     20%-40%  175  0.31      0.34      0.27-0.41
-home     40%-60%  179  0.49      0.50      0.42-0.57
+home     0%-20%    41  0.15      0.12      0.05-0.26
+home     20%-40%  179  0.31      0.34      0.27-0.41
+home     40%-60%  181  0.49      0.50      0.43-0.57
 home     60%-80%   92  0.67      0.73      0.63-0.81
 home     80%-100%   8  0.85      0.88      0.53-0.98
 draw     0%-20%    68  0.16      0.16      0.09-0.27
-draw     20%-40%  426  0.25      0.24      0.20-0.28
+draw     20%-40%  433  0.25      0.24      0.20-0.28
 away     0%-20%   122  0.14      0.13      0.08-0.20
-away     20%-40%  237  0.30      0.27      0.21-0.33
-away     40%-60%  114  0.49      0.54      0.44-0.62
-away     60%-80%   20  0.69      0.70      0.48-0.85
+away     20%-40%  240  0.30      0.27      0.21-0.33
+away     40%-60%  117  0.49      0.54      0.45-0.63
+away     60%-80%   21  0.69      0.67      0.45-0.83
 away     80%-100%   1  0.86      1.00      0.21-1.00

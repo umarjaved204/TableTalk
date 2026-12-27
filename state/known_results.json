@@ -5244,6 +5244,18 @@
    "recorded_at": "2026-11-01T08:07:09Z",
    "season": "2026-27"
   },
+  "premier_league|2026-27|Aston Villa|Leeds United": {
+   "away_goals": 0,
+   "away_team": "Leeds United",
+   "competition": "premier_league",
+   "date": "2026-12-26",
+   "home_goals": 2,
+   "home_team": "Aston Villa",
+   "kickoff_utc": "2026-12-26T12:30:00Z",
+   "match_id": "fdorg:560702",
+   "recorded_at": "2026-12-27T07:45:25Z",
+   "season": "2026-27"
+  },
   "premier_league|2026-27|Aston Villa|Manchester City": {
    "away_goals": 1,
    "away_team": "Manchester City",
@@ -5964,6 +5976,18 @@
    "recorded_at": "2026-10-20T17:50:20Z",
    "season": "2026-27"
   },
+  "premier_league|2026-27|Everton|Sunderland": {
+   "away_goals": 2,
+   "away_team": "Sunderland",
+   "competition": "premier_league",
+   "date": "2026-12-26",
+   "home_goals": 0,
+   "home_team": "Everton",
+   "kickoff_utc": "2026-12-26T15:00:00Z",
+   "match_id": "fdorg:560705",
+   "recorded_at": "2026-12-27T07:45:25Z",
+   "season": "2026-27"
+  },
   "premier_league|2026-27|Fulham|Bournemouth": {
    "away_goals": 2,
    "away_team": "Bournemouth",
@@ -5986,6 +6010,18 @@
    "kickoff_utc": "2026-12-12T15:00:00Z",
    "match_id": "fdorg:560691",
    "recorded_at": "2026-12-13T15:00:11Z",
+   "season": "2026-27"
+  },
+  "premier_league|2026-27|Fulham|Brighton & Hove Albion": {
+   "away_goals": 4,
+   "away_team": "Brighton & Hove Albion",
+   "competition": "premier_league",
+   "date": "2026-12-26",
+   "home_goals": 0,
+   "home_team": "Fulham",
+   "kickoff_utc": "2026-12-26T15:00:00Z",
+   "match_id": "fdorg:560708",
+   "recorded_at": "2026-12-27T07:45:25Z",
    "season": "2026-27"
   },
   "premier_league|2026-27|Fulham|Chelsea": {
@@ -6108,6 +6144,18 @@
    "recorded_at": "2026-11-01T08:07:09Z",
    "season": "2026-27"
   },
+  "premier_league|2026-27|Hull City|Liverpool": {
+   "away_goals": 1,
+   "away_team": "Liverpool",
+   "competition": "premier_league",
+   "date": "2026-12-26",
+   "home_goals": 1,
+   "home_team": "Hull City",
+   "kickoff_utc": "2026-12-26T17:30:00Z",
+   "match_id": "fdorg:560710",
+   "recorded_at": "2026-12-27T07:45:25Z",
+   "season": "2026-27"
+  },
   "premier_league|2026-27|Hull City|Manchester United": {
    "away_goals": 0,
    "away_team": "Manchester United",
@@ -6166,6 +6214,18 @@
    "kickoff_utc": "2026-11-08T14:00:00Z",
    "match_id": "fdorg:560637",
    "recorded_at": "2026-11-09T08:39:14Z",
+   "season": "2026-27"
+  },
+  "premier_league|2026-27|Ipswich Town|Brentford": {
+   "away_goals": 0,
+   "away_team": "Brentford",
+   "competition": "premier_league",
+   "date": "2026-12-26",
+   "home_goals": 0,
+   "home_team": "Ipswich Town",
+   "kickoff_utc": "2026-12-26T15:00:00Z",
+   "match_id": "fdorg:560711",
+   "recorded_at": "2026-12-27T07:45:25Z",
    "season": "2026-27"
   },
   "premier_league|2026-27|Ipswich Town|Fulham": {
@@ -6696,6 +6756,18 @@
    "recorded_at": "2026-10-20T17:50:20Z",
    "season": "2026-27"
   },
+  "premier_league|2026-27|Newcastle United|Manchester City": {
+   "away_goals": 2,
+   "away_team": "Manchester City",
+   "competition": "premier_league",
+   "date": "2026-12-26",
+   "home_goals": 1,
+   "home_team": "Newcastle United",
+   "kickoff_utc": "2026-12-26T20:00:00Z",
+   "match_id": "fdorg:560707",
+   "recorded_at": "2026-12-27T07:45:25Z",
+   "season": "2026-27"
+  },
   "premier_league|2026-27|Newcastle United|Manchester United": {
    "away_goals": 1,
    "away_team": "Manchester United",
@@ -6934,6 +7006,18 @@
    "kickoff_utc": "2026-09-19T11:30:00Z",
    "match_id": "fdorg:560587",
    "recorded_at": "2026-10-20T17:50:20Z",
+   "season": "2026-27"
+  },
+  "premier_league|2026-27|Tottenham Hotspur|Bournemouth": {
+   "away_goals": 0,
+   "away_team": "Bournemouth",
+   "competition": "premier_league",
+   "date": "2026-12-26",
+   "home_goals": 1,
+   "home_team": "Tottenham Hotspur",
+   "kickoff_utc": "2026-12-26T15:00:00Z",
+   "match_id": "fdorg:560709",
+   "recorded_at": "2026-12-27T07:45:25Z",
    "season": "2026-27"
   },
   "premier_league|2026-27|Tottenham Hotspur|Coventry City": {
