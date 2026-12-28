@@ -5,6 +5,10 @@ data-branch change was made, and **no forecast has been tested yet**. The decisi
 [section 4](#4-backtest-rules-fixed-before-any-test) are fixed by merging this file before the
 first test runs.
 
+**Amended 29 Dec 2026, before any forecast was tested:** decisions D1-D6 recorded, the API's real
+answers added, the no-look-ahead rule made stricter ([4.1a](#41a-no-look-ahead)), and the search for
+missing European results written up. The amended file must also be merged before the first test runs.
+
 **Deadline:** built and merged by 3 Jan 2027. The first match it can predict is on 19 Jan 2027.
 **Budget:** $0.
 
@@ -25,10 +29,12 @@ first test runs.
 | Claim | Status |
 |---|---|
 | Format, tiebreakers and bracket | Read in UEFA's 2026/27 regulations |
-| The 36 clubs, matchdays 7 and 8, knockout dates | Read on Wikipedia, 29 Dec 2026. To be checked against the API |
+| The 36 clubs, matchdays 7 and 8 | Confirmed by the API's answers, 29 Dec 2026 |
+| Knockout dates | Read on Wikipedia, 29 Dec 2026. The API doesn't list knockout matches yet |
 | History coverage and score agreement | Measured on the downloaded files |
-| Champions League is in the free plan, code `CL` | Stated in football-data.org's documentation |
-| The API's real answers for `CL` (stage names, team ids, standings shape, draw timing) | **Not verified.** It needs the key, which I don't handle. See [the probe](#the-probe-you-run) |
+| Champions League is in the free plan, code `CL` | Confirmed: our free key returns it, including 2025-26 |
+| Stage names, team ids, standings shape | Confirmed. See [what the probe showed](#what-the-probe-showed) |
+| How soon the API lists knockout ties after a draw | **Not verified.** It can only be seen after the 29 Jan draw |
 
 ## 1. Data
 
@@ -43,28 +49,39 @@ first test runs.
 | Scores | Delayed on the free plan, which doesn't matter for a nightly run |
 | Remaining league phase | Matchday 7 on 19-20 Jan and matchday 8 on 27 Jan: 36 matches |
 | Knockout draw | Play-off draw 29 Jan, last-16 draw 26 Feb. How soon the API lists the ties is unknown |
-| Past seasons on the free plan | Unknown; the probe checks. The design does not need them |
+| Past seasons on the free plan | 2025-26 is available in full. Older seasons were not tried, and the design does not need them |
 
-**Trap: the API's `fullTime` score includes extra time and penalties.** The documentation's own
-example is a 1-1 match that ends `fullTime` 7-6 after a shoot-out. Our existing loader reads
+**Trap: the API's `fullTime` score includes extra time and penalties.** Confirmed on real data: the
+2026 final was 1-1, went to penalties, and has `fullTime` 5-4. Our existing loader reads
 `fullTime`, which is right for leagues and wrong here. The Champions League loader must read
 `regularTime` whenever `duration` is not `REGULAR`, and keep extra time and penalties separately to
 decide who went through.
 
 **Other loader rules.** Knockout matches with no teams yet are skipped, not treated as errors. The
 league phase must have exactly 144 matches and 36 clubs, 8 matches each, or the run stops. An
-unknown stage or status also stops it: the documentation's stage list has no league-phase name, so
-the real value has to come from the probe.
+unknown stage or status also stops it.
 
-**Do team ids match our clubs?** The API gives each club one id, so the ids should be the same across
-competitions, but this is not confirmed until the probe runs. We would match on id, not name. The ids
-in our own domestic files are listed in 1.4.
+**Team ids match our clubs.** All 21 ids from our own domestic files (1.4) appear in the API's
+Champions League list, and the other 15 clubs each have an id. We match on id, not name.
 
-#### The probe you run
+#### What the probe showed
 
-It saves the raw answers in a git-ignored folder and never prints the key. The files don't contain
-the key either, so I can read them in the next step. It makes four calls. A 403 on the last one is a
-useful answer, not a fault: it means past seasons aren't in the free plan.
+Run by the owner on 29 Dec 2026. The raw answers are in a git-ignored folder.
+
+| Question | Answer |
+|---|---|
+| Stage names | `LEAGUE_STAGE`, `PLAYOFFS`, `LAST_16`, `QUARTER_FINALS`, `SEMI_FINALS`, `FINAL` |
+| Legs | In two-legged rounds `matchday` is the leg, 1 or 2. It is empty for the final |
+| 2026-27 | 144 league-phase matches, 36 clubs, 4 home and 4 away each. 108 finished; the other 36 are dated 19, 20 and 27 Jan |
+| Knockout matches before the draw | Not listed at all, so there are no empty ties to skip today. The rule for matches with no teams stays |
+| Table | The API's order after matchday 6 equals ours, worked out from results with tiebreakers a to e |
+| 2025-26 | All 189 matches. Two ended in extra time and one on penalties |
+| 90-minute scores, 2025-26 | All 189 agree with openfootball, matched by date and score |
+| `winner` | The winner of that match, not of the tie. Juventus are the "winner" of a second leg after which Galatasaray went through. We work out who goes through from both legs |
+
+#### How to repeat the probe
+
+It saves the raw answers in a git-ignored folder and never prints the key. It makes four calls.
 
 ```powershell
 $dir = "data/raw/football_data_org_probe"
@@ -83,7 +100,7 @@ foreach ($p in @(@("matches?season=2026","matches"), @("standings?season=2026","
 |---|---|---|---|
 | [schochastics/football-data](https://github.com/schochastics/football-data) | ODC Attribution (stated in its README; no licence file) | All three competitions **with qualifiers**, to 30 Sep 2025: 11,356 matches, 701 clubs, 56 countries | **Main source** |
 | [openfootball/champions-league](https://github.com/openfootball/champions-league) | CC0 | Champions League 2011-12 to 2025-26 complete. Europa League from 2020-21 and Conference League from 2021-22, both to 2024-25. Qualifiers for 2024-25 and 2025-26 only | **Second source**: 90-minute scores, and the 2025-26 Champions League |
-| football-data.org | Existing free key | Past seasons unknown | Current season only |
+| football-data.org | Existing free key | Champions League 2025-26 confirmed | Current season, and a check on 2025-26 |
 | UEFA.com, Wikipedia tables | Terms not checked / share-alike | Full | Not used as data |
 
 **Recommendation: use both free datasets, merged.** Neither is enough alone. openfootball lacks the
@@ -105,10 +122,27 @@ September 2025.
 - schochastics does not say where its results were first collected. Its licence allows our use with
   credit, but I can't check the origin.
 
-**Known gap.** Neither source has the 2025-26 Europa and Conference League after September 2025, or
-either competition in 2026-27. Clubs that spent last season there (Roma, Aston Villa, Real Betis,
-Porto, Fenerbahçe and others) are rated on older European evidence. The backtest's last season has
-the same gap for 2025-26.
+**Known gap: the Europa and Conference League since September 2025.** Checked on 29 Dec 2026:
+
+| Source | 2025-26 after September | 2026-27 |
+|---|---|---|
+| openfootball `champions-league` | Champions League only. The Europa and Conference League files stop with the qualifiers, on 28 Aug 2025 | No folder yet |
+| openfootball's other repositories (`europe`, `football.json`, `leagues`, `world`, `world.more`, `club-worldcup` and others) | Domestic leagues, national teams or the Club World Cup. None has these competitions | The same |
+| schochastics | Stops on 30 Sep 2025 | None |
+| [OpenLigaDB](https://www.openligadb.de/lizenz) (free, no key, entered by volunteers) | A Europa League knockout list of 17 matches without results. No Conference League | **Complete so far:** 108 Europa League and 108 Conference League matches with results |
+| Web search for an open dataset | None found | None found |
+
+**Nothing free that we found fills the 2025-26 gap, so it is a known limitation and goes on the
+methodology page (section 6).** Clubs that spent last season in those competitions (Roma, Aston
+Villa, Real Betis, Porto, Fenerbahçe and others) are rated on older European evidence plus this
+season's Champions League. The backtest's last season has the same gap. The 2026-27 qualifiers of all
+three competitions are missing too: the API lists the Champions League from the league phase on.
+
+**OpenLigaDB is not used in v1.** It looks reliable: its 108 Champions League results this season all
+agree with football-data.org by kick-off time and score. But it would not help the clubs above,
+because none of this season's 36 plays in the other two competitions; it would only sharpen this
+season's league strengths. It would also need about 70 more club names matched, and its licence (ODbL)
+requires a published database built from it to carry the same licence. It is a post-launch option.
 
 **Names.** Our alias file already resolves 84 of the 91 clubs from our five countries in
 schochastics; 7 need an alias (such as `Olympique Lyon`), and openfootball needs 4. Clubs from other
@@ -160,9 +194,12 @@ from July 2022, before this season's:
 
 - **Thin evidence:** Viking, Sabah and LASK. Among our own clubs, Como has no earlier European
   matches at all, but does have a domestic rating.
-- **Possible later improvement:** football-data.co.uk, which we already use, has free, current files
-  for seven more leagues. They cover 11 of these 15 (all but Slavia Prague, Shakhtar, Sabah and
-  Slovan). Not in this plan.
+- **Post-launch improvement (D3):** add domestic results for PSV, Feyenoord, Sporting and Porto from
+  football-data.org, the free API we already use (Dutch league `DED`, Portuguese league `PPL`). That
+  means one more nightly call per league. Still to check: how many past seasons our key returns. It
+  changes the model, so it needs its own backtest under rules written first.
+- **Another later option:** football-data.co.uk, which we also use, has free, current files for seven
+  more leagues. They cover 11 of these 15 (all but Slavia Prague, Shakhtar, Sabah and Slovan).
 
 ## 2. Model
 
@@ -338,12 +375,47 @@ uses a to e, then the alphabet. a to e already exist in our tiebreaker list; f t
 
 - Forecasts are for **home win, draw or away win after 90 minutes**, from the group or league phase
   on. Awarded matches are excluded.
-- Every forecast uses only matches played before that day, including the domestic fits and the
-  starting guess. A test deletes all later data and checks that the forecasts stay the same.
+- Every forecast uses only what was known before that day: see 4.1a.
 - **Base rates** are the shares of home wins, draws and away wins in earlier Champions League matches,
   the same method as for the leagues.
 - Seasons before 2018-19 have fewer than five seasons for the starting guess. They use what exists,
   at least two.
+
+### 4.1a No look-ahead
+
+**Every backtest forecast uses only data from before the day of the match.** Matches on the same day
+don't count either, even if they kicked off earlier. For each Champions League match date D:
+
+| Input | What it may use |
+|---|---|
+| Domestic ratings | All five leagues **refitted as of D**, from matches before D. Never a season-end rating, and never one fit reused for a later date |
+| European results: club adjustments, base goal rate, home advantage, `rho` | The window rolls: it ends the day before D and starts three seasons before D's season |
+| League strength, fitted part | Refitted as of D, from the same window |
+| League strength, starting guess | Only the finished seasons before that window |
+| Form and head-to-head | Meetings before D, compared with ratings that also use only matches before D |
+| Size of the form and head-to-head effect | Only seasons **before** D's season (see T2) |
+| Base rates | Champions League matches before D |
+
+Which clubs are in a league or in the competition is known before the season starts, so it may be used.
+
+**Settings are not refitted by date.** T1 and T2 are chosen once, on seasons that end before the report
+seasons begin. The domestic 365-day half-life was chosen on Premier League seasons 2012-13 to 2017-18,
+also before every report season. Those seasons overlap the tuning seasons here, so tuning scores may
+look slightly too good. They are only used to choose settings and are never quoted as results.
+
+**The test that proves it** (built with the backtest in `ucl-model`; no score may be computed until it
+passes):
+
+1. **Delete the future.** Make the forecasts for D with all the data, then again with every domestic
+   and European match on or after D removed. All inputs in the table and the forecasts must be equal.
+2. **Falsify the future.** Replace those matches' scores with absurd ones instead. Again, nothing may
+   change. This catches code that reads future results without needing them.
+3. **Check that the test works.** Move the cut-off so that the matches on D leak in. The test must then
+   fail.
+
+It runs on a small made-up dataset in the normal test suite, because our domestic data isn't in the
+repository. The backtest command also runs steps 1 and 2 on the real data, for the first, middle and
+last match date of every tuning and report season, and stops without scoring if anything differs.
 
 ### 4.2 Choices made on the tuning seasons only
 
@@ -357,10 +429,12 @@ uses a to e, then the alphabet. a to e already exist in our tiebreaker list; f t
 same rule applies to both, and to any other input someone suggests later:
 
 - An input is added only if (model with it minus model without it) in log loss has a 95% interval
-  **entirely below 0**, and is below 0 in both halves of the tuning matches.
+  **entirely below 0**, and is below 0 in both halves of the matches compared.
 - Otherwise it stays out, and the result is written up. "Slightly better, but the interval includes 0"
   means out.
-- Each is compared with the plain model over all tuning matches. If both pass, the bigger improvement
+- Each is compared with the plain model over 2016-17 to 2018-19 (about 375 matches). 2015-16 has no
+  earlier tuning season to estimate the size of the effect from, so it only supplies that estimate.
+  If both pass, the bigger improvement
   goes in, and the other is added only if it passes again on top of it.
 - The report seasons play no part in this choice.
 
@@ -372,11 +446,14 @@ How each input is defined, fixed now so it can't be adjusted to fit:
 | Measures | Actual goal difference minus the one the ratings expect, averaged with the European half-life | The same difference, averaged equally |
 | With little evidence | Pulled towards 0: total weight / (total weight + 1) | Pulled towards 0 the same way |
 | Effect | Raises one side's expected goals and lowers the other's by the same proportion | The same, using the gap between the two clubs' form |
-| Size of effect | One number, estimated for each tuning season from the other three | The same |
+| Size of effect | One number, estimated for each season from the **earlier** tuning seasons only. For the report seasons, from all four | The same |
 
 - **Why "minus the expected".** Real Madrid winning most past meetings with a weaker club says they are
   stronger, which the ratings already know. Head-to-head should only count what the ratings can't
   explain.
+- **Changed on 29 Dec, before any test.** The size of the effect was first to be estimated from the other
+  three tuning seasons, which for early seasons meant later ones. That broke the no-look-ahead rule.
+  The price is a smaller, weaker test.
 - **Why not meetings from the same season.** About half of the tuning matches had one, mostly the
   reverse group fixture, which the new league phase doesn't have. Counting them would test something
   we could hardly use. First legs already reach the model through the ratings.
@@ -507,14 +584,24 @@ Existing redesign components only.
   would be new design. Before the draw, most positions are unknown anyway.
 - **The competition is not added to the `LEAGUES` list.** That list also drives the home page, team
   picker, favourites and team pages. It gets its own entry, used only in the places above.
-- **Artwork.** The 15 clubs without a crest get the existing neutral badge and no team page link. The
-  competition gets a plain text entry. No UEFA logo: it is a trademark.
+- **Artwork.** The 15 clubs without a crest get our generated badge: the club's colour with a
+  three-letter code, drawn by the existing `clubBadge`. No official crest and no team page link. Colours
+  start from the API's club colours; Sabah has none there, and Bodø/Glimt's code there is only `FK`, so
+  those two are set by hand. The competition gets a plain text entry. No UEFA logo: it is a trademark.
 - **Clubs that go out** keep their section, marked as eliminated.
 - **Hidden until there is data.** The page, menu entry and sections are built only when
   `latest/champions_league.json` exists and a one-line switch is on. Site merges before the release
   therefore change nothing visitors see, and the switch is also the way to take it down.
 - **Text the page must carry:** match percentages are for 90 minutes; the round-by-round chances have
   not been validated; what "Rated from European results only" means.
+- **Text the methodology page must carry:**
+  - the credit line (D1): "European results: [schochastics/football-data](https://github.com/schochastics/football-data)
+    (Open Data Commons Attribution License) and [openfootball](https://github.com/openfootball/champions-league)
+    (public domain)";
+  - the known limitation: "We have no Europa League or Conference League results after September 2025,
+    including this
+    season's, and no qualifiers from this season. Clubs that played there last season are rated on older European
+    results."
 
 ## 7. Plan
 
@@ -523,9 +610,9 @@ commit, push and merge.
 
 | Day | Branch | Contents | Review stop |
 |---|---|---|---|
-| Tue 29 Dec | `ucl-design` | This file. **Merge it before any test runs** | Decisions below; run the probe |
+| Tue 29 Dec | `ucl-design`, then `ucl-design-rules` | This file, then its amendments. **Merge both before any test runs** | Decisions below; run the probe |
 | Tue 29 Dec | `ucl-data` | History file and its script, European config and aliases, API loader, starting guess | Row counts, the 23 unpaired matches, club mapping |
-| Wed 30 Dec | `ucl-model` | European fit, head-to-head and form tests, backtest, results written up | **Pass or fail. A fail stops the project here** |
+| Wed 30 Dec | `ucl-model` | European fit, no-look-ahead test, head-to-head and form tests, backtest, results written up | **Pass or fail. A fail stops the project here** |
 | Thu 31 Dec | `ucl-simulator` | League phase, tiebreakers, bracket, extra time, penalties | 2024-25 and 2025-26 reproduced |
 | Fri 1 Jan | `ucl-pipeline` | `update-ucl` command, contract 1.3.0, locks, track record. **Not in the workflow yet** | Domestic files identical; forced failure tests |
 | Sat 2 Jan | `ucl-site` | Page, team section, menu, footer, track record rows | Preview build with real output |
@@ -547,20 +634,22 @@ Files already on the data branch stay there, because its checks forbid deletions
 2. The knockout ties list. No ties exist before 29 Jan, so it can follow in January.
 3. The new rows on the track record page. Nothing can be scored before 19 Jan. Locks are still recorded.
 
-**Never cut:** the backtest rules, the head-to-head and form tests (they share one piece of code), the domestic-unchanged test, the failure isolation, the lock rules
-or the "not validated" wording. If those can't be finished by 3 Jan, the release waits. The real
-limit is the first kick-off on 19 Jan.
+**Never cut:** the backtest rules, the no-look-ahead test, the head-to-head and form tests (they share
+one piece of code), the domestic-unchanged test, the failure isolation, the lock rules or the
+"not validated" wording. If those can't be finished by 3 Jan, the release waits. The real limit is the first kick-off on 19 Jan.
 
-## 8. Decisions needed
+## 8. Decisions
 
-| # | Question | Recommendation |
+Decided by the owner on 29 Dec 2026.
+
+| # | Question | Decision |
 |---|---|---|
-| D1 | Use schochastics (credit required, original source not stated) together with openfootball? | Yes |
+| D1 | Use schochastics (credit required, original source not stated) together with openfootball? | Yes, with a credit line on the methodology page |
 | D2 | Accept rules T1, T2 and P1-P5, including the 0.04 minimum and the head-to-head definition? | Yes. They can't change after the first test |
-| D3 | Rate the 15 uncovered clubs from European results only, as you asked, and leave the extra domestic files for later? | Yes |
+| D3 | Rate the 15 uncovered clubs from European results only? | Yes for v1. Domestic results for PSV, Feyenoord, Sporting and Porto are a post-launch improvement (1.4) |
 | D4 | Keep the Champions League out of the "All leagues" track record? | Yes |
 | D5 | Show the bracket as a table of chances plus a list of ties, not a drawing? | Yes |
-| D6 | Neutral badges for the 15 clubs and no competition logo? | Yes |
+| D6 | Badges for the 15 clubs, and no competition logo? | Yes: our generated colour-and-letters badges |
 
 ## Sources
 
@@ -575,3 +664,5 @@ limit is the first kick-off on 19 Jan.
   [competition](https://en.wikipedia.org/wiki/2026%E2%80%9327_UEFA_Champions_League), read 29 Dec 2026
 - History: [schochastics/football-data](https://github.com/schochastics/football-data) (ODC-BY 1.0),
   [openfootball/champions-league](https://github.com/openfootball/champions-league) (CC0 1.0)
+- Search for missing results: [openfootball's repositories](https://github.com/orgs/openfootball/repositories)
+  and [OpenLigaDB](https://www.openligadb.de/lizenz) (ODbL 1.0; checked, not used), 29 Dec 2026
