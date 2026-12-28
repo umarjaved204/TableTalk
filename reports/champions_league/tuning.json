@@ -1,0 +1,105 @@
+{
+  "matches": 500,
+  "settings": {
+    "half_life_days": 365,
+    "league_sd": 0.15,
+    "unrated_club_sd": 0.5
+  },
+  "inputs": {},
+  "input_tests": [
+    {
+      "input": "form",
+      "on_top_of": [],
+      "matches": 375,
+      "difference": 0.0004900289010095341,
+      "ci95": 0.0024987585855076695,
+      "first_half": 0.0009419266099583461,
+      "second_half": 4.0534903278535176e-05,
+      "passes": false
+    },
+    {
+      "input": "head_to_head",
+      "on_top_of": [],
+      "matches": 375,
+      "difference": -0.0052568809157798845,
+      "ci95": 0.01989097474167553,
+      "first_half": -0.01874560681956365,
+      "second_half": 0.008160096445962477,
+      "passes": false
+    }
+  ],
+  "grid": [
+    {
+      "half_life_days": 365,
+      "league_sd": 0.15,
+      "unrated_club_sd": 0.5,
+      "log_loss": 0.9158178034843983
+    },
+    {
+      "half_life_days": 365,
+      "league_sd": 0.3,
+      "unrated_club_sd": 0.5,
+      "log_loss": 0.9171209416002626
+    },
+    {
+      "half_life_days": 730,
+      "league_sd": 0.15,
+      "unrated_club_sd": 0.5,
+      "log_loss": 0.918600393714382
+    },
+    {
+      "half_life_days": 730,
+      "league_sd": 0.3,
+      "unrated_club_sd": 0.5,
+      "log_loss": 0.9194175062955232
+    },
+    {
+      "half_life_days": 1095,
+      "league_sd": 0.15,
+      "unrated_club_sd": 0.5,
+      "log_loss": 0.9200874773043568
+    },
+    {
+      "half_life_days": 365,
+      "league_sd": 0.15,
+      "unrated_club_sd": 0.25,
+      "log_loss": 0.9201848047808874
+    },
+    {
+      "half_life_days": 1095,
+      "league_sd": 0.3,
+      "unrated_club_sd": 0.5,
+      "log_loss": 0.9207889568917077
+    },
+    {
+      "half_life_days": 730,
+      "league_sd": 0.15,
+      "unrated_club_sd": 0.25,
+      "log_loss": 0.9209962684788502
+    },
+    {
+      "half_life_days": 1095,
+      "league_sd": 0.15,
+      "unrated_club_sd": 0.25,
+      "log_loss": 0.9216658636096038
+    },
+    {
+      "half_life_days": 365,
+      "league_sd": 0.3,
+      "unrated_club_sd": 0.25,
+      "log_loss": 0.9221962635753032
+    },
+    {
+      "half_life_days": 730,
+      "league_sd": 0.3,
+      "unrated_club_sd": 0.25,
+      "log_loss": 0.9222856277168332
+    },
+    {
+      "half_life_days": 1095,
+      "league_sd": 0.3,
+      "unrated_club_sd": 0.25,
+      "log_loss": 0.9227405130916233
+    }
+  ]
+}
