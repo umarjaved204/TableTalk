@@ -5736,6 +5736,18 @@
    "recorded_at": "2026-10-20T17:50:20Z",
    "season": "2026-27"
   },
+  "premier_league|2026-27|Coventry City|Chelsea": {
+   "away_goals": 3,
+   "away_team": "Chelsea",
+   "competition": "premier_league",
+   "date": "2026-12-27",
+   "home_goals": 1,
+   "home_team": "Coventry City",
+   "kickoff_utc": "2026-12-27T14:00:00Z",
+   "match_id": "fdorg:560706",
+   "recorded_at": "2026-12-28T12:14:42Z",
+   "season": "2026-27"
+  },
   "premier_league|2026-27|Coventry City|Crystal Palace": {
    "away_goals": 2,
    "away_team": "Crystal Palace",
@@ -5806,6 +5818,18 @@
    "kickoff_utc": "2026-10-31T15:00:00Z",
    "match_id": "fdorg:560625",
    "recorded_at": "2026-11-01T08:07:09Z",
+   "season": "2026-27"
+  },
+  "premier_league|2026-27|Crystal Palace|Arsenal": {
+   "away_goals": 1,
+   "away_team": "Arsenal",
+   "competition": "premier_league",
+   "date": "2026-12-27",
+   "home_goals": 1,
+   "home_team": "Crystal Palace",
+   "kickoff_utc": "2026-12-27T19:00:00Z",
+   "match_id": "fdorg:560704",
+   "recorded_at": "2026-12-28T12:14:42Z",
    "season": "2026-27"
   },
   "premier_league|2026-27|Crystal Palace|Hull City": {
@@ -6670,6 +6694,18 @@
    "kickoff_utc": "2026-09-13T15:30:00Z",
    "match_id": "fdorg:560580",
    "recorded_at": "2026-10-20T17:50:20Z",
+   "season": "2026-27"
+  },
+  "premier_league|2026-27|Manchester United|Nottingham Forest": {
+   "away_goals": 0,
+   "away_team": "Nottingham Forest",
+   "competition": "premier_league",
+   "date": "2026-12-27",
+   "home_goals": 2,
+   "home_team": "Manchester United",
+   "kickoff_utc": "2026-12-27T16:30:00Z",
+   "match_id": "fdorg:560703",
+   "recorded_at": "2026-12-28T12:14:42Z",
    "season": "2026-27"
   },
   "premier_league|2026-27|Manchester United|Tottenham Hotspur": {

@@ -1,6 +1,6 @@
 {
  "date": "2026-12-28",
- "generated_at": "2026-12-28T08:50:12Z",
+ "generated_at": "2026-12-28T12:14:42Z",
  "last_try": false,
  "leagues": {
   "bundesliga": {
@@ -19,12 +19,8 @@
    "updated": true
   },
   "premier_league": {
-   "missing": [
-    "fdorg:560706",
-    "fdorg:560703",
-    "fdorg:560704"
-   ],
-   "results_complete": false,
+   "missing": [],
+   "results_complete": true,
    "updated": true
   },
   "serie_a": {
