@@ -50,7 +50,9 @@ configs/
   points_deductions.yaml             # official points deductions, dated, with sources
   awarded_results.yaml               # results changed off the pitch (tables only)
   playoff_results.yaml               # position play-offs actually played
+  european/                          # Champions League: settings, clubs, frozen European results (its README has sources)
 scripts/
+  build_european_history.py          # builds configs/european/history.csv, by hand
   fetch_official_tables.py           # official final tables from Wikipedia, as test fixtures
   check_publish.sh                   # the publish job's checks on each nightly commit
 contracts/                           # the data contract: README and JSON Schemas
@@ -68,6 +70,7 @@ src/tabletalk/
       base.py               # MatchLoader interface
       football_data_uk.py   # results and closing odds, every season
       football_data_org.py  # current results and the fixture list (API key)
+      champions_league.py   # the same API for the Champions League: 90-minute scores, stages
       openfootball.py       # a third opinion on scores (data check, backtests)
     fixtures.py         # the remaining fixtures; checking a schedule against the config
     reconcile.py        # merging results with the published fixture list
@@ -76,6 +79,7 @@ src/tabletalk/
     deductions.py       # points deductions from configs/points_deductions.yaml
     awarded.py          # results awarded off the pitch
     playoffs.py         # position play-offs actually played
+    european.py         # European results history; league starting scores
   model/
     dixon_coles.py      # likelihood, analytic gradient, fitting, predictions
     promoted.py         # promoted-team strategies: prior / second_tier / none

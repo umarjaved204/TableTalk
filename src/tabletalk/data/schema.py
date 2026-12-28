@@ -42,9 +42,12 @@ MATCH_COLUMNS: tuple[str, ...] = (
 #: from Phase 3 on (league phase / quarter-final / final). A live-season source
 #: may add ``kickoff_utc`` (tz-aware UTC timestamp), ``status`` (the source's
 #: own match status, e.g. POSTPONED) and ``source_id`` (the source's match id,
-#: stable when a match is rescheduled).
+#: stable when a match is rescheduled). Knockout matches carry their goals here
+#: after 90 minutes, and what came after in the ``*_extra`` (extra time) and
+#: ``*_penalties`` (shoot-out) columns.
 OPTIONAL_COLUMNS: tuple[str, ...] = (
-    "matchday", "stage", "source", "kickoff_utc", "status", "source_id"
+    "matchday", "stage", "source", "kickoff_utc", "status", "source_id",
+    "home_extra", "away_extra", "home_penalties", "away_penalties",
 )
 
 _DTYPES: dict[str, str] = {

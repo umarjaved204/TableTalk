@@ -222,8 +222,11 @@ class FootballDataOrgLoader(MatchLoader):
                 raise FootballDataOrgError(
                     f"{self.competition_code} {season.label}: response has no `matches` array"
                 )
-            records.extend(_match_record(match, season) for match in matches)
+            records.extend(self.match_record(match, season) for match in matches)
         return pd.DataFrame.from_records(records)
+
+    def match_record(self, match: dict[str, Any], season: Season) -> dict[str, Any]:
+        return _match_record(match, season)
 
     def _payload(self, season: Season, *, refresh: bool) -> bytes:
         url = self.url(season)

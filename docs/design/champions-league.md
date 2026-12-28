@@ -98,7 +98,7 @@ foreach ($p in @(@("matches?season=2026","matches"), @("standings?season=2026","
 
 | Source | Licence | Coverage from 2010-11 | Verdict |
 |---|---|---|---|
-| [schochastics/football-data](https://github.com/schochastics/football-data) | ODC Attribution (stated in its README; no licence file) | All three competitions **with qualifiers**, to 30 Sep 2025: 11,356 matches, 701 clubs, 56 countries | **Main source** |
+| [schochastics/football-data](https://github.com/schochastics/football-data) | ODC Attribution (stated in its README; no licence file) | All three competitions **with qualifiers**, to 18 Sep 2025 | **Main source** |
 | [openfootball/champions-league](https://github.com/openfootball/champions-league) | CC0 | Champions League 2011-12 to 2025-26 complete. Europa League from 2020-21 and Conference League from 2021-22, both to 2024-25. Qualifiers for 2024-25 and 2025-26 only | **Second source**: 90-minute scores, and the 2025-26 Champions League |
 | football-data.org | Existing free key | Champions League 2025-26 confirmed | Current season, and a check on 2025-26 |
 | UEFA.com, Wikipedia tables | Terms not checked / share-alike | Full | Not used as data |
@@ -109,9 +109,11 @@ September 2025.
 
 **Quality, measured:**
 
-- Of 4,244 openfootball matches, 171 fall after the other dataset ends. For normal-time matches I
-  could pair by date and name, **3,904 scores agree and 0 differ**. Another 23 did not pair up and
-  need checking by hand.
+- **Measured again while building the file (29 Dec):** of 4,246 openfootball matches, 171 fall after the
+  other dataset ends. Of the rest, 4,072 pair up on the same day and between the same clubs, and only 3 do
+  not: two cancelled and one awarded. The 23 left over in the first count were spelling differences.
+- 58 of the paired scores differ. In each case openfootball gives a match that went to extra time, and its
+  90-minute score is used.
 - The two may share an upstream source, so agreement shows consistency, not independent proof.
 - schochastics has 43 duplicate rows, 3 with a missing club name and 89 with a blank country code
   (the country is still in the club's identifier). All can be cleaned by rule.
@@ -122,13 +124,13 @@ September 2025.
 - schochastics does not say where its results were first collected. Its licence allows our use with
   credit, but I can't check the origin.
 
-**Known gap: the Europa and Conference League since September 2025.** Checked on 29 Dec 2026:
+**Known gap: the Europa and Conference League since the August 2025 qualifiers.** Checked on 29 Dec 2026:
 
-| Source | 2025-26 after September | 2026-27 |
+| Source | 2025-26 after August | 2026-27 |
 |---|---|---|
 | openfootball `champions-league` | Champions League only. The Europa and Conference League files stop with the qualifiers, on 28 Aug 2025 | No folder yet |
 | openfootball's other repositories (`europe`, `football.json`, `leagues`, `world`, `world.more`, `club-worldcup` and others) | Domestic leagues, national teams or the Club World Cup. None has these competitions | The same |
-| schochastics | Stops on 30 Sep 2025 | None |
+| schochastics | Stops on 28 Aug 2025 for these two, 18 Sep for the Champions League | None |
 | [OpenLigaDB](https://www.openligadb.de/lizenz) (free, no key, entered by volunteers) | A Europa League knockout list of 17 matches without results. No Conference League | **Complete so far:** 108 Europa League and 108 Conference League matches with results |
 | Web search for an open dataset | None found | None found |
 
@@ -598,7 +600,7 @@ Existing redesign components only.
   - the credit line (D1): "European results: [schochastics/football-data](https://github.com/schochastics/football-data)
     (Open Data Commons Attribution License) and [openfootball](https://github.com/openfootball/champions-league)
     (public domain)";
-  - the known limitation: "We have no Europa League or Conference League results after September 2025,
+  - the known limitation: "We have no Europa League or Conference League results after August 2025,
     including this
     season's, and no qualifiers from this season. Clubs that played there last season are rated on older European
     results."
