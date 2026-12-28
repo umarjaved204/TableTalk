@@ -1,0 +1,14 @@
+# Extra spellings of our five leagues' clubs in the European history sources.
+#
+# Kept apart from ../team_aliases.yaml on purpose: that file is part of every
+# domestic snapshot's config_hash, so editing it would change all five leagues.
+# Same format and matching rules. Tried only when that file has no answer.
+
+teams:
+  1. FC Köln: [1 FC Koeln]
+  Borussia Mönchengladbach: ["Borussia M'gladbach"]
+  Bordeaux: [Girondins Bordeaux]
+  Hertha BSC: [Hertha BSC Berlin]
+  Lyon: [Olympique Lyon]
+  Marseille: [Olympique Marseille]
+  Sassuolo: [Sassuolo Calcio]

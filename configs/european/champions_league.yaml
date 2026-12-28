@@ -1,0 +1,57 @@
+# Champions League 2026-27. Not in ../competitions/: every file there is run as
+# a domestic league. Rules and reasons: docs/design/champions-league.md.
+
+id: champions_league
+name: Champions League
+season: 2026-27
+competition_code: CL   # football-data.org
+
+league_phase: {clubs: 36, matches_per_club: 8}
+
+# Which of our leagues a country's clubs play in.
+domestic_leagues:
+  England: premier_league
+  Spain: la_liga
+  Italy: serie_a
+  Germany: bundesliga
+  France: ligue_1
+
+# football-data.org's club id -> the club's name in our data (history.csv, and
+# for our five leagues the domestic data) and the country whose league it plays in.
+clubs:
+  4: [Borussia Dortmund, Germany]
+  5: [Bayern Munich, Germany]
+  10: [VfB Stuttgart, Germany]
+  57: [Arsenal, England]
+  58: [Aston Villa, England]
+  64: [Liverpool, England]
+  65: [Manchester City, England]
+  66: [Manchester United, England]
+  78: [Atlético Madrid, Spain]
+  81: [Barcelona, Spain]
+  86: [Real Madrid, Spain]
+  90: [Real Betis, Spain]
+  94: [Villarreal, Spain]
+  100: [Roma, Italy]
+  108: [Inter Milan, Italy]
+  113: [Napoli, Italy]
+  498: [Sporting CP (Portugal), Portugal]
+  503: [Porto (Portugal), Portugal]
+  521: [Lille, France]
+  524: [Paris Saint-Germain, France]
+  546: [Lens, France]
+  610: [Galatasaray (Turkey), Turkey]
+  613: [Fenerbahçe (Turkey), Turkey]
+  674: [PSV (Netherlands), Netherlands]
+  675: [Feyenoord (Netherlands), Netherlands]
+  721: [RB Leipzig, Germany]
+  851: [Club Brugge (Belgium), Belgium]
+  930: [Slavia Praha (Czech Republic), Czech Republic]
+  1887: [Shakhtar Donetsk (Ukraine), Ukraine]
+  1899: [AEK Athens (Greece), Greece]
+  2016: [LASK (Austria), Austria]
+  5720: [Viking (Norway), Norway]
+  5721: [Bodø / Glimt (Norway), Norway]
+  7397: [Como, Italy]
+  7509: [Slovan Bratislava (Slovakia), Slovakia]
+  10233: [Sabah (Azerbaijan), Azerbaijan]
