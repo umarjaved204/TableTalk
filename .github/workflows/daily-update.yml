@@ -11,9 +11,9 @@
 # website:
 #
 #   update   contents: read. Has FOOTBALL_DATA_API_KEY, installs the locked
-#            libraries, runs the model. Commits the new outputs locally and
-#            hands over just that one commit (a git bundle) and the data
-#            commit it started from.
+#            libraries, runs the model: the five leagues, then the Champions
+#            League. Commits the new outputs locally and hands over just that
+#            one commit (a git bundle) and the data commit it started from.
 #   publish  contents: write. No API key, no Python, no pip. Runs
 #            scripts/check_publish.sh: one commit on top of that starting
 #            point, allowed paths only, history and the lock log append-only,
@@ -48,10 +48,11 @@
 # catch a lasting gap).
 #
 # Failures: the run fails (and GitHub emails whoever last changed the `cron`
-# lines) when a league fails its checks, results look late, results are still
-# missing on the last try, locking fails, the raw-download record finds a
-# changed old file, or the publish checks refuse the commit. Whatever did pass
-# is still published first; a failed league keeps its previous files.
+# lines) when a league or the Champions League fails its checks, results look
+# late, results are still missing on the last try, locking fails, the
+# raw-download record finds a changed old file, or the publish checks refuse
+# the commit. Whatever did pass is still published first; a failed league (or
+# the Champions League) keeps its previous files.
 #
 # Actions are pinned to full commit SHAs (the version is in the comment), so a
 # moved tag cannot change what runs (hardening F-05). Values from the event
@@ -191,6 +192,22 @@ jobs:
           set +e
           python -m tabletalk update --out outputs $skip $last
           echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          echo "flags=$skip $last" >> "$GITHUB_OUTPUT"
+
+      # The Champions League, from the ratings the leagues' update just saved.
+      # Its own process, time limit and exit code, so nothing here can stop
+      # the leagues' files from being published. It has its own "done today"
+      # record, so a later try can redo it alone.
+      - name: Run the Champions League update
+        id: ucl
+        if: ${{ !cancelled() && steps.update.outcome == 'success' }}
+        env:
+          FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
+          FLAGS: ${{ steps.update.outputs.flags }}
+        run: |
+          set +e
+          timeout --kill-after=30s 8m python -m tabletalk update-ucl --out outputs $FLAGS
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
 
       # Add new past-season downloads to the record; a recorded file that now
       # differs fails the run (the record keeps the original).
@@ -213,6 +230,9 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           cd outputs
+          # A step stopped halfway can leave a half-written *.tmp file. Published,
+          # it could never be deleted again (check_publish.sh refuses deletions).
+          find . -name '*.tmp' -type f -delete
           git add -A
           if git diff --cached --quiet; then
             echo "Nothing new to publish."
@@ -240,6 +260,9 @@ jobs:
           if [ -f outputs/latest/run_report.md ]; then
             cat outputs/latest/run_report.md >> "$GITHUB_STEP_SUMMARY"
           fi
+          if [ -f outputs/latest/champions_league_report.md ]; then
+            cat outputs/latest/champions_league_report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
           if [ -f outputs/track_record/report.md ]; then
             cat outputs/track_record/report.md >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -249,6 +272,7 @@ jobs:
         env:
           CODE: ${{ steps.update.outputs.exit_code }}
           RAW_CODE: ${{ steps.raw.outputs.exit_code }}
+          UCL_CODE: ${{ steps.ucl.outputs.exit_code }}
         run: |
           if [ "$CODE" != "0" ]; then
             echo "::error::The update exited with $CODE: see the run report above."
@@ -256,6 +280,10 @@ jobs:
           fi
           if [ "$RAW_CODE" != "0" ]; then
             echo "::error::The raw-download record found a problem (exit $RAW_CODE): see the step log."
+            exit 1
+          fi
+          if [ "$UCL_CODE" != "0" ]; then
+            echo "::error::The Champions League update exited with $UCL_CODE (124 or 137: its 8 minutes ran out): see its report above. The leagues are not affected."
             exit 1
           fi
 

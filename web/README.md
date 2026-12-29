@@ -254,10 +254,11 @@ origin/data ──(npm run data)──▶ .data/  ──▶ src/data/  (load, ve
 
 ## The Champions League
 
-**Hidden until the release.** It shows once two things are true: `RELEASED` is
-`true` in `src/data/champions-league.ts`, and `latest/champions_league.json` is
-published. To see it before that, build with `TABLETALK_CHAMPIONS_LEAGUE=1` (the
-browser tests do). To hide it again, set `RELEASED` back to `false`.
+It shows when two things are true: `RELEASED` is `true` in
+`src/data/champions-league.ts`, and `latest/champions_league.json` is published.
+**To hide it,** set `RELEASED` to `false`: the page, the menu and footer entries and
+every section go, and nothing else changes. `TABLETALK_CHAMPIONS_LEAGUE=1` or `0`
+overrides the switch for one build (the tests use it).
 
 `/champions-league/` is built by the league page's own route and components, from
 the same model (`ReadyLeague`), so the two pages can't drift apart. It adds the
