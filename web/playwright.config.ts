@@ -71,6 +71,8 @@ export default defineConfig({
       TABLETALK_OUT_DIR: E2E_OUT_DIR,
       // Builds the test-only identity check page (tests/e2e/identity.spec.ts).
       TABLETALK_IDENTITY_CHECK: "1",
+      // The Champions League in its league phase (off in a real build until its release).
+      TABLETALK_CHAMPIONS_LEAGUE: "1",
     },
   },
 });

@@ -300,6 +300,8 @@ python -m tabletalk update-ucl      # the Champions League, from those ratings
 ```
 
 **Not in the nightly workflow yet:** it is run by hand until the release adds it.
+The website hides it until then too: see
+[web/README.md](../web/README.md#the-champions-league) for its switch.
 
 It needs the same API key and makes one request. It refuses to run without
 ratings made the same day (UTC) by all five leagues, so it never mixes dates. It

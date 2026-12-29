@@ -12,6 +12,13 @@
 // another (table, next matches, positions, race); below 900px with
 // JavaScript the first three are phone tabs. The race section is the last
 // in every layout.
+//
+// The Champions League's page (/champions-league/) is built here too, from
+// the same parts: its round-by-round chances take the finishing positions'
+// place, every match of the next round is in the match column (it has no
+// matches page), and there is no race section. Once knockout ties are drawn
+// they come first, and the league-phase table, now final, last.
+import KnockoutTies from "../../components/KnockoutTies.astro";
 import LeagueHero from "../../components/LeagueHero.astro";
 import LeagueNav from "../../components/LeagueNav.astro";
 import LeagueTable from "../../components/LeagueTable.astro";
@@ -21,29 +28,45 @@ import NextMatches from "../../components/NextMatches.astro";
 import TabList from "../../components/TabList.astro";
 import PositionsHeatmap from "../../components/PositionsHeatmap.astro";
 import RaceSection from "../../components/RaceSection.astro";
+import RoundsTable from "../../components/RoundsTable.astro";
+import {
+  CHAMPIONS_LEAGUE,
+  STEPS,
+  championsLeague,
+  championsLeagueUpcoming,
+  nextRound,
+} from "../../data/champions-league.ts";
 import { loadLeague } from "../../data/league.ts";
 import { LEAGUES, type LeagueInfo } from "../../data/leagues.ts";
 import { loadRecords, upcomingViews } from "../../data/matches.ts";
 import { buildRace, chartPoints, loadLeagueHistory } from "../../data/race.ts";
+import { formatChance } from "../../format/probability.ts";
 import { teamPages } from "../../data/team-page.ts";
 import Base from "../../layouts/Base.astro";
 
 export function getStaticPaths() {
-  return LEAGUES.map((league) => ({ params: { league: league.slug }, props: { league } }));
+  const built = championsLeague() ? [...LEAGUES, CHAMPIONS_LEAGUE] : LEAGUES;
+  return built.map((league) => ({ params: { league: league.slug }, props: { league } }));
 }
 
 interface Props {
   league: LeagueInfo;
 }
 const { league } = Astro.props;
-const data = loadLeague(league);
+const cupData = league.id === CHAMPIONS_LEAGUE.id ? championsLeague() : null;
+/** The Champions League, on its own page only. */
+const cup = cupData?.state === "ready" ? cupData : null;
+const knockout = cup !== null && cup.ties.length > 0;
+const data = cupData ?? loadLeague(league);
 
 /** How many upcoming matches the league page shows (the design's five; the rest are on the matches page). */
 const NEXT_MATCHES = 5;
 
 const records = loadRecords();
-const nextMatches =
-  data.state === "ready"
+const round = cup && nextRound(cup, championsLeagueUpcoming(cup));
+const nextMatches = cup
+  ? (round?.matches ?? [])
+  : data.state === "ready"
     ? upcomingViews(data, records.status === "ok" ? records.records : new Map()).slice(0, NEXT_MATCHES)
     : [];
 const teams =
@@ -53,7 +76,9 @@ const teams =
         .filter((page) => page.league.id === league.id)
         .sort((a, b) => a.name.localeCompare(b.name, "en-GB"));
 const race =
-  data.state === "ready" ? buildRace(chartPoints(loadLeagueHistory(league.id).points, data.season)) : null;
+  data.state === "ready" && !cup
+    ? buildRace(chartPoints(loadLeagueHistory(league.id).points, data.season))
+    : null;
 
 if (data.state === "unsupported") {
   console.warn(
@@ -63,13 +88,17 @@ if (data.state === "unsupported") {
 
 const season = data.state === "ready" ? ` ${data.season}` : "";
 const title = `${league.name}${season} predictions`;
-const description =
-  data.state === "ready"
-    ? `${league.name}${season}: each team's chances of the title, the top places and relegation from ${new Intl.NumberFormat("en-GB").format(data.nSimulations)} simulated seasons, plus predictions for the next matches. Updated nightly.`
+const simulations = data.state === "ready" ? new Intl.NumberFormat("en-GB").format(data.nSimulations) : "";
+const favourite = cup?.clubs[0];
+const favouriteChance = favourite?.out === null ? formatChance(favourite.chances.at(-1) ?? 0) : null;
+const description = cup
+  ? `Champions League${season}: each club's chances of the top 8 and top 24, of every round and of winning from ${simulations} simulated seasons, plus predictions for the next matches. Updated nightly.`
+  : data.state === "ready"
+    ? `${league.name}${season}: each team's chances of the title, the top places and relegation from ${simulations} simulated seasons, plus predictions for the next matches. Updated nightly.`
     : `${league.name} season predictions from TableTalk.`;
 ---
 
-<Base title={title} description={description} league={league} page="league">
+<Base title={title} description={description} league={cupData ? undefined : league} page="league">
   {data.state !== "ready" && (
     <>
       <div class="container page">
@@ -94,39 +123,99 @@ const description =
   )}
   {data.state === "ready" && (
     <>
-      <LeagueHero data={data} />
+      {cup ? (
+        <LeagueHero data={data}>
+          <p slot="how">
+            The top 8 of 36 go straight to the last 16. 9th to 24th play off for the other eight places, and
+            the rest are out. Each percentage is how often something happened across {simulations} simulated
+            seasons
+            {favourite && favouriteChance && favourite.reached < STEPS.length - 1 && (
+              <>
+                {" "}
+                (e.g. {favouriteChance} for {favourite.team} to win means they won in {favouriteChance} of
+                them)
+              </>
+            )}
+            . Match percentages are for the score after 90 minutes.
+          </p>
+        </LeagueHero>
+      ) : (
+        <LeagueHero data={data} />
+      )}
       <div class="container page">
-        <div class="sections" data-tabs>
+        <div class:list={["sections", { cup }]} data-tabs>
           <TabList
-            tabs={[
-              { id: "table", label: "Table" },
-              { id: "matches", label: "Next matches" },
-              { id: "positions", label: "Positions" },
-            ]}
+            tabs={
+              knockout
+                ? [
+                    { id: "ties", label: "Ties" },
+                    { id: "matches", label: "Matches" },
+                    { id: "positions", label: "Rounds" },
+                    { id: "table", label: "Table" },
+                  ]
+                : [
+                    { id: "table", label: "Table" },
+                    { id: "matches", label: "Next matches" },
+                    { id: "positions", label: cup ? "Rounds" : "Positions" },
+                  ]
+            }
           />
 
-          <div class="table-block">
-            <LeagueNav league={league} current="overview" variant="tabs" />
-            <section id="table" class="panel panel-table" aria-labelledby="table-heading">
-              <h2 id="table-heading" class="visually-hidden">
-                Table and chances
-              </h2>
-              <LeagueTable
-                leagueName={league.name}
-                rows={data.rows}
-                zones={data.zones}
-                nSimulations={data.nSimulations}
-              />
+          {cup && knockout && (
+            <section id="ties" class="panel panel-ties" aria-labelledby="ties-heading">
+              <KnockoutTies rounds={cup.ties} />
             </section>
-          </div>
+          )}
+
+          {!knockout && (
+            <div class="table-block">
+              {!cup && <LeagueNav league={league} current="overview" variant="tabs" />}
+              <section
+                id="table"
+                class:list={["panel", { "panel-table": !cup }]}
+                aria-labelledby="table-heading"
+              >
+                <h2 id="table-heading" class={cup ? "phase-heading" : "visually-hidden"}>
+                  {cup ? "League phase" : "Table and chances"}
+                </h2>
+                <LeagueTable
+                  leagueName={league.name}
+                  rows={data.rows}
+                  zones={data.zones}
+                  nSimulations={data.nSimulations}
+                  {...(cup && { europeanOnly: cup.europeanOnly, final: cup.leaguePhaseOver })}
+                />
+              </section>
+            </div>
+          )}
 
           <section id="matches" class="panel panel-matches" aria-labelledby="matches-heading">
-            <NextMatches league={league} matches={nextMatches} />
+            <NextMatches league={league} matches={nextMatches} round={round?.name} />
           </section>
 
           <section id="positions" class="panel panel-positions" aria-labelledby="positions-heading">
-            <PositionsHeatmap leagueName={league.name} rows={data.rows} nSimulations={data.nSimulations} />
+            {cup ? (
+              <RoundsTable data={cup} />
+            ) : (
+              <PositionsHeatmap leagueName={league.name} rows={data.rows} nSimulations={data.nSimulations} />
+            )}
           </section>
+
+          {cup && knockout && (
+            <section id="table" class="panel panel-final" aria-labelledby="table-heading">
+              <h2 id="table-heading" class="phase-heading">
+                League phase, final table
+              </h2>
+              <LeagueTable
+                leagueName={league.name}
+                rows={cup.rows}
+                zones={cup.zones}
+                nSimulations={cup.nSimulations}
+                europeanOnly={cup.europeanOnly}
+                final
+              />
+            </section>
+          )}
 
           {race && <RaceSection race={race} zones={data.zones} nSimulations={data.nSimulations} />}
         </div>
@@ -244,11 +333,35 @@ const description =
     border-top-left-radius: 0;
   }
 
+  /* The Champions League has no page tabs over its table, so its heading
+     shows, and the first panel keeps clear of the box above it. */
+  @media (width >= 900px) {
+    .cup {
+      margin-top: 9px;
+    }
+  }
+
+  .cup .panel-matches {
+    margin-top: 0;
+  }
+
+  .phase-heading {
+    padding: 14px 16px 6px;
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: 0;
+  }
+
   /* Phones with JavaScript, before tabs.ts has run: show only the first
      section, as the script will, so nothing jumps when it runs. */
   @media (width < 900px) {
     :global([data-js]) [data-tabs]:not([data-tabs-ready]) > .panel {
       display: none;
+    }
+
+    :global([data-js]) [data-tabs]:not([data-tabs-ready]) > .panel-ties {
+      display: block;
     }
 
     /* The tabs to the matches page belong to the table: hidden with it. */
@@ -277,9 +390,19 @@ const description =
       grid-row: 1;
     }
 
+    .panel-ties {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
     .panel-positions {
       grid-column: 1;
       grid-row: 2;
+    }
+
+    .panel-final {
+      grid-column: 1;
+      grid-row: 3;
     }
 
     .sections > :global(.race) {

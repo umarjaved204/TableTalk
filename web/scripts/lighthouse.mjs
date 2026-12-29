@@ -100,6 +100,8 @@ function headlessShell() {
 // (see lighthouse-args.mjs; the folder measured is printed and recorded)
 const { live: LIVE, folder, gzip: GZIP, target: TARGET } = lighthouseTarget(process.argv.slice(2));
 const server = folder ? await serve(folder, PORT, { gzip: GZIP }) : null;
+// The Champions League page is only in a build that has it (src/data/champions-league.ts).
+if (folder && existsSync(join(folder, "champions-league"))) PAGES.push("/champions-league/");
 console.log(`[lighthouse] measuring ${TARGET}`);
 const BASE = LIVE ?? `http://127.0.0.1:${PORT}`;
 const chrome = await launch(

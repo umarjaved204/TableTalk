@@ -17,12 +17,13 @@ import { dataDir } from "./paths.ts";
 import { schemaPath, schemaVersionFor } from "./schemas.ts";
 import { checkVersion } from "./version.ts";
 
-export type ContractFile = "index" | "snapshot" | "track_record";
+export type ContractFile = "index" | "snapshot" | "track_record" | "champions_league";
 
 const SCHEMA_FILES: Record<ContractFile, string> = {
   index: "index.schema.json",
   snapshot: "snapshot.schema.json",
   track_record: "track_record.schema.json",
+  champions_league: "champions_league.schema.json",
 };
 
 export type FileResult<T> =

@@ -198,3 +198,148 @@ pipeline_hash: (string | null)
 }[]
 notes: string[]
 }
+
+/**
+ * The Champions League's state and predictions after one run of `python -m tabletalk update-ucl`. From contract version 1.3.0; see contracts/README.md for the meaning of every field.
+ */
+export interface ChampionsLeagueFile {
+contract_version: string
+competition: {
+id: "champions_league"
+name: string
+season: string
+}
+generated_at: string
+data_through: (string | null)
+phase: ("LEAGUE_STAGE" | "PLAYOFFS" | "LAST_16" | "QUARTER_FINALS" | "SEMI_FINALS" | "FINAL" | "FINISHED")
+provisional: boolean
+notices: string[]
+run: {
+seed: number
+seed_rule: string
+n_simulations: number
+code_commit: (string | null)
+code_dirty: (boolean | null)
+pipeline_hash: (string | null)
+config_hash: string
+config_files: string[]
+model: {
+fitted_through: string
+domestic_ratings_from: string
+half_life_days: number
+league_sd: number
+unrated_club_sd: number
+}
+}
+sources: {
+name: string
+used_for: string
+}[]
+results_complete: boolean
+missing_results: {
+match_id: string
+home_team: string
+away_team: string
+kickoff_utc: (string | null)
+}[]
+/**
+ * @minItems 36
+ * @maxItems 36
+ */
+table: {
+position: number
+team: string
+played: number
+won: number
+drawn: number
+lost: number
+goals_for: number
+goals_against: number
+goal_difference: number
+points: number
+points_deducted: number
+}[]
+/**
+ * @minItems 36
+ * @maxItems 36
+ */
+teams: {
+team: string
+country: string
+rated_from: ("domestic_and_european" | "european_only")
+position_now: number
+points_now: number
+expected_points: number
+points_p10: number
+points_p90: number
+expected_position: number
+/**
+ * @minItems 36
+ * @maxItems 36
+ */
+finishing_positions: number[]
+chances: {
+top_8: number
+top_24: number
+round_of_16: number
+quarter_final: number
+semi_final: number
+final: number
+winner: number
+}
+}[]
+ties: {
+round: ("PLAYOFFS" | "LAST_16" | "QUARTER_FINALS" | "SEMI_FINALS" | "FINAL")
+/**
+ * @minItems 2
+ * @maxItems 2
+ */
+clubs: {
+team: string
+goes_through: number
+}[]
+/**
+ * @minItems 1
+ * @maxItems 2
+ */
+matches: {
+match_id: string
+date: string
+kickoff_utc: (string | null)
+status: string
+home_team: string
+away_team: string
+home_goals: (number | null)
+away_goals: (number | null)
+home_extra: (number | null)
+away_extra: (number | null)
+home_penalties: (number | null)
+away_penalties: (number | null)
+}[]
+}[]
+upcoming_matches: {
+match_id: string
+matchday: (string | null)
+date: (string | null)
+kickoff_utc: (string | null)
+status: (string | null)
+home_team: string
+away_team: string
+probabilities: {
+home: number
+draw: number
+away: number
+}
+expected_goals: {
+home: number
+away: number
+}
+likely_scorelines: {
+home: number
+away: number
+probability: number
+}[]
+stage: ("LEAGUE_STAGE" | "PLAYOFFS" | "LAST_16" | "QUARTER_FINALS" | "SEMI_FINALS" | "FINAL")
+neutral: boolean
+}[]
+}

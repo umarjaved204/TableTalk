@@ -26,6 +26,7 @@ const SCHEMAS = [
   ["index.schema.json", "RunIndex"],
   ["snapshot.schema.json", "Snapshot"],
   ["track_record.schema.json", "TrackRecordSummary"],
+  ["champions_league.schema.json", "ChampionsLeagueFile"],
 ];
 
 /** Replace every {"$ref": "#/$defs/x"} with the definition itself. The $defs
@@ -53,7 +54,16 @@ for (const [file, name] of SCHEMAS) {
   const schema = inlineDefs(raw, raw.$defs ?? {});
   // Name the root type ourselves rather than deriving it from the schema title.
   schema.title = name;
-  parts.push(await compile(schema, name, { bannerComment: "", additionalProperties: false, format: false }));
+  // Lists of exactly 36 clubs would each be written out as 36 separate types.
+  const ignoreMinAndMaxItems = name === "ChampionsLeagueFile";
+  parts.push(
+    await compile(schema, name, {
+      bannerComment: "",
+      additionalProperties: false,
+      format: false,
+      ignoreMinAndMaxItems,
+    }),
+  );
 }
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, parts.join("\n"));

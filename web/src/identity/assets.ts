@@ -54,6 +54,7 @@
 import { BADGES, BADGES_RAW } from "./badge-files.ts";
 import { unknownBadge } from "./badge-shape.ts";
 import { CHOSEN } from "./chosen-artwork.ts";
+import { europeanBadge } from "./european-clubs.ts";
 import type { CrestVariant } from "./sizes.ts";
 
 const URLS = CHOSEN.urls;
@@ -145,6 +146,8 @@ export function crestSource(slug: string, name: string, variant: CrestVariant): 
   if (!PRIVATE) {
     const file = chosenCrest(slug, base) ?? badge(slug);
     if (file) return { kind: "file", ...file };
+    const guest = europeanBadge(slug);
+    if (guest) return { kind: "fallback", svg: guest };
     warnMissing(slug, name);
     return { kind: "fallback", svg: unknownBadge(name) };
   }
@@ -162,6 +165,8 @@ export function crestSource(slug: string, name: string, variant: CrestVariant): 
     if (!src) continue;
     return { kind: "file", ...withVariants(folder, file, src) };
   }
+  const guest = europeanBadge(slug);
+  if (guest) return { kind: "fallback", svg: guest };
   warnMissing(slug, name);
   return { kind: "fallback", svg: CHOSEN.fallback?.(slug, name, variant) ?? unknownBadge(name) };
 }

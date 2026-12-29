@@ -17,6 +17,7 @@
 // Run: node tests/fixtures/make-rollover-data.ts (playwright.rollover.config.ts does this).
 import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { writeKnockouts } from "./champions-league.ts";
 import { RENAMES, ROLLOVER_DATA_DIR, ROLLOVER_SEASON } from "./rollover.ts";
 
 /** Replace team names wherever a snapshot names a team. */
@@ -49,4 +50,7 @@ for (const file of readdirSync(join(out, "latest"))) {
   renameTeams(snapshot, RENAMES[competition["id"] as string] ?? {});
   writeFileSync(path, JSON.stringify(snapshot));
 }
+// The Champions League with ties drawn (made up): its page has two very different states, and the
+// main test site shows the other one.
+writeKnockouts(out);
 console.log(`[rollover] next-season test data written to ${out}`);

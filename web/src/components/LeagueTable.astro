@@ -22,11 +22,16 @@
 // relegation bar in rounded dashes, as on the home page's cards). Every
 // chance column of the league's data is shown: the design's three plus top
 // five, top half and, where a league has one, the relegation play-off place.
+//
+// The Champions League's page uses it too: `europeanOnly` marks its clubs
+// rated on European results alone, and `final` (its league phase is over)
+// leaves out the projections and chances, as the places are known.
 import type { TeamRow, Zone } from "../data/models.ts";
 import { formatPlaces, formatPoints, formatRange, formatSigned } from "../format/number.ts";
 import { formatChance } from "../format/probability.ts";
 import { teamSlug } from "../data/teams.ts";
 import { zoneName } from "../data/your-team.ts";
+import EuropeanOnly from "./EuropeanOnly.astro";
 import TeamName from "./TeamName.astro";
 
 interface Props {
@@ -34,51 +39,61 @@ interface Props {
   rows: TeamRow[];
   zones: Zone[];
   nSimulations: number;
+  europeanOnly?: ReadonlySet<string>;
+  final?: boolean;
 }
-const { leagueName, rows, zones, nSimulations } = Astro.props;
-const markedZones = zones.filter((z) => z.marker !== null);
-const zoneLabel = new Map(zones.map((z) => [z.id, z.label]));
+const { leagueName, rows, nSimulations, europeanOnly, final = false } = Astro.props;
+/** The zones with a chance column. */
+const zones = final ? [] : Astro.props.zones;
+const markedZones = Astro.props.zones.filter((z) => z.marker !== null);
+const zoneLabel = new Map(Astro.props.zones.map((z) => [z.id, z.label]));
 const deductions = rows.filter((r) => r.pointsDeducted !== 0);
 const simulations = new Intl.NumberFormat("en-GB").format(nSimulations);
 const firstZone = zones[0]?.id;
 /** The design's chance columns; the others show in Full only when picked, and always in All. */
-const PRINCIPAL = new Set(["title", "top_four", "relegation_playoff", "relegation"]);
+const PRINCIPAL = new Set(["title", "top_four", "relegation_playoff", "relegation", "top_8", "top_24"]);
 const extra = (id: string) => !PRINCIPAL.has(id);
 ---
 
-<div class="league-table" data-league-table data-zones={zones.length}>
+<div class="league-table" data-league-table data-zones={zones.length} data-view={final ? "full" : undefined}>
   <!-- Needs JavaScript: shown by CSS when the page has it (data-js). -->
-  <div class="controls" data-controls>
-    <fieldset class="view">
-      <legend class="label">Table view:</legend>
-      <span class="options">
-        <input type="radio" name="table-view" id="view-short" value="short" data-view />
-        <label for="view-short">Short</label>
-        <input type="radio" name="table-view" id="view-full" value="full" data-view />
-        <label for="view-full">Full</label>
-        <input type="radio" name="table-view" id="view-all" value="all" data-view />
-        <label for="view-all">All</label>
-      </span>
-    </fieldset>
-    <fieldset class="pick">
-      <legend class="label">Chance shown:</legend>
-      <span class="options">
-        {zones.map((z) => (
-          <>
-            <input
-              type="radio"
-              name="table-chance"
-              id={`chance-${z.id}`}
-              value={z.id}
-              checked={z.id === firstZone}
-              data-chance
-            />
-            <label for={`chance-${z.id}`}>{z.id === "title" ? z.label : zoneName(z)}</label>
-          </>
-        ))}
-      </span>
-    </fieldset>
-  </div>
+  {zones.length > 0 && (
+    <div class="controls" data-controls>
+      <fieldset class="view">
+        <legend class="label">Table view:</legend>
+        <span class="options">
+          <input type="radio" name="table-view" id="view-short" value="short" data-view />
+          <label for="view-short">Short</label>
+          <input type="radio" name="table-view" id="view-full" value="full" data-view />
+          <label for="view-full">Full</label>
+          {zones.some((z) => extra(z.id)) && (
+            <>
+              <input type="radio" name="table-view" id="view-all" value="all" data-view />
+              <label for="view-all">All</label>
+            </>
+          )}
+        </span>
+      </fieldset>
+      <fieldset class="pick">
+        <legend class="label">Chance shown:</legend>
+        <span class="options">
+          {zones.map((z) => (
+            <>
+              <input
+                type="radio"
+                name="table-chance"
+                id={`chance-${z.id}`}
+                value={z.id}
+                checked={z.id === firstZone}
+                data-chance
+              />
+              <label for={`chance-${z.id}`}>{z.id === "title" ? z.label : zoneName(z)}</label>
+            </>
+          ))}
+        </span>
+      </fieldset>
+    </div>
+  )}
 
   <div class="scroll" role="region" aria-label={`${leagueName} table (scrolls sideways)`} tabindex="0">
     <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -90,7 +105,7 @@ const extra = (id: string) => !PRINCIPAL.has(id);
     </svg>
     <table>
       <caption class="visually-hidden">
-        {`${leagueName} table, with each team's chances from ${simulations} simulated seasons`}
+        {`${leagueName} table, ${final ? "final" : `with each team's chances from ${simulations} simulated seasons`}`}
       </caption>
       <thead>
         <tr>
@@ -124,9 +139,11 @@ const extra = (id: string) => !PRINCIPAL.has(id);
           <th scope="col">
             <abbr title="Points">Pts</abbr>
           </th>
-          <th scope="col" class="full-only proj">
-            Projected points <span class="sub">(avg, 80% range)</span>
-          </th>
+          {!final && (
+            <th scope="col" class="full-only proj">
+              Projected points <span class="sub">(avg, 80% range)</span>
+            </th>
+          )}
           {zones.map((z) => (
             <th
               scope="col"
@@ -146,7 +163,7 @@ const extra = (id: string) => !PRINCIPAL.has(id);
               {r.zone && <span class="visually-hidden">, {zoneLabel.get(r.zone.id)}</span>}
             </td>
             <th scope="row" class="team">
-              <TeamName name={r.team} />
+              <TeamName name={r.team}>{europeanOnly?.has(r.team) && <EuropeanOnly />}</TeamName>
               {r.pointsDeducted !== 0 && (
                 <sup>
                   <a href="#deductions" aria-label="points deduction, see note">
@@ -163,10 +180,12 @@ const extra = (id: string) => !PRINCIPAL.has(id);
             <td class="full-only">{r.goalsAgainst}</td>
             <td class="full-only">{formatSigned(r.goalDifference)}</td>
             <td class="pts">{r.points}</td>
-            <td class="full-only proj">
-              <span class="avg">{formatPoints(r.projectedPoints)}</span>{" "}
-              <span class="range">({formatRange(r.pointsP10, r.pointsP90)})</span>
-            </td>
+            {!final && (
+              <td class="full-only proj">
+                <span class="avg">{formatPoints(r.projectedPoints)}</span>{" "}
+                <span class="range">({formatRange(r.pointsP10, r.pointsP90)})</span>
+              </td>
+            )}
             {zones.map((z) => {
               const p = r.zoneChances[z.id] ?? 0;
               return (
@@ -178,7 +197,7 @@ const extra = (id: string) => !PRINCIPAL.has(id);
                   <span class="value">{formatChance(p)}</span>
                   <svg class="cbar" aria-hidden="true" focusable="false">
                     <rect
-                      class:list={[z.id === "title" ? "first" : "rest", { dashes: z.id === "relegation" }]}
+                      class:list={[z.id === firstZone ? "first" : "rest", { dashes: z.id === "relegation" }]}
                       width={`${Math.round(p * 1000) / 10}%`}
                       height="100%"
                       rx="2.5"
@@ -208,11 +227,19 @@ const extra = (id: string) => !PRINCIPAL.has(id);
     <p class="abbrs">
       P = Played · W = Won · D = Drawn · L = Lost · GF/GA = Goals for/against · GD = Goal difference
     </p>
-    <p class="proj-note">
-      <strong>Projected points</strong>: average final points across {simulations} simulated seasons; 80% of
-      them end within the range. “&lt;1%” means under half a percent: rare, which is not the same as
-      impossible.
-    </p>
+    {!final && (
+      <p class="proj-note">
+        <strong>Projected points</strong>: average final points across {simulations} simulated seasons; 80% of
+        them end within the range. “&lt;1%” means under half a percent: rare, which is not the same as
+        impossible.
+      </p>
+    )}
+    {europeanOnly && (
+      <p class="proj-note">
+        <strong>† Rated from European results only</strong>: we don't cover this club's league, so its rating
+        rests on its European matches alone and is less certain than the others.
+      </p>
+    )}
     {deductions.length > 0 && (
       <p id="deductions">
         * Points include a deduction or restoration:{" "}
@@ -456,6 +483,7 @@ const extra = (id: string) => !PRINCIPAL.has(id);
      clear of the next row's. */
   .team :global(.fav-name) {
     display: inline-block;
+    min-width: 24px; /* "Lille" alone is 22 */
     padding-block: 2px;
     line-height: 20px;
     color: inherit;

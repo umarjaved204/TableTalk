@@ -53,8 +53,9 @@ for (const wrapper of document.querySelectorAll<HTMLElement>("[data-league-table
     showZone(saved.value);
   }
   const savedView = recall(KEY_VIEW);
+  // "All" is only offered where some chances aren't in Full; elsewhere it is Full.
   if (savedView === "short" || savedView === "full" || savedView === "all")
-    wrapper.dataset["view"] = savedView;
+    wrapper.dataset["view"] = radios.some((radio) => radio.value === savedView) ? savedView : "full";
 
   sync();
 

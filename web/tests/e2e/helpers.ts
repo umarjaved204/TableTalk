@@ -12,6 +12,7 @@ export const DARK = "floodlights";
  *  page with other numbers. */
 export const TEAM_PAGES = [
   "/premier-league/brentford/",
+  "/premier-league/arsenal/", // with a Champions League section
   "/ligue-1/monaco/",
   "/la-liga/atletico-madrid/",
   "/serie-a/inter-milan/",
@@ -22,6 +23,7 @@ export const TEAM_PAGES = [
 export const ALL_PAGES = [
   "/",
   ...LEAGUES.flatMap((league) => [`/${league.slug}/`, `/${league.slug}/matches/`]),
+  "/champions-league/",
   ...TEAM_PAGES,
   "/track-record/",
   "/methodology/",

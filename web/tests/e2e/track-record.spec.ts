@@ -159,6 +159,7 @@ test.describe("nothing lost", () => {
       "Compared with league-average forecasts",
       "Compared with bookmakers' odds",
       "How the model compares",
+      "Champions League",
       "Calibration",
       "How the record is kept honest",
       "Scored matches",

@@ -1,0 +1,224 @@
+---
+// Champions League: every drawn knockout tie, newest round first. A list, not
+// a bracket drawing (docs/design/champions-league.md, D5). Each card has the
+// two clubs, their chance of going through (or who did), and the matches,
+// drawn as the league page's match cards (NextMatchCard).
+import { tieDate, type ChampionsLeague } from "../data/champions-league.ts";
+import { teamSlug } from "../data/teams.ts";
+import { roundToHundred } from "../format/probability.ts";
+import { formatDayDateTime } from "../format/time.ts";
+import ProbabilityBar from "./ProbabilityBar.astro";
+import TeamName from "./TeamName.astro";
+
+interface Props {
+  rounds: ChampionsLeague["ties"];
+}
+const { rounds } = Astro.props;
+const legName = (i: number, legs: number) => (legs === 1 ? "" : i === 0 ? "First leg: " : "Second leg: ");
+---
+
+<div class="ties">
+  <h2 id="ties-heading">Knockout ties</h2>
+  <p class="intro">
+    The percentage is each club's chance of going through (in the final, of winning), extra time and penalties
+    included. Like the round-by-round chances, it has not been validated.
+  </p>
+  {rounds.map((round) => (
+    <section class="round" aria-labelledby={`ties-${round.id}`}>
+      <h3 id={`ties-${round.id}`}>{round.name}</h3>
+      <ul class="cards">
+        {round.ties.map((tie) => {
+          const [a, b] = tie.clubs;
+          const [pa = 0, pb = 0] = roundToHundred(tie.clubs.map((c) => c.chance));
+          const shootout = tie.matches.at(-1)?.penalties;
+          return (
+            <li class="tie" data-tie data-teams={tie.clubs.map((c) => teamSlug(c.team)).join(" ")}>
+              <h4 class="fixture">
+                <TeamName name={a?.team ?? ""} size={24} /> <span class="vs">vs</span>{" "}
+                <TeamName name={b?.team ?? ""} size={24} />
+              </h4>
+              {tie.winner ? (
+                <p class="through">
+                  {tie.winner} {round.id === "FINAL" ? "won the final" : "went through"}
+                  {shootout
+                    ? " on penalties"
+                    : tie.aggregate &&
+                      `, ${Math.max(...tie.aggregate)}–${Math.min(...tie.aggregate)} on aggregate`}
+                </p>
+              ) : (
+                <>
+                  <ProbabilityBar percents={{ home: pa, draw: 0, away: pb }} />
+                  <p class="chances">
+                    <span>
+                      {a?.team} <strong>{pa}%</strong>
+                    </span>
+                    <span>
+                      {b?.team} <strong>{pb}%</strong>
+                    </span>
+                  </p>
+                </>
+              )}
+              <ul class="legs">
+                {tie.matches.map((m, i) => (
+                  <li>
+                    {legName(i, tie.matches.length)}
+                    {m.score ? (
+                      <>
+                        {m.home}{" "}
+                        <strong>
+                          {m.score.home}–{m.score.away}
+                        </strong>{" "}
+                        {m.away}
+                        {m.extraTime && " after extra time"}
+                        {m.penalties && ` (${m.penalties.home}–${m.penalties.away} on penalties)`}
+                      </>
+                    ) : (
+                      <>
+                        {m.home} v {m.away},{" "}
+                        {m.kickoffUtc ? (
+                          <time datetime={m.kickoffUtc} data-format="day-datetime">
+                            {formatDayDateTime(m.kickoffUtc, "UTC")}
+                          </time>
+                        ) : (
+                          `${tieDate(m)}, time to be confirmed`
+                        )}
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  ))}
+</div>
+
+<style>
+  .ties {
+    display: grid;
+    gap: 14px;
+    padding: 14px 16px 16px;
+  }
+
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 1.1;
+    text-transform: uppercase;
+  }
+
+  h2 {
+    font-size: 1.5rem;
+  }
+
+  h3 {
+    font-size: 1.125rem;
+  }
+
+  .intro {
+    max-width: 78ch;
+    margin-top: -8px;
+    font-size: 0.8438rem;
+    line-height: 1.4;
+  }
+
+  @media (width < 1280px) {
+    .intro {
+      font-size: var(--step-0);
+    }
+  }
+
+  .round {
+    display: grid;
+    gap: 8px;
+  }
+
+  .cards,
+  .legs {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+    gap: 10px;
+  }
+
+  .tie {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    padding: 10px 12px 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--fav-card-bg, var(--surface));
+  }
+
+  .fixture {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 6px;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .fixture :global(.crest-row) {
+    gap: 6px;
+  }
+
+  .fixture :global(.fav-name) {
+    padding-block: 2px;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .fixture :global(.fav-name:hover) {
+    text-decoration: underline;
+  }
+
+  .vs {
+    font-weight: 600;
+  }
+
+  .tie :global(.bar) {
+    height: 7px;
+    border-radius: 4px;
+  }
+
+  .chances {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.8125rem;
+  }
+
+  .through {
+    font-size: 0.875rem;
+    font-weight: 700;
+  }
+
+  .legs {
+    display: grid;
+    gap: 2px;
+    color: var(--text-muted);
+    font-size: 0.7813rem;
+    line-height: 1.4;
+  }
+
+  @media (forced-colors: active) {
+    .tie {
+      border-color: CanvasText;
+    }
+  }
+</style>

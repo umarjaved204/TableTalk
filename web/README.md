@@ -252,6 +252,28 @@ origin/data ──(npm run data)──▶ .data/  ──▶ src/data/  (load, ve
 | `/<league>/<team>/`  | A team: record, projected points and chances, finishing positions, chances over time, next and recent matches (see Team pages). Last season's teams that left get a stub page                                      |
 | `/sitemap.xml`       | Every real page (no stubs). Built only when `SITE_URL` is set; `/robots.txt` then points to it                                                                                                                     |
 
+## The Champions League
+
+**Hidden until the release.** It shows once two things are true: `RELEASED` is
+`true` in `src/data/champions-league.ts`, and `latest/champions_league.json` is
+published. To see it before that, build with `TABLETALK_CHAMPIONS_LEAGUE=1` (the
+browser tests do). To hide it again, set `RELEASED` back to `false`.
+
+`/champions-league/` is built by the league page's own route and components, from
+the same model (`ReadyLeague`), so the two pages can't drift apart. It adds the
+round-by-round table (`RoundsTable.astro`), the drawn ties (`KnockoutTies.astro`,
+a list, not a bracket) and wording: 90-minute percentages, chances not validated,
+and a † on clubs rated from European results only. A club in it gets a section on
+its team page (`ChampionsLeagueCard.astro`), kept after it goes out.
+
+It is **not** in `LEAGUES`: the home page, the team picker, favourites and "all
+leagues" on the track record stay about the five leagues. The clubs we have no
+team page for get a badge from `src/identity/european-clubs.ts` and no link. When
+next season's clubs change, a test names the ones missing there.
+
+`tests/fixtures/champions-league.ts` has both states: the league phase (the
+pipeline's first real file) and made-up knockout rounds.
+
 ## Favourite team
 
 A visitor can pick one favourite team. It is stored only in their browser

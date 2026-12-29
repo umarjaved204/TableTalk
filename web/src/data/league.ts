@@ -86,21 +86,6 @@ export function buildLeague(
     };
   });
 
-  const upcoming: UpcomingMatch[] = snap.upcoming_matches
-    .map((m) => ({
-      id: m.match_id,
-      matchday: m.matchday,
-      date: m.date,
-      kickoffUtc: m.kickoff_utc,
-      status: m.status,
-      home: m.home_team,
-      away: m.away_team,
-      probabilities: { ...m.probabilities },
-      expectedGoals: { ...m.expected_goals },
-      likelyScorelines: m.likely_scorelines.map((s) => ({ ...s })),
-    }))
-    .sort(byKickoff);
-
   return {
     state: "ready",
     league,
@@ -119,8 +104,29 @@ export function buildLeague(
     contractVersion: version,
     zones,
     rows,
-    upcoming,
+    upcoming: toUpcoming(snap.upcoming_matches),
   };
+}
+
+/** A file's upcoming matches, earliest first. `rename`: how team names are written on the site. */
+export function toUpcoming(
+  matches: Snapshot["upcoming_matches"],
+  rename = (name: string) => name,
+): UpcomingMatch[] {
+  return matches
+    .map((m) => ({
+      id: m.match_id,
+      matchday: m.matchday,
+      date: m.date,
+      kickoffUtc: m.kickoff_utc,
+      status: m.status,
+      home: rename(m.home_team),
+      away: rename(m.away_team),
+      probabilities: { ...m.probabilities },
+      expectedGoals: { ...m.expected_goals },
+      likelyScorelines: m.likely_scorelines.map((s) => ({ ...s })),
+    }))
+    .sort(byKickoff);
 }
 
 /** The smallest marked zone containing this position (title beats top four). */

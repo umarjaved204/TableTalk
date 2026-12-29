@@ -53,6 +53,7 @@ function inlineScripts(html: string): string[] {
 // from astro.config.mjs), so a mismatch between the two can't hide.
 function themeScript(): string {
   process.env["TABLETALK_DATA_DIR"] = resolve(E2E_DATA_DIR);
+  process.env["TABLETALK_CHAMPIONS_LEAGUE"] = "1"; // as playwright.config.ts builds it
   return buildThemeScript(readSources(), headIndex(loadTeamIndex()));
 }
 

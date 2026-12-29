@@ -9,6 +9,7 @@
 // The risk: if the pipeline ever renames a team, its slug changes. Stored
 // favourites, links and URLs would then point at the old slug. TEAM_SLUG_RENAMES
 // below maps old slugs to new ones for that case (empty today).
+import { championsLeagueReady } from "./champions-league.ts";
 import { loadIndex, loadLeague } from "./league.ts";
 import { LEAGUES } from "./leagues.ts";
 import type { LeagueData } from "./models.ts";
@@ -133,6 +134,8 @@ export function loadTeamIndex(): TeamIndex {
     const built = buildTeamIndex(LEAGUES.map(loadLeague));
     const index = loadIndex();
     if ("index" in index) built.updated.push(index.index.generated_at);
+    const cup = championsLeagueReady();
+    if (cup) built.updated.push(cup.generatedAt);
     cached = built;
   }
   return cached;

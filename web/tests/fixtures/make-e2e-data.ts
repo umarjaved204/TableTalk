@@ -22,6 +22,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path";
 import { writeIllustratedHistory, writeMatureTrackRecord } from "./illustrated.ts";
 import { E2E_DATA_DIR } from "../e2e/site.ts";
+import { writeLeaguePhase } from "./champions-league.ts";
 
 const REAL = resolve("tests/fixtures/data-16a5512");
 const out = resolve(E2E_DATA_DIR);
@@ -111,5 +112,8 @@ edit("latest/index.json", (d) => {
         : [];
   }
 });
+
+// The Champions League: the pipeline's first real file, moved to the test site's day.
+writeLeaguePhase(out);
 
 console.log(`[e2e] test data written to ${out}`);

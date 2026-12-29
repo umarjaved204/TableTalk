@@ -10,6 +10,7 @@
 // All the team pages of a league use the same files, so each league's data,
 // its history and the track record are read once per build (cached below),
 // not once per page.
+import { CHAMPIONS_LEAGUE, championsLeague } from "./champions-league.ts";
 import { loadLeague, markedZoneAt } from "./league.ts";
 import { LEAGUES, type LeagueInfo, type ZoneMarker } from "./leagues.ts";
 import { loadRecords, recentViews, upcomingViews, type RecordsResult } from "./matches.ts";
@@ -158,6 +159,7 @@ export function sitemapPaths(pages: readonly TeamPageEntry[] = teamPages()): str
   return [
     "/",
     ...LEAGUES.flatMap((league) => [`/${league.slug}/`, `/${league.slug}/matches/`]),
+    ...(championsLeague() ? [`/${CHAMPIONS_LEAGUE.slug}/`] : []),
     ...pages.map((p) => `/${p.league.slug}/${p.slug}/`),
     "/track-record/",
     "/methodology/",

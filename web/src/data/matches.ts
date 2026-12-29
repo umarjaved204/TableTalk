@@ -12,7 +12,8 @@
 import { isOffSchedule } from "../format/match-status.ts";
 import { replayLockLog, type MatchRecord } from "./match-records.ts";
 import type { MatchView, ReadyLeague, UpcomingMatch } from "./models.ts";
-import { loadLockLog, loadSummary } from "./track-record.ts";
+import type { TrackRecordSummary } from "./contract.gen.ts";
+import { linesFor, loadLockLog, loadSummary } from "./track-record.ts";
 
 /** Upcoming shows matches up to this many days after the snapshot. */
 export const UPCOMING_DAYS = 28;
@@ -27,11 +28,12 @@ export type RecordsResult =
 
 /** Read summary.json and the lock log, and replay it. A missing or newer-format
  *  summary means the track record can't be shown (Recent says so); the rest of
- *  the page still works. Contradictions between the two files stop the build. */
-export function loadRecords(): RecordsResult {
-  const summary = loadSummary();
+ *  the page still works. Contradictions between the two files stop the build.
+ *  The five leagues' matches, unless another competition's summary is given. */
+export function loadRecords(own?: TrackRecordSummary, competition?: string): RecordsResult {
+  const summary = own ? ({ status: "ok", data: own } as const) : loadSummary();
   if (summary.status !== "ok") return { status: "unavailable", reason: summary.status };
-  const lines = loadLockLog(summary.data);
+  const lines = linesFor(loadLockLog(summary.data), competition);
   const records = replayLockLog(lines, summary.data.matches);
   return { status: "ok", records, liveSince: summary.data.live_since };
 }

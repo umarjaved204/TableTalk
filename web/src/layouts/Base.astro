@@ -23,7 +23,7 @@ interface Props {
   /** Keep the page out of search results (stub pages for last season's teams). */
   noindex?: boolean;
   /** The league the page belongs to: its share image is used instead of the site's. */
-  league?: LeagueInfo;
+  league?: LeagueInfo | undefined;
   /** A page of the redesign (the home, league, team and track record pages): its
    *  width and the footer's design version (SiteFooter). The header is the
    *  same on every page (SiteHeader). */

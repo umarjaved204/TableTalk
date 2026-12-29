@@ -1,0 +1,38 @@
+---
+// Champions League: each club's chance of reaching every round and of
+// winning (HeatTable). A round a club has reached is ticked, and a club that
+// has gone out says so in place of its remaining chances.
+import { STEPS, type ChampionsLeague } from "../data/champions-league.ts";
+import { heatStep, type HeatCell } from "../format/heat.ts";
+import { formatChance } from "../format/probability.ts";
+import HeatTable from "./HeatTable.astro";
+
+interface Props {
+  data: ChampionsLeague;
+}
+const { data } = Astro.props;
+const simulations = new Intl.NumberFormat("en-GB").format(data.nSimulations);
+
+const rows = data.clubs.map((club) => {
+  const cells: HeatCell[] = STEPS.slice(0, club.reached).map(() => ({ step: 0, label: "✓", span: 1 }));
+  if (club.out !== null) {
+    cells.push({ step: 0, label: `Out in ${club.out}`, span: STEPS.length - club.reached });
+  } else {
+    for (const p of club.chances.slice(club.reached))
+      cells.push({ step: heatStep(p), label: formatChance(p).replace("%", ""), span: 1 });
+  }
+  return { team: club.team, europeanOnly: data.europeanOnly.has(club.team), cells };
+});
+---
+
+<HeatTable
+  heading="Round by round"
+  label="Champions League: chance of reaching each round and of winning (%)"
+  columns={STEPS.map((s) => ({ name: s.name, short: s.short }))}
+  rows={rows}
+>
+  How often each club reached each round, and won, across {simulations} simulated seasons (in %).
+  {data.leaguePhaseOver && "A tick means it is already there."}{" "}
+  <strong>These chances have not been validated:</strong> the format has only two finished seasons to test
+  them on. Only the match predictions have been tested.
+</HeatTable>

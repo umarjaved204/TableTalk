@@ -7,9 +7,9 @@
 //                    "System" shows Matchday by day and Floodlights by night,
 //                    so these are what most visitors see. Structure problems
 //                    (headings, labels, landmarks, reflow) are per page.
-//   B: other themes  Tactics Board, Programme, Night Game and Terrace on 3
+//   B: other themes  Tactics Board, Programme, Night Game and Terrace on 4
 //                    representative pages (a league page, a matches page, the
-//                    track record: together they contain every component)
+//                    Champions League, the track record: together they contain every component)
 //                    x phone and desktop. Colour problems are per theme; the
 //                    contrast of every theme's colour pairs is also checked
 //                    without a browser (tests/unit/themes.test.ts).
@@ -27,13 +27,19 @@ import { expect, test } from "./test.ts";
 const CONTRAST = "contrast";
 const MAIN_THEMES = [LIGHT, DARK, CONTRAST];
 const OTHER_THEMES = THEME_IDS.filter((id) => !MAIN_THEMES.includes(id));
-const REPRESENTATIVE = ["/premier-league/", "/premier-league/matches/", "/track-record/"];
+const REPRESENTATIVE = [
+  "/premier-league/",
+  "/premier-league/matches/",
+  "/champions-league/",
+  "/track-record/",
+];
 
 async function check(page: Page, path: string, theme: string, width: number): Promise<void> {
   const errors = await openAs(page, path, theme, width);
   expect(await page.evaluate(() => document.documentElement.dataset["theme"])).toBe(theme);
-  // Only the page's own details (the "Your team" dialog's are inside a closed dialog).
-  for (const summary of await page.locator("main details summary").all()) await summary.click();
+  // Only the page's own details (the "Your team" dialog's are inside a closed
+  // dialog) that show: not those in a phone tab that isn't open.
+  for (const summary of await page.locator("main details summary:visible").all()) await summary.click();
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
