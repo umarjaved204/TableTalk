@@ -38,6 +38,12 @@ replaced (and the run warns). An entry is removed when the fixture source says
 the match was called off after all. Unlike the two files above this one
 matters to the numbers, but losing it is still safe: the run then works from
 what the sources give, as it did before the file existed.
+
+``domestic_ratings.json``: the leagues' ratings, for the Champions League
+--------------------------------------------------------------------------
+Every league the run updated, with each club's rating against its league's
+average. ``update-ucl`` reads it straight afterwards. No domestic step does, so
+failing to write it is logged and never stops a league.
 """
 
 from __future__ import annotations
@@ -53,6 +59,7 @@ logger = logging.getLogger(__name__)
 
 RUN_STATE = Path("state") / "run_state.json"
 KNOWN_RESULTS = Path("state") / "known_results.json"
+DOMESTIC_RATINGS = Path("state") / "domestic_ratings.json"
 
 
 # ---------------------------------------------------------------------------
@@ -161,6 +168,35 @@ def record_known_results(
         entry["recorded_at"] = stamp
         known[key] = entry
     _atomic_write(out_dir / KNOWN_RESULTS, json.dumps({"matches": known}, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
+
+
+# ---------------------------------------------------------------------------
+# domestic_ratings.json
+# ---------------------------------------------------------------------------
+
+
+def write_domestic_ratings(out_dir: Path, *, generated_at: pd.Timestamp, leagues: dict[str, pd.DataFrame]) -> None:
+    """``leagues``: id -> ``model.european.relative_ratings`` of tonight's fit."""
+    document = {
+        "date": generated_at.strftime("%Y-%m-%d"),
+        "generated_at": generated_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "leagues": {league: ratings.to_dict("index") for league, ratings in leagues.items()},
+    }
+    _atomic_write(out_dir / DOMESTIC_RATINGS, json.dumps(document, indent=1, sort_keys=True, ensure_ascii=False) + "\n")
+
+
+def read_domestic_ratings(out_dir: Path, *, date: str, leagues: list[str]) -> tuple[pd.DataFrame, str]:
+    """(every league's ratings stacked, when they were made). Raises unless all are from ``date``."""
+    path = out_dir / DOMESTIC_RATINGS
+    if not path.exists():
+        raise RuntimeError(f"{DOMESTIC_RATINGS.as_posix()} is missing: run `python -m tabletalk update` first")
+    document = json.loads(path.read_text(encoding="utf-8"))
+    if document["date"] != date:
+        raise RuntimeError(f"the domestic ratings are from {document['date']}, not {date}")
+    if missing := sorted(set(leagues) - set(document["leagues"])):
+        raise RuntimeError(f"no ratings from today for {', '.join(missing)}: that update failed or was not run")
+    frames = [pd.DataFrame.from_dict(document["leagues"][league], orient="index") for league in leagues]
+    return pd.concat(frames, verify_integrity=True), document["generated_at"]
 
 
 def _atomic_write(path: Path, text: str) -> None:

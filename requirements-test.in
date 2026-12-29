@@ -1,0 +1,4 @@
+# pytest for the Python job in .github/workflows/pr-checks.yml. The nightly run never installs it.
+# Compiled into requirements-test.txt (exact versions with hashes), the same way as requirements-lock.in.
+-c requirements-lock.txt
+pytest>=8.0

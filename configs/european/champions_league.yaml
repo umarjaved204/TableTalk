@@ -15,6 +15,8 @@ model:
   league_sd: 0.15         # margin around a league's expected strength
   unrated_club_sd: 0.5    # margin for a club with no domestic rating
 
+n_simulations: 10000
+
 # Which of our leagues a country's clubs play in.
 domestic_leagues:
   England: premier_league

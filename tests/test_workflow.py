@@ -22,6 +22,7 @@ WORKFLOWS = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
 DAILY = ROOT / ".github" / "workflows" / "daily-update.yml"
 SITE = ROOT / ".github" / "workflows" / "site.yml"
 DEPLOY_SITE = ROOT / ".github" / "workflows" / "deploy-site.yml"
+PR_CHECKS = ROOT / ".github" / "workflows" / "pr-checks.yml"
 DEPLOY = ROOT / "deploy"
 TOKEN = "${{ secrets.CLOUDFLARE_API_TOKEN }}"
 ARTWORK_KEY = "${{ secrets.ARTWORK_DEPLOY_KEY }}"
@@ -63,6 +64,17 @@ def test_only_the_publish_job_can_write_and_it_never_sees_the_api_key():
     assert "FOOTBALL_DATA_API_KEY" in yaml.safe_dump(jobs["update"])
     publish_steps = [step.get("uses", "") + step.get("run", "") for step in jobs["publish"]["steps"]]
     assert not any("setup-python" in s or "pip " in s or "tabletalk" in s for s in publish_steps)
+
+
+def test_pull_request_checks_run_the_python_tests_read_only_and_without_secrets():
+    workflow = _load(PR_CHECKS)
+    assert list(_triggers(workflow)) == ["pull_request"]  # never pull_request_target, which would see secrets
+    assert workflow["permissions"] == {} and "secrets." not in yaml.safe_dump(workflow)
+    assert {name: job["permissions"] for name, job in workflow["jobs"].items()} == {
+        "python": {"contents": "read"}, "checks": {"contents": "read"}}
+    runs = [step.get("run", "") for step in workflow["jobs"]["python"]["steps"]]
+    assert "pip install --require-hashes -r requirements-lock.txt -r requirements-test.txt" in runs[2]
+    assert runs[3].startswith("python -m pytest")
 
 
 def test_no_checkout_keeps_credentials():

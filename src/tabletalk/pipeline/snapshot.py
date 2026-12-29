@@ -24,7 +24,7 @@ from ..data.deductions import DEDUCTIONS_FILE
 from ..data.playoffs import PLAYOFF_RESULTS_FILE
 from ..paths import PROJECT_ROOT, TEAM_ALIASES_FILE
 
-CONTRACT_VERSION = "1.2.0"
+CONTRACT_VERSION = "1.3.0"
 CONTRACTS_DIR = PROJECT_ROOT / "contracts"
 N_SCORELINES = 5
 DECIMALS = 6

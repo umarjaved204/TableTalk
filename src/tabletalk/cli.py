@@ -7,6 +7,7 @@ Phase 1 commands:
     python -m tabletalk data check --competition premier_league
     python -m tabletalk data compare-fixtures --all
     python -m tabletalk update [--competitions premier_league serie_a] [--no-refresh]
+    python -m tabletalk update-ucl [--no-refresh]
     python -m tabletalk track-record [--refresh]
     python -m tabletalk ratings    --competition premier_league [--strategy prior]
     python -m tabletalk evaluate   --competition premier_league [--seasons 2024-25 2025-26]
@@ -176,6 +177,23 @@ def cmd_update(args: argparse.Namespace) -> int:
     print((out_dir / "latest" / "run_report.md").read_text(encoding="utf-8"))
     print(f"outputs in {out_dir}")
     return 0 if outcomes.ok else 1
+
+
+def cmd_update_ucl(args: argparse.Namespace) -> int:
+    """The daily cycle for the Champions League, from the ratings ``update`` just made."""
+    from pathlib import Path
+
+    from .pipeline.champions_league import done_today, run_champions_league
+    from .pipeline.update import DEFAULT_OUTPUT_DIR
+
+    out_dir = Path(args.out) if args.out else DEFAULT_OUTPUT_DIR
+    if args.skip_if_updated_today and done_today(out_dir):
+        print("the Champions League is already up to date with today's ratings and results; nothing to do")
+        return 0
+    outcome = run_champions_league(
+        out_dir, refresh=not args.no_refresh, n_simulations=args.n_simulations, last_try=args.last_try)
+    print((out_dir / "latest" / "champions_league_report.md").read_text(encoding="utf-8"))
+    return 0 if outcome.ok else 1
 
 
 def cmd_track_record(args: argparse.Namespace) -> int:
@@ -390,6 +408,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="the day's last scheduled try: results still missing fail the run, so a person is told",
     )
     update.set_defaults(func=cmd_update)
+
+    ucl = subparsers.add_parser("update-ucl", help="the Champions League's daily cycle; run it after `update`")
+    ucl.add_argument("--out", default=None, help="output directory (default: outputs/)")
+    ucl.add_argument("--no-refresh", action="store_true", help="use cached data only (no downloads)")
+    ucl.add_argument("--n-simulations", type=int, default=None, help="default: from champions_league.yaml")
+    ucl.add_argument("--skip-if-updated-today", action="store_true",
+                     help="do nothing if today's run used the newest domestic ratings and no results were missing")
+    ucl.add_argument("--last-try", action="store_true", help="the day's last scheduled try: results still missing fail the run")
+    ucl.set_defaults(func=cmd_update_ucl)
 
     track = subparsers.add_parser("track-record", help="score locked predictions against results")
     track.add_argument("--out", default=None, help="output directory (default: outputs/)")

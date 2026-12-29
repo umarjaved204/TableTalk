@@ -108,6 +108,7 @@ src/tabletalk/
     state.py            # working files: is today done, known results
     raw_manifest.py     # the record of past-season downloads
     awarded.py          # awarded matches: draft entries, provisional tables
+    champions_league.py # the Champions League's own step: publish, lock and score
 notebooks/              # results notebook (executed, outputs included)
 reports/figures/        # charts used in this README
 tests/                  # pytest; runs offline
@@ -121,8 +122,11 @@ data/processed/         # assembled standard-schema CSVs (gitignored, rebuilt on
 python -m pytest
 ```
 
-About 400 tests, about two minutes, no network access required (the
-integration tests skip when the raw data is not cached). They cover the parts that are easy to get subtly wrong and hard
+About 500 tests, about three minutes, offline: a test that tries to reach a
+server fails. The integration tests skip when the raw data is not cached. Every
+pull request runs them too (`.github/workflows/pr-checks.yml`), on the nightly run's
+exact library versions and without the raw data, so those tests skip there: run
+the suite on a computer that has the data as well. They cover the parts that are easy to get subtly wrong and hard
 to notice:
 
 - **Data:** config validation, team-name normalisation (idempotence, ambiguous

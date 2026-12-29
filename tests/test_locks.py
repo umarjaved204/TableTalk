@@ -15,7 +15,7 @@ import pytest
 
 from tabletalk.pipeline.locks import LockStore, LockStoreError, scoreable_locks, update_locks
 from tabletalk.pipeline.track_record import render, summarise, verdict
-from tabletalk.pipeline.snapshot import validate
+from tabletalk.pipeline.snapshot import CONTRACT_VERSION, validate
 
 MATCH = "fdorg:1"
 T = pd.Timestamp
@@ -87,7 +87,7 @@ def test_the_last_prediction_before_kickoff_becomes_the_lock(store):
     assert lock["model"] == {"code_commit": "abc123", "code_dirty": False, "pipeline_hash": "sha256:" + "1" * 64,
                              "config_hash": "sha256:" + "0" * 64}
     # The version is stamped on the line as it is written to the log.
-    assert [event.get("contract_version") for event in store.events()] == ["1.2.0"]
+    assert [event.get("contract_version") for event in store.events()] == [CONTRACT_VERSION]
     assert store.pending() == {}
 
 
@@ -109,7 +109,7 @@ def test_a_log_written_before_1_2_0_takes_new_lines_and_still_verifies(store):
     lines = store.log_path.read_text(encoding="utf-8").splitlines()
     assert lines[0] == old_line  # byte for byte
     new = json.loads(lines[1])
-    assert new["contract_version"] == "1.2.0"
+    assert new["contract_version"] == CONTRACT_VERSION
     assert new["prev"] == hashlib.sha256(old_line.encode("utf-8")).hexdigest()
     events = store.events()  # raises if the chain is broken
     assert "contract_version" not in events[0]

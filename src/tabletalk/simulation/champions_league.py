@@ -8,6 +8,7 @@ Each simulated season draws every club's strength once and keeps it to the final
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Sequence
 
 import numpy as np
 import pandas as pd
@@ -69,17 +70,18 @@ def rank_league_phase(home, away, home_goals, away_goals, n_clubs: int, rng: np.
 class _Season:
     """Every run of one season, side by side. Clubs are numbers; an array has one entry per run."""
 
-    def __init__(self, model: FittedDixonColes, matches: pd.DataFrame, runs: int, rng: np.random.Generator):
+    def __init__(self, model: FittedDixonColes, matches: pd.DataFrame, draws: Sequence[dict], runs: int,
+                 rng: np.random.Generator):
         league = matches.loc[matches["stage"] == LEAGUE_STAGE]
         self.clubs = sorted(set(league["home_team"]))
         self.number = {club: i for i, club in enumerate(self.clubs)}
-        self.matches, self.runs, self.rng = matches, runs, rng
+        self.matches, self.draws, self.runs, self.rng = matches, draws, runs, rng
         self.used = pd.Series(0, index=matches.index)  # In how many runs each real knockout result counted.
-        draws, n = draw_parameters(model, runs, rng), len(model.teams)
+        drawn, n = draw_parameters(model, runs, rng), len(model.teams)
         rated = [model.team_index(club) for club in self.clubs]
-        self.attack, self.defence = draws[:, rated].T, draws[:, [n + i for i in rated]].T
-        self.base, self.home_advantage = draws[:, 2 * n], draws[:, 2 * n + 1]
-        self.rho = np.clip(draws[:, 2 * n + 2], *RHO_BOUNDS)
+        self.attack, self.defence = drawn[:, rated].T, drawn[:, [n + i for i in rated]].T
+        self.base, self.home_advantage = drawn[:, 2 * n], drawn[:, 2 * n + 1]
+        self.rho = np.clip(drawn[:, 2 * n + 2], *RHO_BOUNDS)
 
     def rates(self, home, away, neutral: bool = False) -> tuple[np.ndarray, np.ndarray]:
         run = np.arange(self.runs)
@@ -98,18 +100,30 @@ class _Season:
                 goals[:, i] = sample_dixon_coles(*self.rates(home[i], away[i]), self.rho, self.rng)
         return rank_league_phase(home, away, *goals, len(self.clubs), self.rng)
 
-    def pair(self, stage: str, seeded: np.ndarray, others: np.ndarray) -> np.ndarray:
-        """``others`` (2, runs) in the order they meet ``seeded``: the real draw if known, else by coin flip."""
-        opponent = np.full(len(self.clubs), -1)
+    def meetings(self, stage: str) -> np.ndarray:
+        """Which clubs can meet in this round, as far as it is drawn: (clubs, clubs), True or False."""
+        by_hand = np.zeros((len(self.clubs),) * 2, dtype=bool)
+        for entry in self.draws:
+            if entry["stage"] == stage:
+                sides = [[self.number[club] for club in entry[side]] for side in ("clubs", "meet")]
+                by_hand[np.ix_(*sides)] = by_hand[np.ix_(*reversed(sides))] = True
+        out = by_hand.copy()
         for match in self.matches.loc[self.matches["stage"] == stage].itertuples():
             h, a = self.number[match.home_team], self.number[match.away_team]
-            opponent[h], opponent[a] = a, h
-        real = opponent[seeded]
-        known = real >= 0
-        if (known & (real != others[0]) & (real != others[1])).any():
+            if (by_hand[h].any() or by_hand[a].any()) and not by_hand[h, a]:
+                raise ValueError(f"{stage}: {match.home_team} v {match.away_team} contradicts knockout_draw.yaml")
+            out[h, a] = out[a, h] = True
+        return out
+
+    def pair(self, stage: str, seeded: np.ndarray, others: np.ndarray) -> np.ndarray:
+        """``others`` (2, runs) in the order they meet ``seeded``: the real draw if known, else by coin flip."""
+        possible = self.meetings(stage)
+        known = possible[seeded].any(axis=-1)
+        meets = possible[seeded[:, None], others[None]]  # (seeded, others, runs)
+        if (known & ~meets.any(axis=1)).any():
             raise ValueError(f"{stage}: a drawn tie does not fit the league table and bracket; a person has to look")
         swap = self.rng.random(self.runs) < 0.5
-        swap = np.where(known[0], real[0] == others[1], np.where(known[1], real[1] == others[0], swap))
+        swap = np.where(known[0], meets[0, 1], np.where(known[1], meets[1, 0], swap))
         return np.where(swap, others[::-1], others)
 
     def play_tie(self, stage: str, seeded: np.ndarray, other: np.ndarray) -> np.ndarray:
@@ -153,18 +167,15 @@ class _Season:
 
 
 def simulate_champions_league(
-    model: FittedDixonColes, matches: pd.DataFrame, *, n_simulations: int, seed: int
+    model: FittedDixonColes, matches: pd.DataFrame, *, n_simulations: int, seed: int, draws: Sequence[dict] = ()
 ) -> ChampionsLeagueResult:
     """Play out the season ``n_simulations`` times.
 
     ``matches`` comes from ``ChampionsLeagueLoader``; ``model`` from ``fit_european`` with
-    ``compute_covariance=True`` and must rate all its clubs.
-
-    shortcut: the halves of the bracket are only known here once the ties that show them
-    are listed, so until then they are coin flips even if UEFA has drawn them. Upgrade after
-    the 29 January draw if the API is slow to list ties.
+    ``compute_covariance=True`` and must rate all its clubs. ``draws`` (``load_draws``) are the
+    meetings entered by hand. What neither shows as drawn is settled by coin flip.
     """
-    season = _Season(model, matches, n_simulations, np.random.default_rng(seed))
+    season = _Season(model, matches, draws, n_simulations, np.random.default_rng(seed))
     order, points = season.league_phase()
     place = lambda pair: order[[p - 1 for p in pair]]  # noqa: E731
     playoffs, last_16, quarters, semis = TWO_LEGGED_STAGES

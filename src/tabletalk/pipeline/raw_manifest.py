@@ -33,6 +33,7 @@ from pathlib import Path
 
 from ..config import available_competitions, load_competition
 from ..data.loaders import build_loaders
+from ..data.loaders.champions_league import ChampionsLeagueLoader
 from ..data.seasons import Season
 from ..paths import RAW_DATA_DIR
 
@@ -48,11 +49,16 @@ class Prepared:
 
 def current_season_files(raw_dir: Path = RAW_DATA_DIR, competitions: list[str] | None = None) -> set[str]:
     """Paths (relative to ``raw_dir``, ``/``-separated) the run downloads again every time."""
-    out = set()
+    loaders = []
     for competition in competitions or available_competitions():
         config = load_competition(competition)
-        current = Season.parse(config.current_season)
-        for loader in build_loaders(config):
+        loaders.append((Season.parse(config.current_season), build_loaders(config)))
+    if competitions is None:
+        champions_league = ChampionsLeagueLoader()  # Not a domestic config, but in the same cache.
+        loaders.append((champions_league.seasons[0], [champions_league]))
+    out = set()
+    for current, sources in loaders:
+        for loader in sources:
             path = loader.cache_path(current)
             if current in loader.seasons and path.is_relative_to(raw_dir):
                 out.add(_relative(raw_dir, path))

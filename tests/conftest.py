@@ -6,6 +6,7 @@ written into a tmp_path cache, so `pytest` runs offline and fast.
 
 from __future__ import annotations
 
+import socket
 import sys
 from pathlib import Path
 
@@ -17,6 +18,14 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from tabletalk.config import load_competition  # noqa: E402
 from tabletalk.data.schema import MATCH_COLUMNS  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def offline(monkeypatch):
+    """Any test that tries to reach a server fails, here and in the pull request checks."""
+    def refuse(host, *_args, **_kwargs):
+        raise RuntimeError(f"tests run offline, but one tried to reach {host}")
+    monkeypatch.setattr(socket, "getaddrinfo", refuse)
 
 
 @pytest.fixture(scope="session")

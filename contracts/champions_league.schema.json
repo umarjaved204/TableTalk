@@ -1,0 +1,318 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tabletalk/contracts/champions_league.schema.json",
+  "title": "TableTalk Champions League file",
+  "description": "The Champions League's state and predictions after one run of `python -m tabletalk update-ucl`. From contract version 1.3.0; see contracts/README.md for the meaning of every field.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "competition",
+    "generated_at",
+    "data_through",
+    "phase",
+    "provisional",
+    "notices",
+    "run",
+    "sources",
+    "results_complete",
+    "missing_results",
+    "table",
+    "teams",
+    "ties",
+    "upcoming_matches"
+  ],
+  "$defs": {
+    "probability": {"type": "number", "minimum": 0, "maximum": 1},
+    "date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "utc_time": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"},
+    "team": {"type": "string", "minLength": 1}
+  },
+  "properties": {
+    "contract_version": {"type": "string", "pattern": "^1\\.\\d+\\.\\d+$"},
+    "competition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "season"],
+      "properties": {
+        "id": {"const": "champions_league"},
+        "name": {"type": "string"},
+        "season": {"type": "string", "pattern": "^\\d{4}(-\\d{2})?$"}
+      }
+    },
+    "generated_at": {"$ref": "#/$defs/utc_time"},
+    "data_through": {"oneOf": [{"$ref": "#/$defs/date"}, {"type": "null"}]},
+    "phase": {
+      "enum": ["LEAGUE_STAGE", "PLAYOFFS", "LAST_16", "QUARTER_FINALS", "SEMI_FINALS", "FINAL", "FINISHED"]
+    },
+    "provisional": {"type": "boolean"},
+    "notices": {"type": "array", "items": {"type": "string"}},
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seed",
+        "seed_rule",
+        "n_simulations",
+        "code_commit",
+        "code_dirty",
+        "pipeline_hash",
+        "config_hash",
+        "config_files",
+        "model"
+      ],
+      "properties": {
+        "seed": {"type": "integer", "minimum": 0},
+        "seed_rule": {"type": "string"},
+        "n_simulations": {"type": "integer", "minimum": 1},
+        "code_commit": {"type": ["string", "null"]},
+        "code_dirty": {"type": ["boolean", "null"]},
+        "pipeline_hash": {"oneOf": [{"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"}, {"type": "null"}]},
+        "config_hash": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+        "config_files": {"type": "array", "items": {"type": "string"}},
+        "model": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fitted_through", "domestic_ratings_from", "half_life_days", "league_sd", "unrated_club_sd"],
+          "properties": {
+            "fitted_through": {"$ref": "#/$defs/date"},
+            "domestic_ratings_from": {"$ref": "#/$defs/utc_time"},
+            "half_life_days": {"type": "number", "exclusiveMinimum": 0},
+            "league_sd": {"type": "number", "exclusiveMinimum": 0},
+            "unrated_club_sd": {"type": "number", "exclusiveMinimum": 0}
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "used_for"],
+        "properties": {"name": {"type": "string"}, "used_for": {"type": "string"}}
+      }
+    },
+    "results_complete": {"type": "boolean"},
+    "missing_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["match_id", "home_team", "away_team", "kickoff_utc"],
+        "properties": {
+          "match_id": {"type": "string"},
+          "home_team": {"$ref": "#/$defs/team"},
+          "away_team": {"$ref": "#/$defs/team"},
+          "kickoff_utc": {"oneOf": [{"$ref": "#/$defs/utc_time"}, {"type": "null"}]}
+        }
+      }
+    },
+    "table": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "position",
+          "team",
+          "played",
+          "won",
+          "drawn",
+          "lost",
+          "goals_for",
+          "goals_against",
+          "goal_difference",
+          "points",
+          "points_deducted"
+        ],
+        "properties": {
+          "position": {"type": "integer", "minimum": 1},
+          "team": {"$ref": "#/$defs/team"},
+          "played": {"type": "integer", "minimum": 0},
+          "won": {"type": "integer", "minimum": 0},
+          "drawn": {"type": "integer", "minimum": 0},
+          "lost": {"type": "integer", "minimum": 0},
+          "goals_for": {"type": "integer", "minimum": 0},
+          "goals_against": {"type": "integer", "minimum": 0},
+          "goal_difference": {"type": "integer"},
+          "points": {"type": "integer"},
+          "points_deducted": {"type": "integer"}
+        }
+      },
+      "minItems": 36,
+      "maxItems": 36
+    },
+    "teams": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "team",
+          "country",
+          "rated_from",
+          "position_now",
+          "points_now",
+          "expected_points",
+          "points_p10",
+          "points_p90",
+          "expected_position",
+          "finishing_positions",
+          "chances"
+        ],
+        "properties": {
+          "team": {"$ref": "#/$defs/team"},
+          "country": {"type": "string"},
+          "rated_from": {"enum": ["domestic_and_european", "european_only"]},
+          "position_now": {"type": "integer", "minimum": 1},
+          "points_now": {"type": "integer"},
+          "expected_points": {"type": "number"},
+          "points_p10": {"type": "number"},
+          "points_p90": {"type": "number"},
+          "expected_position": {"type": "number", "minimum": 1},
+          "finishing_positions": {"type": "array", "items": {"$ref": "#/$defs/probability"}, "minItems": 36, "maxItems": 36},
+          "chances": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["top_8", "top_24", "round_of_16", "quarter_final", "semi_final", "final", "winner"],
+            "properties": {
+              "top_8": {"$ref": "#/$defs/probability"},
+              "top_24": {"$ref": "#/$defs/probability"},
+              "round_of_16": {"$ref": "#/$defs/probability"},
+              "quarter_final": {"$ref": "#/$defs/probability"},
+              "semi_final": {"$ref": "#/$defs/probability"},
+              "final": {"$ref": "#/$defs/probability"},
+              "winner": {"$ref": "#/$defs/probability"}
+            }
+          }
+        }
+      },
+      "minItems": 36,
+      "maxItems": 36
+    },
+    "ties": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["round", "clubs", "matches"],
+        "properties": {
+          "round": {"enum": ["PLAYOFFS", "LAST_16", "QUARTER_FINALS", "SEMI_FINALS", "FINAL"]},
+          "clubs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["team", "goes_through"],
+              "properties": {"team": {"$ref": "#/$defs/team"}, "goes_through": {"$ref": "#/$defs/probability"}}
+            },
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "match_id",
+                "date",
+                "kickoff_utc",
+                "status",
+                "home_team",
+                "away_team",
+                "home_goals",
+                "away_goals",
+                "home_extra",
+                "away_extra",
+                "home_penalties",
+                "away_penalties"
+              ],
+              "properties": {
+                "match_id": {"type": "string"},
+                "date": {"$ref": "#/$defs/date"},
+                "kickoff_utc": {"oneOf": [{"$ref": "#/$defs/utc_time"}, {"type": "null"}]},
+                "status": {"type": "string"},
+                "home_team": {"$ref": "#/$defs/team"},
+                "away_team": {"$ref": "#/$defs/team"},
+                "home_goals": {"type": ["integer", "null"], "minimum": 0},
+                "away_goals": {"type": ["integer", "null"], "minimum": 0},
+                "home_extra": {"type": ["integer", "null"], "minimum": 0},
+                "away_extra": {"type": ["integer", "null"], "minimum": 0},
+                "home_penalties": {"type": ["integer", "null"], "minimum": 0},
+                "away_penalties": {"type": ["integer", "null"], "minimum": 0}
+              }
+            },
+            "minItems": 1,
+            "maxItems": 2
+          }
+        }
+      }
+    },
+    "upcoming_matches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "match_id",
+          "matchday",
+          "date",
+          "kickoff_utc",
+          "status",
+          "home_team",
+          "away_team",
+          "probabilities",
+          "expected_goals",
+          "likely_scorelines",
+          "stage",
+          "neutral"
+        ],
+        "properties": {
+          "match_id": {"type": "string"},
+          "matchday": {"type": ["string", "null"]},
+          "date": {"oneOf": [{"$ref": "#/$defs/date"}, {"type": "null"}]},
+          "kickoff_utc": {"oneOf": [{"$ref": "#/$defs/utc_time"}, {"type": "null"}]},
+          "status": {"type": ["string", "null"]},
+          "home_team": {"$ref": "#/$defs/team"},
+          "away_team": {"$ref": "#/$defs/team"},
+          "probabilities": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["home", "draw", "away"],
+            "properties": {
+              "home": {"$ref": "#/$defs/probability"},
+              "draw": {"$ref": "#/$defs/probability"},
+              "away": {"$ref": "#/$defs/probability"}
+            }
+          },
+          "expected_goals": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["home", "away"],
+            "properties": {
+              "home": {"type": "number", "exclusiveMinimum": 0},
+              "away": {"type": "number", "exclusiveMinimum": 0}
+            }
+          },
+          "likely_scorelines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["home", "away", "probability"],
+              "properties": {
+                "home": {"type": "integer", "minimum": 0},
+                "away": {"type": "integer", "minimum": 0},
+                "probability": {"$ref": "#/$defs/probability"}
+              }
+            }
+          },
+          "stage": {"enum": ["LEAGUE_STAGE", "PLAYOFFS", "LAST_16", "QUARTER_FINALS", "SEMI_FINALS", "FINAL"]},
+          "neutral": {"type": "boolean"}
+        }
+      }
+    }
+  }
+}

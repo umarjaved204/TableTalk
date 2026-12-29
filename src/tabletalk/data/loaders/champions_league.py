@@ -12,11 +12,15 @@ three differences, all seen in real answers on 29 Dec 2026:
 
 from __future__ import annotations
 
+from datetime import date
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import yaml
 
-from ..european import load_champions_league_config
+from ..european import DRAW_FILE, load_champions_league_config
+from ..schema import SchemaError
 from ..seasons import Season
 from .football_data_org import FootballDataOrgError, FootballDataOrgLoader
 
@@ -24,6 +28,35 @@ LEAGUE_STAGE = "LEAGUE_STAGE"
 TWO_LEGGED_STAGES = ("PLAYOFFS", "LAST_16", "QUARTER_FINALS", "SEMI_FINALS")
 FINAL = "FINAL"
 STAGES = (LEAGUE_STAGE, *TWO_LEGGED_STAGES, FINAL)
+
+
+def load_draws(config: dict, path: Path | None = None) -> list[dict]:
+    """The knockout meetings entered by hand (``knockout_draw.yaml``), every entry checked."""
+    path = path or DRAW_FILE
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    meetings, known, seen = data["meetings"], {name for name, _country in config["clubs"].values()}, set()
+    if meetings and data["season"] != config["season"]:
+        raise SchemaError(f"{path.name}: entries for {data['season']}, but the season is {config['season']}")
+    for entry in meetings:
+        problems = []
+        if set(entry) != {"stage", "clubs", "meet", "source", "checked"}:
+            problems.append("needs exactly stage, clubs, meet, source and checked")
+        else:
+            clubs = [*entry["clubs"], *entry["meet"]]
+            if entry["stage"] not in TWO_LEGGED_STAGES:
+                problems.append(f"unknown stage {entry['stage']}")
+            if not entry["clubs"] or not entry["meet"]:
+                problems.append("a side has no club")
+            if unknown := sorted(set(clubs) - known):
+                problems.append(f"clubs not in champions_league.yaml: {unknown}")
+            if len(set(clubs)) != len(clubs) or seen & {(entry["stage"], club) for club in clubs}:
+                problems.append("a club is entered twice in one round")
+            if not str(entry["source"]).startswith("https://") or not isinstance(entry["checked"], date):
+                problems.append("source must be an https link and checked a date")
+            seen |= {(entry["stage"], club) for club in clubs}
+        if problems:
+            raise SchemaError(f"{path.name}: {entry}: {'; '.join(problems)}")
+    return meetings
 
 
 class ChampionsLeagueLoader(FootballDataOrgLoader):

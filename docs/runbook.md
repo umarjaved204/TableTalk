@@ -8,6 +8,7 @@ Contents:
 
 - [The daily update](#the-daily-update)
 - [The nightly schedule](#the-nightly-schedule)
+- [The Champions League step](#the-champions-league-step)
 - [Locking predictions before kick-off](#locking-predictions-before-kick-off)
 - [The live track record](#the-live-track-record)
 - [Deploying the website](#deploying-the-website)
@@ -92,6 +93,7 @@ outputs/state/run_state.json         working file: is today done? (not part of t
 outputs/state/known_results.json     working file: every final score a source has given
 outputs/state/raw_manifest.sha256    working file: the record of past-season downloads
 outputs/state/results_seen.json      frozen since 23 Oct 2026: no longer written
+outputs/state/domestic_ratings.json  working file: tonight's ratings, for the Champions League step
 ```
 
 The format is the **data contract**: [contracts/README.md](../contracts/README.md)
@@ -289,6 +291,61 @@ or removes what changed; `--upgrade-package <name>` moves one library on.
   [Routine tasks](#routine-tasks)).
 - A job can run for at most 6 hours; this one takes a few minutes. The cache of
   past seasons' raw files is about 24 MB, well under the 10 GB limit.
+
+## The Champions League step
+
+```
+python -m tabletalk update          # the five leagues; also saves their ratings
+python -m tabletalk update-ucl      # the Champions League, from those ratings
+```
+
+**Not in the nightly workflow yet:** it is run by hand until the release adds it.
+
+It needs the same API key and makes one request. It refuses to run without
+ratings made the same day (UTC) by all five leagues, so it never mixes dates. It
+writes its own files, listed in [contracts/README.md](../contracts/README.md#files),
+and shares only the lock store with the leagues.
+
+**If it fails,** nothing of the leagues changes, the last good Champions League file
+stays, and `latest/champions_league_report.md` says why:
+
+- *"no ratings from today for ..."*: that league's update failed. Fix that first,
+  run `update` again, then `update-ucl`.
+- *"a drawn tie does not fit the league table and bracket"* or *"contradicts
+  knockout_draw.yaml"*: compare the draw on uefa.com with the source and with the
+  file below. Don't work around it.
+- *"no domestic rating for ..."*: a club's name in
+  `configs/european/champions_league.yaml` differs from its name in our leagues.
+- The leagues' own messages (*"Results not in yet"*, *"Score changed"* and so on)
+  mean the same here.
+
+**The lock log is safe from it.** The step works on a copy of the lock store and
+puts it back only once the hash chain checks out and every old line is unchanged.
+
+### Entering a knockout draw by hand
+
+Normally there is nothing to do: once football-data.org lists the drawn ties, they
+are used. If UEFA has made a draw and the source is slow to list it, the update
+settles those pairings by coin flip until it does. That is honest but less precise.
+To put the draw in earlier:
+
+1. On a new branch, add one entry per meeting to
+   [configs/european/knockout_draw.yaml](../configs/european/knockout_draw.yaml).
+   The file explains the format. Each entry needs a link to UEFA's page and the
+   date a person compared it.
+2. Run `python -m pytest tests/test_champions_league_pipeline.py`. It refuses an
+   unknown club, a club entered twice in a round, a missing link or date, and an
+   entry left over from last season.
+3. Open a pull request, have it reviewed, and merge it. The next run uses it.
+
+**Never edit files on the `data` branch by hand, for this or anything else.** Every
+hand-made entry goes through this file and a reviewed pull request, so there is a
+record of who entered what, from which source, and when. The entries count in
+`config_hash`, so every prediction shows which draw it was made with.
+
+If the source later lists a different tie, the update stops instead of choosing
+between them. Remove the entry (or correct it) through another pull request.
+An entry can stay once the source lists the same tie.
 
 ## Locking predictions before kick-off
 

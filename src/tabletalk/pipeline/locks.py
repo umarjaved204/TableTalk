@@ -101,13 +101,17 @@ class LockStore:
             return {}
         return json.loads(self.pending_path.read_text(encoding="utf-8"))
 
-    def live_since(self, now: pd.Timestamp) -> pd.Timestamp:
-        """When the pipeline first ran with this store (created on first use)."""
-        if self.meta_path.exists():
-            return pd.Timestamp(json.loads(self.meta_path.read_text(encoding="utf-8"))["live_since"])
-        self.directory.mkdir(parents=True, exist_ok=True)
-        _atomic_write(self.meta_path, json.dumps({"live_since": _utc(now)}, indent=1) + "\n")
-        return pd.Timestamp(_utc(now))
+    def live_since(self, now: pd.Timestamp, key: str = "live_since") -> pd.Timestamp:
+        """When the pipeline first ran with this store (created on first use).
+
+        The Champions League started later, so it has its own date under its own ``key``.
+        """
+        meta = json.loads(self.meta_path.read_text(encoding="utf-8")) if self.meta_path.exists() else {}
+        if key not in meta:
+            meta[key] = _utc(now)
+            self.directory.mkdir(parents=True, exist_ok=True)
+            _atomic_write(self.meta_path, json.dumps(meta, indent=1) + "\n")
+        return pd.Timestamp(meta[key])
 
     # -- writing ------------------------------------------------------------
     def append(self, events: list[dict]) -> None:
@@ -161,6 +165,7 @@ def update_locks(
     fixtures: pd.DataFrame,
     predicted_at: pd.Timestamp,
     snapshot_file: str | None = None,
+    live_since_key: str = "live_since",
 ) -> list[dict]:
     """Apply the locking rule for one league after a successful run.
 
@@ -172,11 +177,12 @@ def update_locks(
         predicted_at: when the snapshot was written (UTC).
         snapshot_file: the snapshot's path in the published history, so anyone
             can check a lock against the file it came from.
+        live_since_key: which start date counts (``LockStore.live_since``).
 
     Returns the events appended.
     """
     predicted_at = pd.Timestamp(predicted_at).tz_convert("UTC")
-    live_since = store.live_since(predicted_at)
+    live_since = store.live_since(predicted_at, live_since_key)
     history = store.events()
     pending = store.pending()
     by_id = {str(row.source_id): row for row in fixtures.itertuples(index=False) if pd.notna(row.source_id)}
@@ -248,6 +254,7 @@ def _refresh_pending(pending: dict, snapshot: dict, competition: str, predicted_
             "match_id": match_id,
             "competition": competition,
             "season": snapshot["competition"]["season"],
+            **({"stage": match["stage"]} if "stage" in match else {}),  # Champions League only
             "home_team": match["home_team"],
             "away_team": match["away_team"],
             "listed_date": match["date"],
@@ -306,6 +313,16 @@ def _matches_with_open_lock(events: list[dict]) -> set[str]:
     """Matches with a lock that has not been voided (valid or invalid)."""
     voided = {e["lock_id"] for e in events if e["event"] == "void"}
     return {e["match_id"] for e in events if e["event"] == "lock" and e["lock_id"] not in voided}
+
+
+def split_by_competition(events: list[dict], competition: str) -> tuple[list[dict], list[dict]]:
+    """(this competition's events, all the others). Voids and invalids follow the lock they name."""
+    own_locks = {e["lock_id"] for e in events if e["event"] == "lock" and e["competition"] == competition}
+    own, others = [], []
+    for event in events:
+        mine = event["competition"] == competition if "competition" in event else event["lock_id"] in own_locks
+        (own if mine else others).append(event)
+    return own, others
 
 
 def scoreable_locks(events: list[dict]) -> tuple[pd.DataFrame, dict[str, int]]:
