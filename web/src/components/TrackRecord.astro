@@ -9,6 +9,7 @@
 // wording rule (src/format/track-record.ts); src/data/track-record-view.ts
 // has the display decisions. A component, not only a page, so the browser
 // tests can show every data state (tests/pages/identity-check/track-record).
+import { championsLeagueReady, championsLeagueRecord } from "../data/champions-league.ts";
 import { loadLeague } from "../data/league.ts";
 import { LEAGUES } from "../data/leagues.ts";
 import type { TrackRecordSummary } from "../data/contract.gen.ts";
@@ -28,6 +29,10 @@ interface Props {
 }
 const { summary } = Astro.props;
 const view = summary.status === "ok" ? buildTrackRecord(summary.data) : null;
+/** The Champions League's own record: never part of "All leagues". */
+const cupSummary = championsLeagueRecord();
+const cup = cupSummary && buildTrackRecord(cupSummary);
+const cupFirst = championsLeagueReady()?.upcoming.find((m) => m.kickoffUtc)?.kickoffUtc;
 const whole = new Intl.NumberFormat("en-GB");
 const REPO = "https://github.com/umarjaved204/TableTalk";
 
@@ -180,6 +185,52 @@ const noteParts = (note: string) => note.split("`").map((text, i) => ({ text, co
           </p>
         </div>
       </section>
+
+      {cup && (
+        <section class="card" id="champions-league" aria-labelledby="cup-heading">
+          <h2 id="cup-heading">Champions League</h2>
+          <p class="prose">
+            Scored on its own, so none of it is in “All leagues” or in the numbers elsewhere on this page.
+            Every match counts on its score after 90 minutes, knockout matches too; who goes through is not
+            scored. Base rates are how often past Champions League matches ended in a home win, a draw or an
+            away win. There is no comparison with bookmakers, as we have no free odds for these matches.
+          </p>
+          {cup.counts.scored === 0 ? (
+            <p class="muted">
+              No scored matches yet.
+              {cup.counts.locks === 0 && cupFirst && (
+                <>
+                  {" "}
+                  The first match since recording started kicks off on{" "}
+                  <time datetime={cupFirst} data-format="datetime">
+                    {formatDateTime(cupFirst, "UTC")}
+                  </time>
+                  .
+                </>
+              )}
+            </p>
+          ) : (
+            <>
+              <div class="table-block">
+                <h3 id="cup-base-heading">Compared with base rates</h3>
+                <ComparisonTable
+                  id="cup-base"
+                  other="Base rates"
+                  rows={cup.competitions.map((c) => ({ competition: c, comparison: c.base }))}
+                />
+              </div>
+              <details class="numbers">
+                <summary>Show its scored matches</summary>
+                <ScoredTable
+                  id="cup-scored-caption"
+                  caption="Champions League, scored matches, newest first"
+                  matches={cup.latestScored}
+                />
+              </details>
+            </>
+          )}
+        </section>
+      )}
 
       <section class="card" aria-labelledby="calibration-heading">
         <h2 id="calibration-heading">Calibration</h2>

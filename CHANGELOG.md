@@ -4,6 +4,27 @@ What changed and why, newest first. How things work today is in the
 [README](README.md) and [docs/](docs/); the detail of each change is in its
 commit and pull request.
 
+## 29 Dec 2026
+
+- **The Champions League's daily step, not switched on yet** (branch
+  `ucl-pipeline`). `python -m tabletalk update-ucl` fits, simulates, checks and
+  writes its own file, locks its predictions in the shared log and scores them
+  apart from the leagues. The nightly workflow does not run it until the release.
+- **No league's forecast changes.** Every number in the five leagues' files and in
+  the track record was the same before and after, over two update days. The data
+  contract is now 1.3.0 and `pipeline_hash` changes, because the code did.
+- **Knockout draws can be entered by hand** in
+  `configs/european/knockout_draw.yaml`, through a reviewed pull request only
+  ([how](docs/runbook.md#entering-a-knockout-draw-by-hand)).
+- **Pull requests now run the Python tests too**, on the nightly run's exact
+  library versions, without secrets and offline.
+- **The website's Champions League page is built, and hidden** (same branch):
+  the table with top 8 and top 24 chances, every round, the knockout ties once
+  drawn, a section on the clubs' team pages, a menu and a footer entry, its own
+  part of the track record and of the methodology page. One constant,
+  `RELEASED` in `web/src/data/champions-league.ts`, turns it on. Until then no
+  existing page shows anything different.
+
 ## 11 Nov 2026
 
 - **The out-of-date warning is real text, and said once** (branch

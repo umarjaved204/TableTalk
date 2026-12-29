@@ -157,3 +157,48 @@ def test_extra_time_and_penalties_are_even_for_equal_clubs():
     matches = _unplayed(matches, ["FINAL"])
     result = _simulate(matches, runs=20_000)
     assert result.chances.loc["Arsenal", "winner"] == pytest.approx(0.5, abs=0.015)
+
+
+def _by_hand(ties, **changes):
+    return [{"stage": "QUARTER_FINALS", "clubs": [tie.home_team], "meet": [tie.away_team], **changes}
+            for tie in ties.query("stage == 'QUARTER_FINALS' and matchday == 'Leg 1'").itertuples()]
+
+
+@pytest.mark.parametrize("season", SEASONS)
+def test_a_draw_entered_by_hand_is_used_until_the_source_lists_it(season):
+    """The last 16 is played and the quarter-finals are drawn, but not listed yet."""
+    matches = _season(season)
+    before = matches.loc[matches["stage"].isin(STAGES[:3])]
+    entries = _by_hand(matches)
+
+    def pairs(draws):
+        chance = simulate_champions_league(
+            _model(set(before["home_team"])), before, n_simulations=500, seed=1, draws=draws).chances["semi_final"]
+        return [chance[entry["clubs"]].sum() + chance[entry["meet"]].sum() for entry in entries]
+
+    assert pairs(entries) == pytest.approx([1.0] * 4)
+    assert pairs(()) != pytest.approx([1.0] * 4)
+
+
+@pytest.mark.parametrize("season", SEASONS)
+def test_a_bracket_entered_by_hand_works_before_the_clubs_are_known(season):
+    """The last 16 is drawn but not played: each side of a quarter-final is one of two clubs."""
+    matches = _season(season)
+    before = _unplayed(matches.loc[matches["stage"].isin(STAGES[:3])], ["LAST_16"])
+    last_16 = matches.query("stage == 'LAST_16'")
+    opponent = dict(zip(last_16["home_team"], last_16["away_team"]))
+    entries = [{**entry, **{side: [entry[side][0], opponent[entry[side][0]]] for side in ("clubs", "meet")}}
+               for entry in _by_hand(matches)]
+    chance = simulate_champions_league(
+        _model(set(before["home_team"])), before, n_simulations=500, seed=1, draws=entries).chances["semi_final"]
+    for entry in entries:
+        assert chance[entry["clubs"] + entry["meet"]].sum() == pytest.approx(1.0)
+
+
+def test_an_entry_that_contradicts_the_source_stops_the_run():
+    matches = _season("2025-26")
+    first, second = _by_hand(matches)[:2]
+    wrong = [first | {"meet": second["meet"]}]
+    model = _model(set(matches["home_team"]))
+    with pytest.raises(ValueError, match="contradicts knockout_draw.yaml"):
+        simulate_champions_league(model, matches, n_simulations=50, seed=1, draws=wrong)

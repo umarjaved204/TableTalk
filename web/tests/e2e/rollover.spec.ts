@@ -9,7 +9,8 @@
 //     teams get a real team page.
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { stars } from "./helpers.ts";
+import { hasSidewaysScroll, openAs, stars } from "./helpers.ts";
+import { auditLayout } from "./layout-audit.ts";
 
 const KEY = "tabletalk-favourite";
 
@@ -112,4 +113,77 @@ test("promoted teams get real team pages; teams still covered get no stub", asyn
   // A team in neither season has no page.
   const response = await page.goto("/premier-league/not-a-team/");
   expect(response?.status()).toBe(404);
+});
+
+// The Champions League with ties drawn (made up, tests/fixtures/champions-league.ts).
+test.describe("Champions League, knockout rounds", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2027-03-17T09:00:00Z"));
+  });
+
+  test("ties first: who went through, how, and the chances of the others", async ({ page }) => {
+    await page.goto("/champions-league/", { waitUntil: "networkidle" });
+    await expect(page.locator("main h2")).toHaveText([
+      "How to read the table",
+      "Knockout ties",
+      "Next matches",
+      "Round by round",
+      "League phase, final table",
+    ]);
+    await expect(page.locator(".ties h3")).toHaveText(["Last 16", "Play-offs"]);
+    await expect(page.locator("[data-tie]")).toHaveCount(16);
+    const tie = (text: string) => page.locator("[data-tie]").filter({ hasText: text });
+    await expect(tie("on penalties)")).toContainText("Shakhtar Donetsk went through on penalties");
+    await expect(tie("after extra time").first()).toContainText("Sporting CP went through, 2–1 on aggregate");
+    for (const text of await page.locator(".chances").allInnerTexts()) {
+      const [a, b] = [...text.matchAll(/(\d+)%/g)].map((m) => Number(m[1]));
+      expect(a! + b!).toBe(100);
+    }
+    await expect(page.locator(".next-matches .round")).toHaveText("Last 16, second leg");
+    await expect(page.locator(".next-matches [data-match]")).toHaveCount(6);
+  });
+
+  test("a club that is out says where; a round reached is ticked, never a percentage", async ({ page }) => {
+    await page.goto("/champions-league/", { waitUntil: "networkidle" });
+    const row = (team: string) => page.locator(`#positions tr[data-team="${team}"] td`);
+    await expect(row("arsenal")).toHaveText(["✓", "Out in the last 16"]);
+    await expect(row("napoli")).toHaveText(["Out in the league phase"]);
+    expect((await row("sporting-cp").allTextContents()).slice(0, 2).map((t) => t.trim())).toEqual(["✓", "✓"]);
+    // The final league-phase table has no chances left to show.
+    await expect(page.locator("#table .chance, #table .proj")).toHaveCount(0);
+    await page.goto("/premier-league/arsenal/", { waitUntil: "networkidle" });
+    await expect(page.locator("#champions-league")).toContainText("Arsenal went out in the last 16.");
+    await expect(page.locator("#champions-league .tile")).toHaveCount(0);
+  });
+
+  test("its record is apart from the five leagues'", async ({ page }) => {
+    await page.goto("/track-record/", { waitUntil: "networkidle" });
+    await expect(page.locator('#champions-league tr[data-competition="champions_league"]')).toHaveCount(1);
+    await expect(page.locator('[data-competition="champions_league"]')).toHaveCount(1);
+    await page.getByText("Show its scored matches").click();
+    await expect(page.locator("#champions-league [data-scored-table] tbody tr")).toHaveCount(2);
+    await expect(page.getByText("No locked predictions have been scored yet")).toBeVisible(); // the leagues' own
+  });
+
+  for (const path of ["/champions-league/", "/premier-league/arsenal/", "/track-record/"])
+    for (const theme of ["matchday", "floodlights", "contrast"])
+      for (const width of [360, 1440])
+        test(`${path} fits and passes axe in ${theme} at ${width}px`, async ({ page }) => {
+          const errors = await openAs(page, path, theme, width);
+          for (const summary of await page.locator("main details summary").all()) await summary.click();
+          for (const tab of await page.locator("[data-tab]:visible").all()) {
+            await tab.click();
+            expect(Object.values(await auditLayout(page)).flat()).toEqual([]); // sizes, taps, cut-off text
+            const axe = await new AxeBuilder({ page })
+              .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+              .analyze();
+            expect(axe.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+          }
+          const axe = await new AxeBuilder({ page })
+            .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+            .analyze();
+          expect(axe.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+          expect(await hasSidewaysScroll(page)).toBe(false);
+          expect(errors).toEqual([]);
+        });
 });

@@ -27,6 +27,8 @@ export default defineConfig({
       ASTRO_TELEMETRY_DISABLED: "1",
       TABLETALK_DATA_DIR: ROLLOVER_DATA_DIR,
       TABLETALK_OUT_DIR: ROLLOVER_OUT_DIR,
+      // The Champions League in its knockout rounds (tests/fixtures/champions-league.ts).
+      TABLETALK_CHAMPIONS_LEAGUE: "1",
     },
   },
 });

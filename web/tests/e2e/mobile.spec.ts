@@ -13,6 +13,8 @@ const PAGES = [
   "/bundesliga/",
   "/premier-league/matches/",
   "/premier-league/brentford/",
+  "/premier-league/arsenal/", // with a Champions League section
+  "/champions-league/",
   "/track-record/",
   "/methodology/",
   "/",

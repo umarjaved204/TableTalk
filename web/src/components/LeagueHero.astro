@@ -80,17 +80,20 @@ const season = data.season.replace("-", "–");
         </svg>
         How to read the table
       </h2>
-      <p>
-        Each percentage is how often the team finished in that zone across {simulations} simulated seasons
-        {leader && leaderChance && (
-          <>
-            {" "}
-            (e.g. {leaderChance} for the title means the team won the league in {leaderChance} of simulations)
-          </>
-        )}
-        . Projected points are the average final points, with a likely range showing the middle 80% of
-        outcomes.
-      </p>
+      <slot name="how">
+        <p>
+          Each percentage is how often the team finished in that zone across {simulations} simulated seasons
+          {leader && leaderChance && (
+            <>
+              {" "}
+              (e.g. {leaderChance} for the title means the team won the league in {leaderChance} of
+              simulations)
+            </>
+          )}
+          . Projected points are the average final points, with a likely range showing the middle 80% of
+          outcomes.
+        </p>
+      </slot>
     </section>
   </div>
 </div>
@@ -286,14 +289,14 @@ const season = data.season.replace("-", "–");
   }
 
   /* Phones and tablets: the explanation at body size (no design there). */
-  .how p {
+  .how :global(p) {
     color: var(--text);
     font-size: var(--step-0);
     line-height: 1.4;
   }
 
   @media (width >= 1024px) {
-    .how p {
+    .how :global(p) {
       font-size: 0.75rem;
       line-height: 1.2;
     }

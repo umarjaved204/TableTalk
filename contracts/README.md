@@ -1,10 +1,12 @@
-# TableTalk data contract, version 1.2.0
+# TableTalk data contract, version 1.3.0
 
 This folder describes the files `python -m tabletalk update` writes. The website
 is built against these files and this document, not against the Python code.
-The machine-readable versions are [snapshot.schema.json](snapshot.schema.json)
-[index.schema.json](index.schema.json) and
-[track_record.schema.json](track_record.schema.json) (JSON Schema, draft 2020-12). Every
+The Champions League has its own file, written by `python -m tabletalk update-ucl`.
+The machine-readable versions are [snapshot.schema.json](snapshot.schema.json),
+[index.schema.json](index.schema.json),
+[track_record.schema.json](track_record.schema.json) and
+[champions_league.schema.json](champions_league.schema.json) (JSON Schema, draft 2020-12). Every
 file is checked against its schema before it is written. A file that fails the
 check is never published.
 
@@ -21,10 +23,13 @@ properties allowed, or check only the fields it uses.
 latest/index.json                 what the last run did, per league (read this first)
 latest/<competition>.json         the newest snapshot for each league
 latest/run_report.md              the same as index.json, written for a person
+latest/champions_league.json      the Champions League (from 1.3.0; not listed in index.json)
+latest/champions_league_report.md what its last run did, written for a person
 history/<YYYY-MM-DDTHHMMZ>/...    every run's files, kept unchanged
 track_record/locks.jsonl          every locked prediction, append-only (the evidence)
 track_record/summary.json         locked predictions scored against results
 track_record/report.md            the same, written for a person
+track_record/champions_league.json  the Champions League's locked predictions, scored on their own (from 1.3.0)
 ```
 
 `track_record/pending.json` and `meta.json` are working files for the
@@ -34,7 +39,9 @@ today's run is done: every league updated and no results missing),
 since 23 Oct 2026, no longer written) and
 `state/known_results.json` (every final score a source has given, so a result
 stays counted while the sources stop listing it) and `state/raw_manifest.sha256`
-(the sha256 of every past-season download, so the run can check its cache).
+(the sha256 of every past-season download, so the run can check its cache), and
+`state/domestic_ratings.json`, `state/champions_league_run.json` and
+`state/champions_league_results.json` (the Champions League step's own files).
 Do not build on any of them:
 their format can change without a version bump.
 
@@ -135,6 +142,29 @@ strength. The season chances (`teams[]`) also allow for uncertainty in those
 strengths, which is why they are a little less extreme than repeating each
 match's probabilities would suggest.
 
+## champions_league.json
+
+Written after the leagues' files, by a separate step. When that step fails, the
+previous file stays, so show `generated_at`. Every field that also exists in a
+league's snapshot means the same here (`table[]`, the team fields, `run`,
+`upcoming_matches[]`). There are no `zones`. What differs or is new:
+
+| Field | Meaning |
+|---|---|
+| `phase` | The first round that is not finished: `LEAGUE_STAGE`, `PLAYOFFS`, `LAST_16`, `QUARTER_FINALS`, `SEMI_FINALS`, `FINAL`, or `FINISHED` |
+| `provisional` | `true` when a result was awarded rather than played |
+| `run.model` | `fitted_through` (last day of results the model learned from), `domestic_ratings_from` (the domestic run whose ratings it started from) and the three model settings |
+| `sources[]` | `name` and `used_for` |
+| `results_complete`, `missing_results[]` | As in `index.json` |
+| `teams[].country` | The country whose league the club plays in |
+| `teams[].rated_from` | `domestic_and_european`, or `european_only` for a club whose league we do not cover: rated on European results alone |
+| `teams[].chances` | Chance of finishing in the `top_8` and `top_24` of the league phase, of reaching the `round_of_16`, `quarter_final`, `semi_final` and `final`, and of being the `winner`. The backtest checked single matches, not these chances: say so where they are shown |
+| `ties[]` | Every drawn knockout tie: `round`, the two `clubs` with their chance of going through (`goes_through`, adding up to 1), and its one or two `matches`. A match has the score after 90 minutes (`home_goals`, `away_goals`), the goals in extra time only, and the shoot-out score; null when not played or not needed |
+| `upcoming_matches[].stage`, `.neutral` | The round, and whether it is on neutral ground (the final) |
+
+`probabilities` are for the 90-minute result, also in a knockout match: they are
+not the chance of going through.
+
 ## track_record/locks.jsonl (the lock log)
 
 One JSON object per line, oldest first. Lines are only ever added. Each line's
@@ -159,6 +189,10 @@ From 1.2.0 every new line also has `contract_version`: the version of that
 line's format. Lines written earlier have none and follow 1.1.0; they are
 never rewritten, because that would break the chain.
 
+From 1.3.0 the Champions League's lines are in the same log, with `competition`
+`champions_league` and, on a lock, the `stage`. A reader that shows the five
+leagues must skip them.
+
 ## track_record/summary.json
 
 | Field | Meaning |
@@ -172,6 +206,11 @@ never rewritten, because that would break the chain.
 | `calibration[]` | For home, draw and away forecasts: probability bin, how many, average forecast, how often it happened, 95% interval |
 | `matches[]` | Every scored match: lock id, teams, kick-off, when predicted, probabilities, score, log loss, code commit, and `pipeline_hash` (from the lock; null for locks made before 1.2.0) |
 | `notes[]` | Sentences explaining the report. They are shown to visitors as written, so they are plain English with no field names |
+
+`track_record/champions_league.json` has the same shape for the Champions League
+alone (`competitions[]` has one entry, `champions_league`, compared with base rates
+only). `summary.json` never counts its matches: `all` means the five leagues.
+Knockout matches are scored on the 90-minute result, not on who went through.
 
 Only live locks are scored. Backtest results and any predictions made after
 the fact are never included.
@@ -188,6 +227,13 @@ previous files stay as they were and `index.json` says `kept_previous`.
 - `expected_points` lies between the points a team has now and the most it can still reach.
 - The table agrees with the results, recounted separately.
 - The fixture list has the number of matches and teams the league's rules say.
+
+For `champions_league.json`, if a check fails the previous file stays:
+
+- The chances add up to exactly 8 clubs in the top 8, 24 in the top 24, then 16, 8, 4, 2 and 1.
+- No club is more likely to reach a round than the one before it.
+- The two chances of going through a drawn tie add up to 1.
+- The league phase has 36 clubs with 4 home and 4 away matches each.
 
 ## Versioning
 
@@ -228,3 +274,10 @@ in `upcoming_matches`, and its prediction is never the one locked; the
 no longer contain field names (one note reworded). No field changes.
 `pipeline_hash` changes once, because the note's text is in `src/tabletalk/`;
 no published number changes.
+
+1.3.0 (2026-12-29): the Champions League. New files `latest/champions_league.json`
+(with its `history/` copy), `latest/champions_league_report.md` and
+`track_record/champions_league.json`; its lines in the lock log, with `stage`.
+The five leagues' files and `index.json` keep every field; only the version number
+changes. `pipeline_hash` changes with each release of this work, although no
+league's published number does.

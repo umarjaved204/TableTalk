@@ -20,6 +20,10 @@ includes zero, the verdict is "no detectable difference". A difference that
 holds in only one half of the matches (in date order) is "consistently better
 but modest" (or worse), never "beats". Early in the season the sample is
 small and the intervals are wide: the report says how wide.
+
+The Champions League's locks are in the same log but are not scored here: they
+have their own file (tabletalk.pipeline.champions_league), and "all" means the
+domestic leagues.
 """
 
 from __future__ import annotations
@@ -27,25 +31,28 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import Mapping
 
 import numpy as np
 import pandas as pd
 
 from ..config import load_competition
 from ..data import load_matches
+from ..data.european import CHAMPIONS_LEAGUE
 from ..data.loaders import build_loaders
 from ..evaluation.backtest import base_rates
 from ..evaluation.calibration import calibration_table
 from ..evaluation.market import implied_probabilities, load_market_odds
 from ..evaluation.metrics import outcomes_from_goals
 from .known_results import NOT_RESTORED
-from .locks import LockStore, scoreable_locks
+from .locks import LockStore, scoreable_locks, split_by_competition
 from .state import read_known_results
 from .snapshot import CONTRACT_VERSION
 
 #: Log-loss gaps seen in the backtest (report seasons, README), used only to say
 #: roughly how many matches a live comparison needs before it can detect them.
 BACKTEST_GAPS = {"base rates": 0.08, "market": 0.02}
+LOSS_COLUMNS = {"base rates": "ll_base", "market": "ll_market"}
 CALIBRATION_EDGES = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0)
 
 
@@ -85,7 +92,8 @@ def verdict(diffs: np.ndarray) -> tuple[str, float | None, float | None, float |
     return text, mean, ci, first, second
 
 
-def compare(scored: pd.DataFrame, column: str, against: str) -> Comparison:
+def compare(scored: pd.DataFrame, against: str, gap: float) -> Comparison:
+    column = LOSS_COLUMNS[against]
     if column not in scored.columns or scored.empty:
         return Comparison(against, 0, None, None, None, None, None, None, "no scored matches yet", None)
     rows = scored.dropna(subset=[column]).sort_values("kickoff")
@@ -94,7 +102,7 @@ def compare(scored: pd.DataFrame, column: str, against: str) -> Comparison:
     needed = None
     if len(rows) >= 2:
         spread = float(np.std(model - other, ddof=1))
-        needed = int(np.ceil((1.96 * spread / BACKTEST_GAPS[against]) ** 2))
+        needed = int(np.ceil((1.96 * spread / gap) ** 2))
     return Comparison(
         against=against, n=len(rows),
         model_log_loss=float(model.mean()) if len(rows) else None,
@@ -109,7 +117,7 @@ def score(store: LockStore, *, refresh: bool = False, known: dict[str, dict] | N
     ``known``: the remembered results (``state.read_known_results``), used for
     a match the fixture source no longer lists as finished.
     """
-    events = store.events()  # raises if the chain is broken
+    _, events = split_by_competition(store.events(), CHAMPIONS_LEAGUE)  # raises if the chain is broken
     locks, counts = scoreable_locks(events)
     frames = []
     for competition, group in locks.groupby("competition", sort=True):
@@ -131,15 +139,20 @@ def score(store: LockStore, *, refresh: bool = False, known: dict[str, dict] | N
         frames.append(done)
     scored = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=[*locks.columns, "outcome"])
     if not scored.empty:
-        pick = scored["outcome"].to_numpy(dtype=int)
-        for prefix, column in (("p", "ll_model"), ("b", "ll_base"), ("m", "ll_market")):
-            probs = scored[[f"{prefix}_home", f"{prefix}_draw", f"{prefix}_away"]].to_numpy(dtype=float)
-            chosen = probs[np.arange(len(scored)), pick]
-            scored[column] = -np.log(np.clip(chosen, 1e-15, 1.0))
+        add_log_losses(scored, {"p": "ll_model", "b": "ll_base", "m": "ll_market"})
     counts["scored"] = len(scored)
     counts.setdefault("awaiting_result", 0)
     counts.setdefault("awarded_not_scored", 0)
     return scored, counts
+
+
+def add_log_losses(scored: pd.DataFrame, columns: Mapping[str, str]) -> None:
+    """Add each forecaster's log loss. ``columns``: prefix of its three probabilities -> new column."""
+    pick = scored["outcome"].to_numpy(dtype=int)
+    for prefix, column in columns.items():
+        probs = scored[[f"{prefix}_home", f"{prefix}_draw", f"{prefix}_away"]].to_numpy(dtype=float)
+        chosen = probs[np.arange(len(scored)), pick]
+        scored[column] = -np.log(np.clip(chosen, 1e-15, 1.0))
 
 
 def _results(config, *, refresh: bool, known: dict[str, dict] | None = None) -> pd.DataFrame:
@@ -204,14 +217,33 @@ def _add_market(done: pd.DataFrame, config, *, refresh: bool) -> pd.DataFrame:
     return out
 
 
-def summarise(scored: pd.DataFrame, counts: dict, *, live_since: str | None, generated_at: pd.Timestamp) -> dict:
-    """The track record as a document (contracts/track_record.schema.json)."""
-    groups = [("all", scored)]
-    if len(scored):
+NOTES = (
+    "Only predictions locked before kick-off by the daily run are scored. Backtests and "
+    "any retrospective predictions are never mixed in.",
+    "Differences are the model's log loss minus the other forecaster's (negative = model "
+    "better), with a 95% interval. With few matches the intervals are wide. Matches "
+    "needed is roughly how many matches it would take to detect a gap the size the "
+    "backtest found (0.08 in log loss against base rates, 0.02 against the market).",
+    "Market probabilities come from closing odds with the margin removed proportionally "
+    "(an assumption). They appear a few days after each match.",
+)
+
+
+def summarise(
+    scored: pd.DataFrame, counts: dict, *, live_since: str | None, generated_at: pd.Timestamp,
+    competition: str = "all", gaps: Mapping[str, float] = BACKTEST_GAPS, notes: tuple[str, ...] = NOTES,
+) -> dict:
+    """The track record as a document (contracts/track_record.schema.json).
+
+    ``gaps``: the forecasters to compare with, and the gap the backtest found to each.
+    ``competition``: the id of the whole; only ``all`` is split by competition.
+    """
+    groups = [(competition, scored)]
+    if len(scored) and competition == "all":
         groups += list(scored.groupby("competition", sort=True))
     competitions = []
     for name, group in groups:
-        comparisons = [compare(group, "ll_base", "base rates"), compare(group, "ll_market", "market")]
+        comparisons = [compare(group, against, gap) for against, gap in gaps.items()]
         competitions.append({"id": name, "n": len(group), "comparisons": [_clean(asdict(c)) for c in comparisons]})
     calibration = []
     if len(scored):
@@ -241,16 +273,7 @@ def summarise(scored: pd.DataFrame, counts: dict, *, live_since: str | None, gen
         "competitions": competitions,
         "calibration": calibration,
         "matches": matches,
-        "notes": [
-            "Only predictions locked before kick-off by the daily run are scored. Backtests and "
-            "any retrospective predictions are never mixed in.",
-            "Differences are the model's log loss minus the other forecaster's (negative = model "
-            "better), with a 95% interval. With few matches the intervals are wide. Matches "
-            "needed is roughly how many matches it would take to detect a gap the size the "
-            "backtest found (0.08 in log loss against base rates, 0.02 against the market).",
-            "Market probabilities come from closing odds with the margin removed proportionally "
-            "(an assumption). They appear a few days after each match.",
-        ],
+        "notes": list(notes),
     }
 
 

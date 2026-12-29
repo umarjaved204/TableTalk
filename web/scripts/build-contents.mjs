@@ -46,8 +46,9 @@ const TEXT = new Set([".html", ".css", ".js", ".json", ".svg", ".txt", ".xml", "
 const GENERATED = new Set(["robots.txt", "sitemap.xml", "_headers"]);
 
 const leagues = LEAGUES.map((l) => l.slug).join("|");
+// champions-league/: one page, no team or matches pages under it (src/data/champions-league.ts).
 const PAGES = new RegExp(
-  `^(404\\.html|(?:(?:about|methodology|track-record|(?:${leagues})(?:/[a-z0-9-]+)?)/)?index\\.html)$`,
+  `^(404\\.html|(?:(?:about|methodology|track-record|champions-league|(?:${leagues})(?:/[a-z0-9-]+)?)/)?index\\.html)$`,
 );
 const TEST_PAGES = /^identity-check\/[a-z0-9-]+(?:\/[a-z0-9-]+)?\/index\.html$/;
 /** Letters, digits and base64 or hex signs without a break: an encoded file, never prose or code. */

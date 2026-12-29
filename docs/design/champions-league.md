@@ -9,8 +9,8 @@ first test runs.
 answers added, the no-look-ahead rule made stricter ([4.1a](#41a-no-look-ahead)), and the search for
 missing European results written up. The amended file must also be merged before the first test runs.
 
-**Backtest result, 29 Dec 2026: P1 to P4 pass.** Form and head-to-head stay out. P5 is checked in
-`ucl-pipeline`. Numbers: [results](../results.md#the-champions-league).
+**Backtest result, 29 Dec 2026: P1 to P4 pass.** Form and head-to-head stay out. **P5 passes too**, checked
+when the daily step was built. Numbers: [results](../results.md#the-champions-league).
 
 **Deadline:** built and merged by 3 Jan 2027. The first match it can predict is on 19 Jan 2027.
 **Budget:** $0.
@@ -388,7 +388,9 @@ uses a to e, then the alphabet. a to e already exist in our tiebreaker list; f t
   real ones are used. Country protection is not applied: Article 19 sets none, though UEFA may change
   the conditions (19.06).
 - **Halves of the bracket.** The API lists ties, not bracket positions. Until the ties that show who is in
-  which half are listed, the simulator treats it as a coin flip, even if UEFA has already drawn it.
+  which half are listed, the simulator treats it as a coin flip, even if UEFA has already drawn it. A
+  person can enter the draw earlier in `configs/european/knockout_draw.yaml`, through a reviewed pull
+  request and never on the data branch ([runbook](../runbook.md#entering-a-knockout-draw-by-hand)).
 - **Checked against real seasons (29 Dec 2026).** The code reproduces the official 2024-25 and 2025-26
   tables, with no place settled by coin flip, and both brackets through to the winner.
 - **One strength per simulated season.** Each run draws a club's strength once and uses it from
@@ -542,6 +544,13 @@ existing step  bundle and publish   commits whatever is on disk
   is run as a domestic league automatically.
 - **Remembered results** are keyed by match id. Today's key is season, home and away, and two clubs
   can meet twice at the same ground here: once in the league phase and again in the knockouts.
+- **Run again when the leagues were:** a day also counts as not done if the leagues ran again after the
+  Champions League did, for a late result. The later try then uses the newer ratings.
+- **The raw-download record** must know that this season's file changes daily. Otherwise the second night
+  would fail as if a past season had been rewritten. Fixed with this step.
+- **For the release:** a step stopped by its time limit can leave a `*.tmp` file behind. If that were
+  published, the next night would be refused for deleting it, for the leagues too. So the workflow must
+  delete `*.tmp` from `outputs/` before the commit.
 - **Checks before writing:** probabilities add up to 1; exactly 8 clubs in the top 8 and 24 in the
   top 24; exactly 16, 8, 4, 2 and 1 clubs in each later round; no club more likely to reach a round
   than the one before it.
@@ -556,8 +565,9 @@ doesn't look at the competition, so its verification doesn't change. Four things
    filter has to be merged before the first lock.
 2. **A separate start date.** Matches since the log began in September with no lock are recorded as
    "missed". Without its own start date, the Champions League would log dozens of false misses.
-3. **A failed write must not damage the log.** If appending fails or the chain doesn't verify
-   afterwards, the file is cut back to its length before the step.
+3. **A failed write must not damage the log.** The step works on a copy of the lock store. The copy
+   replaces the real files only if its chain verifies and every old line is unchanged. (First planned as
+   cutting the log back after a failure; a copy also covers a step that is killed half way.)
 4. **Knockout matches are scored on the 90-minute result**, not on who went through. The page says so.
 
 ### 5.3 Track record, split by competition
@@ -580,6 +590,7 @@ A minor version, because files are only added. The 1.2.0 schemas are first copie
 | `latest/champions_league.json` and its `history/` copy | New schema, below |
 | `track_record/champions_league.json` | The existing track-record shape |
 | `locks.jsonl` | Champions League lines also have `stage` |
+| `latest/champions_league_report.md` | What the last run did, for a person |
 | Domestic files | Only the version number changes |
 
 ```text

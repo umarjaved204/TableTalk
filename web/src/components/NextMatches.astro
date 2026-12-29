@@ -14,8 +14,14 @@ import NextMatchCard from "./NextMatchCard.astro";
 interface Props {
   league: LeagueInfo;
   matches: MatchView[];
+  /** A cup (the Champions League): the round these matches are, all of them
+   *  here, as it has no matches page. The first CUP_OPEN are open. */
+  round?: string | undefined;
 }
-const { league, matches } = Astro.props;
+const { league, matches, round } = Astro.props;
+const CUP_OPEN = 10;
+const open = round ? matches.slice(0, CUP_OPEN) : matches;
+const more = matches.slice(open.length);
 // The nightly run's prediction time, said once here: the time most of the
 // upcoming cards share (normally all of them). Cards with another time or
 // status say theirs in full.
@@ -29,7 +35,14 @@ const shared = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 
 <div class="next-matches">
   <h2 id="matches-heading">Next matches</h2>
+  {round && <p class="round">{round}</p>}
   <p class="intro">
+    {round && (
+      <>
+        <strong>Percentages are for the score after 90 minutes</strong>, also in knockout matches: extra time
+        and penalties are not in them.{" "}
+      </>
+    )}
     Home, draw and away are the chances of each result. The most likely score is the single likeliest result,
     which can be a draw even when one team is favoured. Expected goals (xG) is the average number of goals the
     model expects each team to score. Predictions lock at kick-off.
@@ -46,7 +59,7 @@ const shared = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   </p>
   {matches.length > 0 ? (
     <ol class="list">
-      {matches.map((match) => (
+      {open.map((match) => (
         <li>
           <NextMatchCard match={match} sharedPredictedAt={shared} />
         </li>
@@ -55,11 +68,27 @@ const shared = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   ) : (
     <p class="empty">No matches in the next four weeks.</p>
   )}
-  <p class="more">
-    <a href={`/${league.slug}/matches/`}>
-      All {league.name} matches<span aria-hidden="true">&nbsp;→</span>
-    </a>
-  </p>
+  {more.length > 0 && (
+    <details>
+      <summary>
+        Show {more.length} more from {round}
+      </summary>
+      <ol class="list">
+        {more.map((match) => (
+          <li>
+            <NextMatchCard match={match} sharedPredictedAt={shared} />
+          </li>
+        ))}
+      </ol>
+    </details>
+  )}
+  {!round && league.id !== "champions_league" && (
+    <p class="more">
+      <a href={`/${league.slug}/matches/`}>
+        All {league.name} matches<span aria-hidden="true">&nbsp;→</span>
+      </a>
+    </p>
+  )}
   <p class="note">
     Times in <span data-tz-label>UTC</span>. Kick-off times can still change.
   </p>
@@ -108,11 +137,23 @@ const shared = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
     color: var(--text-muted);
   }
 
-  .more {
+  .round {
+    margin-top: -6px;
+    padding-inline: 5px;
+    font-weight: 700;
+  }
+
+  .more,
+  summary {
     padding-inline: 5px;
   }
 
-  .more a {
+  summary {
+    cursor: pointer;
+  }
+
+  .more a,
+  summary {
     display: inline-flex;
     align-items: center;
     min-height: var(--tap-main);

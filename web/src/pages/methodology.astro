@@ -3,6 +3,7 @@
 // src/data/backtests.ts (copied from the project README, checked against it
 // by a unit test) until contract request R10 publishes them as a data file.
 import { BACKTESTS, PREMIER_LEAGUE_LOG_LOSS, README_COMMIT, REPORT_SEASONS } from "../data/backtests.ts";
+import { championsLeague } from "../data/champions-league.ts";
 import { LEAGUES } from "../data/leagues.ts";
 import { formatDifference } from "../format/track-record.ts";
 import ReadingPage from "../components/ReadingPage.astro";
@@ -14,6 +15,8 @@ const whole = new Intl.NumberFormat("en-GB");
 const name = (id: string) => LEAGUES.find((l) => l.id === id)?.name ?? id;
 const oneDecimal = (x: number) => x.toFixed(1);
 
+const cup = championsLeague() !== null;
+
 const SECTIONS = [
   ["model", "The match model"],
   ["season", "From matches to a season"],
@@ -23,6 +26,7 @@ const SECTIONS = [
   ["backtests", "Backtests: how well it has done on past seasons"],
   ["limitations", "Known limitations"],
   ["honesty", "Locking and honesty rules"],
+  ...(cup ? [["champions-league", "The Champions League"] as const] : []),
   ["source", "Source code and reference"],
 ] as const;
 ---
@@ -290,8 +294,51 @@ const SECTIONS = [
       </p>
     </section>
 
+    {cup && (
+      <section id="champions-league" aria-labelledby="champions-league-heading">
+        <h2 id="champions-league-heading">9. The Champions League</h2>
+        <p>
+          The same match model, on European results since 2010. A club from one of our five leagues starts
+          from its rating there; how those leagues compare is learned from their clubs' European matches. The
+          rest of the season, draw and all, is then simulated 10,000 times. Its forecasts never change the
+          five leagues'.
+        </p>
+        <ul>
+          <li>
+            <strong>Match percentages are for the score after 90 minutes</strong>, knockout matches included.
+            The chance of going through also counts extra time and penalties.
+          </li>
+          <li>
+            <strong>The match predictions were tested</strong> on 753 matches from 2021-22 to 2025-26, before
+            any forecast was published. The difference in log loss from base rates (how often past matches
+            ended in a home win, a draw or an away win) is {formatDifference(-0.123, 0.031)}, and negative
+            means the model did better. There are no free odds to compare it with bookmakers.
+          </li>
+          <li>
+            <strong>The round-by-round and winner chances have not been validated.</strong> The format has
+            only two finished seasons, too few to test them on.
+          </li>
+          <li>
+            <strong>“Rated from European results only”</strong> means we don't cover that club's league, so
+            its rating rests on its European matches alone. It is less certain than the others.
+          </li>
+          <li>
+            <strong>Known limitation:</strong> we have no Europa League or Conference League results after
+            August 2025, including this season's, and no qualifiers from this season. Clubs that played there
+            last season are rated on older European results.
+          </li>
+        </ul>
+        <p class="reference">
+          European results:{" "}
+          <a href="https://github.com/schochastics/football-data">schochastics/football-data</a> (Open Data
+          Commons Attribution License) and{" "}
+          <a href="https://github.com/openfootball/champions-league">openfootball</a> (public domain).
+        </p>
+      </section>
+    )}
+
     <section id="source" aria-labelledby="source-heading">
-      <h2 id="source-heading">9. Source code and reference</h2>
+      <h2 id="source-heading">{cup ? 10 : 9}. Source code and reference</h2>
       <p>
         All the code, the backtests and their write-up are public:{" "}
         <a href={REPO}>github.com/umarjaved204/TableTalk</a>.

@@ -1,0 +1,18 @@
+# Knockout draws entered by hand, for when UEFA has drawn a tie or the bracket and
+# football-data.org does not list it yet. Normally empty: listed ties are used by
+# themselves, and an entry that contradicts one stops the Champions League update.
+#
+# Change this file through a reviewed pull request only, never on the data branch
+# (docs/runbook.md, "Entering a knockout draw by hand"). The nightly run and
+# tests/test_champions_league_pipeline.py both check every entry.
+#
+# One entry per meeting. Clubs are named as in champions_league.yaml. Where a side
+# is not decided yet, list every club that can still fill it:
+#
+#   - stage: QUARTER_FINALS          # PLAYOFFS, LAST_16, QUARTER_FINALS or SEMI_FINALS
+#     clubs: [Arsenal, Lille]        # the winner of Arsenal v Lille ...
+#     meet: [Napoli, Lens]           # ... meets the winner of Napoli v Lens
+#     source: https://www.uefa.com/...
+#     checked: 2027-02-26            # the day a person compared it with the source
+season: 2026-27
+meetings: []

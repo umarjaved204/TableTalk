@@ -1,0 +1,16 @@
+---
+// The mark after a club that is rated on European results alone. What it
+// means is in the notes under the league table (LeagueTable).
+---
+
+<sup aria-hidden="true">†</sup>
+<span class="visually-hidden"> (rated from European results only)</span>
+
+<style>
+  /* Above the line without making it taller: the name stays level with its
+     row. Never under 12px, the site's smallest text. */
+  sup {
+    font-size: max(0.75em, 12px);
+    line-height: 0;
+  }
+</style>

@@ -15,6 +15,7 @@
 // Barlow and in the fallback font at every width (tests/e2e/favourites.spec.ts
 // checks 320-1400px) and a late font can't move the page. With enlarged text
 // it wraps instead (container query below, measured in em).
+import { CHAMPIONS_LEAGUE, championsLeague } from "../data/champions-league.ts";
 import { LEAGUES } from "../data/leagues.ts";
 import FavouritePicker from "./FavouritePicker.astro";
 import LeagueMark from "./LeagueMark.astro";
@@ -27,7 +28,8 @@ const PAGES = [
 ];
 // The menu button is marked as the current section on a league's pages
 // (its table, its matches and its teams).
-const inLeague = LEAGUES.some((league) => path.startsWith(`/${league.slug}/`));
+const cup = championsLeague() ? CHAMPIONS_LEAGUE : null;
+const inLeague = [...LEAGUES, ...(cup ? [cup] : [])].some((league) => path.startsWith(`/${league.slug}/`));
 const current = (href: string) => (path === href ? "page" : undefined);
 ---
 
@@ -84,6 +86,17 @@ const current = (href: string) => (path === href ? "page" : undefined);
                     </a>
                   </li>
                 ))}
+                {cup && (
+                  <li>
+                    <a
+                      class="menu-link league no-mark"
+                      href={`/${cup.slug}/`}
+                      aria-current={current(`/${cup.slug}/`)}
+                    >
+                      {cup.name}
+                    </a>
+                  </li>
+                )}
               </ul>
               <ul class="pages">
                 {PAGES.map((page) => (
@@ -475,6 +488,11 @@ const current = (href: string) => (path === href ? "page" : undefined);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.03em;
+  }
+
+  /* The Champions League has no mark: its name lines up with the others'. */
+  .no-mark {
+    padding-inline-start: calc(var(--space-2) + 24px + var(--space-3));
   }
 
   .league :global(.league-mark) {

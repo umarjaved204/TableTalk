@@ -1,0 +1,208 @@
+---
+// The Champions League section of a team page, for a club that is in it
+// (nothing for any other): where it stands, its chances, and its next match,
+// from the page's own card, tiles and match card. A club that has gone out
+// keeps the section, which says where it went out.
+import {
+  CHAMPIONS_LEAGUE,
+  STEPS,
+  championsLeagueReady,
+  championsLeagueUpcoming,
+} from "../data/champions-league.ts";
+import { formatOrdinal } from "../format/number.ts";
+import { formatChance } from "../format/probability.ts";
+import { formatDateTime } from "../format/time.ts";
+import TeamMatchCard from "./TeamMatchCard.astro";
+
+interface Props {
+  team: string;
+}
+const { team } = Astro.props;
+const cup = championsLeagueReady();
+const row = cup?.rows.find((r) => r.team === team);
+const club = cup?.clubs.find((c) => c.team === team);
+const next = cup && row ? championsLeagueUpcoming(cup).find((m) => m.home === team || m.away === team) : null;
+const simulations = cup ? new Intl.NumberFormat("en-GB").format(cup.nSimulations) : "";
+
+/** During the league phase its two lines, then each round the club hasn't reached. */
+const tiles =
+  cup && row && club && club.out === null
+    ? [
+        ...(cup.leaguePhaseOver
+          ? []
+          : [
+              { name: "Top 8", chance: row.zoneChances["top_8"] ?? 0 },
+              { name: "Top 24", chance: row.zoneChances["top_24"] ?? 0 },
+            ]),
+        ...STEPS.map((step, i) => ({
+          name: step.id === "winner" ? "Win it" : step.name,
+          chance: club.chances[i] ?? 0,
+          show: i >= club.reached && (cup.leaguePhaseOver || i > 0),
+        })).filter((t) => t.show),
+      ]
+    : [];
+---
+
+{cup && row && club && (
+  <section class="card cup" id="champions-league" aria-labelledby="cup-heading">
+    <div class="now">
+      <h2 id="cup-heading">{CHAMPIONS_LEAGUE.name}</h2>
+      <p class="intro">
+        {formatOrdinal(row.position)} of 36 in the league phase, with {row.points} points from {row.played}{" "}
+        matches.
+        {club.reached === STEPS.length && <strong>{team} won it.</strong>}
+        {club.out !== null && (
+          <strong>
+            {team} went out in {club.out}.
+          </strong>
+        )}
+      </p>
+      {tiles.length > 0 && (
+        <>
+          <dl class:list={["tiles", { two: tiles.length > 5 }]}>
+            {tiles.map((t) => (
+              <div class="tile">
+                <dt>{t.name}</dt>
+                <dd>{formatChance(t.chance)}</dd>
+              </div>
+            ))}
+          </dl>
+          <p class="note">
+            From {simulations} simulated seasons, updated{" "}
+            <time datetime={cup.generatedAt} data-format="datetime">
+              {formatDateTime(cup.generatedAt, "UTC")} UTC
+            </time>
+            . These chances have not been validated: the format has only two finished seasons to test them on.
+          </p>
+        </>
+      )}
+      <p class="more">
+        <a href={`/${CHAMPIONS_LEAGUE.slug}/`}>
+          All {CHAMPIONS_LEAGUE.name} chances<span aria-hidden="true">&nbsp;→</span>
+        </a>
+      </p>
+    </div>
+    {next && (
+      <div class="next">
+        <h3>Next match</h3>
+        <TeamMatchCard match={next} league={CHAMPIONS_LEAGUE} />
+        <p class="note">Match percentages are for the score after 90 minutes.</p>
+      </div>
+    )}
+  </section>
+)}
+
+<style>
+  /* The team page's card, headings and tiles ([team].astro), whose styles
+     don't reach into a component. */
+  .cup {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px 24px;
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--shadow-color) 6%, transparent),
+      0 4px 14px color-mix(in srgb, var(--shadow-color) 6%, transparent);
+  }
+
+  @media (width >= 900px) {
+    .cup:has(.next) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .now,
+  .next {
+    display: grid;
+    align-content: start;
+    min-width: 0;
+  }
+
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  h2 {
+    font-size: 2rem;
+  }
+
+  h3 {
+    margin-bottom: 10px;
+    font-size: 1.375rem;
+  }
+
+  .intro {
+    margin-top: 4px;
+    color: var(--text-muted);
+    font-size: var(--step-0);
+  }
+
+  .intro strong {
+    color: var(--text);
+  }
+
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+    gap: 10px;
+    margin: 16px 0 0;
+  }
+
+  /* Six (the league phase): two rows of three, never five and one. */
+  .two {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .tile {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 2px;
+    padding: 12px 6px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    text-align: center;
+  }
+
+  .tile dd {
+    margin: 0;
+    color: var(--accent);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tile dt {
+    font-size: 0.9375rem;
+    line-height: 1.2;
+  }
+
+  .note {
+    margin-top: 12px;
+    color: var(--text-muted);
+    font-size: 0.9375rem;
+  }
+
+  .more a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap-main);
+    margin-top: 6px;
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 1.1875rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+</style>

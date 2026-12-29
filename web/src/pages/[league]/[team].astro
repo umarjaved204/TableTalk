@@ -12,6 +12,7 @@
 // covered this season (stubPages): a short noindex page that says so, with
 // the breadcrumb and links back into the site.
 import Breadcrumb from "../../components/Breadcrumb.astro";
+import ChampionsLeagueCard from "../../components/ChampionsLeagueCard.astro";
 import FinishingChart from "../../components/FinishingChart.astro";
 import LeagueUnavailable from "../../components/LeagueUnavailable.astro";
 import Notice from "../../components/Notice.astro";
@@ -332,6 +333,8 @@ const crumbs = [
             </p>
           </section>
         </div>
+
+        <ChampionsLeagueCard team={name} />
 
         <aside class="about-numbers" aria-label="About these numbers">
           <svg class="info" viewBox="0 0 24 24" aria-hidden="true" focusable="false">

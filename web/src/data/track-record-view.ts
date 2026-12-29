@@ -10,6 +10,7 @@
 //      base rates has at least `matches_needed` matches (agreed in the plan);
 //      before that, the table only.
 import type { TrackRecordSummary } from "./contract.gen.ts";
+import { CHAMPIONS_LEAGUE, clubName } from "./champions-league.ts";
 import { LEAGUES } from "./leagues.ts";
 
 type RawComparison = TrackRecordSummary["competitions"][number]["comparisons"][number];
@@ -94,7 +95,7 @@ export function splitScored(list: readonly ScoredMatchView[]): {
 
 function leagueName(id: string): string {
   if (id === "all") return "All leagues";
-  return LEAGUES.find((l) => l.id === id)?.name ?? id;
+  return [...LEAGUES, CHAMPIONS_LEAGUE].find((l) => l.id === id)?.name ?? id;
 }
 
 function comparison(raw: RawComparison | undefined): ComparisonView | null {
@@ -139,8 +140,8 @@ function scoredMatch(m: RawMatch): ScoredMatchView {
     lockId: m.lock_id,
     competition: m.competition,
     leagueName: leagueName(m.competition),
-    home: m.home_team,
-    away: m.away_team,
+    home: clubName(m.home_team),
+    away: clubName(m.away_team),
     kickoffUtc: m.kickoff_utc,
     predictedAt: m.predicted_at,
     probabilities: { ...m.probabilities },

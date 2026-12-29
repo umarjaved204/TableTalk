@@ -583,7 +583,7 @@ points away from what happened.
 | P2 | At least 0.04 better | Pass (0.123) |
 | P3 | Below 0 for matches with an unrated league's club | Pass |
 | P4 | Calibration error of 0.05 or less | Pass (0.019) |
-| P5 | Domestic forecasts unchanged | Checked when the nightly step is built |
+| P5 | Domestic forecasts unchanged | Yes (29 Dec 2026): every number in the five leagues' files and in the track record is the same before and after, over two update days on saved data, also with a Champions League run in between |
 
 **Settings**, chosen on 2015-16 to 2018-19 (500 matches): European results lose half their weight in 365
 days, with margins of 0.15 for a league and 0.50 for an unrated club. The twelve combinations differ by at

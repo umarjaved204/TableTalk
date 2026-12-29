@@ -18,7 +18,7 @@ from tabletalk.data.awarded import AwardedResultError, load_awarded_results
 from tabletalk.data.reconcile import check_scores_agree
 from tabletalk.pipeline import checks
 from tabletalk.pipeline.awarded import review_awarded
-from tabletalk.pipeline.snapshot import PIPELINE_PATHS, config_hash, pipeline_hash, pipeline_hash_of, run_seed, validate
+from tabletalk.pipeline.snapshot import CONTRACT_VERSION, PIPELINE_PATHS, config_hash, pipeline_hash, pipeline_hash_of, run_seed, validate
 from tabletalk.pipeline.update import LeagueOutcome, write_outputs
 from tabletalk.simulation import league_table
 
@@ -322,7 +322,7 @@ def test_the_run_index_says_which_results_are_missing(tmp_path):
         {"match_id": None, "home_team": "Leeds United", "away_team": "Everton", "kickoff_utc": None},
     ]
     assert entries["bb"]["results_complete"] is True and entries["bb"]["missing_results"] == []
-    assert index["contract_version"] == "1.2.0"
+    assert index["contract_version"] == CONTRACT_VERSION
 
 
 # ---------------------------------------------------------------------------

@@ -17,9 +17,13 @@ from ..paths import CONFIG_DIR
 from .schema import SchemaError
 from .seasons import Season
 
+#: The competition's id, in its settings file, the lock log and the published files.
+CHAMPIONS_LEAGUE = "champions_league"
+
 EUROPEAN_CONFIG_DIR = CONFIG_DIR / "european"
 HISTORY_FILE = EUROPEAN_CONFIG_DIR / "history.csv"
 CHAMPIONS_LEAGUE_FILE = EUROPEAN_CONFIG_DIR / "champions_league.yaml"
+DRAW_FILE = EUROPEAN_CONFIG_DIR / "knockout_draw.yaml"
 
 HISTORY_COLUMNS = (
     "date", "season", "competition", "phase", "home_team", "away_team",

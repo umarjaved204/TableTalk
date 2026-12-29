@@ -46,6 +46,18 @@ export interface MissedLine {
 }
 export type LogLine = LockLine | VoidLine | InvalidLine | MissedLine;
 
+/** The lines about one competition, or (without one) about the five leagues.
+ *  Both are in one log from contract 1.3.0; a void or an invalid line names
+ *  no competition, only the lock before it that it is about. */
+export function linesFor(lines: readonly LogLine[], competition?: string): LogLine[] {
+  const wanted = (id: string) => (competition ? id === competition : id !== "champions_league");
+  const locks = new Map(
+    lines.flatMap((l) => (l.event === "lock" ? [[l.lock_id, wanted(l.competition)]] : [])),
+  );
+  // A void for a lock that isn't in the log stays in, so the replay reports it.
+  return lines.filter((l) => ("competition" in l ? wanted(l.competition) : (locks.get(l.lock_id) ?? true)));
+}
+
 const EVENTS = new Set(["lock", "void", "invalid", "missed"]);
 
 /** The fields the site relies on, per event (a stand-in for the schema R12 asks for). */

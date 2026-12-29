@@ -3,6 +3,7 @@
 | File | What it is |
 |---|---|
 | `champions_league.yaml` | This season's settings and clubs |
+| `knockout_draw.yaml` | Knockout draws entered by hand while the source is slow to list them. Normally empty. Changed only through a reviewed pull request ([how](../../docs/runbook.md#entering-a-knockout-draw-by-hand)) |
 | `history.csv` | Results after 90 minutes: Champions League, Europa League and Conference League, with qualifiers, from 2010-11. Built once by `scripts/build_european_history.py`; never edited by hand |
 | `aliases.yaml` | Seven extra club spellings that script needs |
 

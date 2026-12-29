@@ -48,6 +48,7 @@ import pandas as pd
 from ..config import CompetitionConfig, available_competitions, load_competition
 from ..data import load_context_matches, load_matches, remaining_fixtures
 from ..data.loaders import build_loaders
+from ..model.european import relative_ratings
 from ..paths import PROJECT_ROOT
 from ..simulation import league_table
 from ..simulation.league import simulate_league
@@ -90,6 +91,7 @@ class LeagueOutcome:
     # the day is not done while any league has some, so a later try runs again.
     missing: list[dict] = field(default_factory=list)
     called_off: list[dict] = field(default_factory=list)  # postponed / suspended / cancelled
+    model: object = None  # tonight's fit, for the Champions League's starting ratings
 
     @property
     def ok(self) -> bool:
@@ -376,6 +378,7 @@ def run_update(
             outcome.fixtures = run.fixtures
             outcome.warnings = [notice for notice in run.notices if notice.startswith(WARNING_PREFIXES)]
             outcome.missing, outcome.called_off = run.missing, run.called_off
+            outcome.model = run.model
         # A league's failure must not stop the others, and must be reported
         # whatever it was: this is the pipeline's boundary.
         except Exception as exc:  # noqa: BLE001
@@ -384,6 +387,7 @@ def run_update(
         outcome.seconds = time.perf_counter() - started
         outcomes.append(outcome)
     history = write_outputs(outcomes, out_dir=out_dir, generated_at=now, last_try=last_try)
+    _hand_over_ratings(outcomes, out_dir, now)
     written_at = (locked_at or pd.Timestamp.now(tz="UTC")).tz_convert("UTC").floor("s")
     error, events = _lock_and_score(outcomes, out_dir, history, now, written_at)
     run_warnings = []
@@ -393,6 +397,17 @@ def run_update(
             run_warnings.append(timing)
     _append_report(out_dir, history, _after_locking_report(events, run_warnings))
     return RunResult(outcomes, error, last_try=last_try, run_warnings=run_warnings)
+
+
+def _hand_over_ratings(outcomes: list[LeagueOutcome], out_dir: Path, now: pd.Timestamp) -> None:
+    """Save tonight's ratings for ``update-ucl``. A failure here must never touch the leagues' own run."""
+    try:
+        pipeline_state.write_domestic_ratings(out_dir, generated_at=now, leagues={
+            outcome.competition: relative_ratings(outcome.model, [row["team"] for row in outcome.snapshot["table"]])
+            for outcome in outcomes if outcome.ok
+        })
+    except Exception:  # noqa: BLE001
+        logger.exception("could not save the domestic ratings; the Champions League update will say so")
 
 
 def _lock_and_score(outcomes, out_dir: Path, history: Path, now, written_at) -> tuple[str | None, list[dict]]:
@@ -565,6 +580,7 @@ Written by the nightly GitHub Actions run (`python -m tabletalk update`), never 
 - `history/` - every run's files, never changed afterwards
 - `track_record/locks.jsonl` - predictions locked before kick-off (append-only, hash-chained)
 - `track_record/summary.json` - locked predictions scored against results
+- `latest/champions_league.json`, `track_record/champions_league.json` - the Champions League, kept apart
 - `state/` - working files for the next run (not part of the data contract; do not build on them)
 
 What every field means: `contracts/README.md` on the `main` branch.
