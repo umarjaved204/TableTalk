@@ -9,6 +9,9 @@ first test runs.
 answers added, the no-look-ahead rule made stricter ([4.1a](#41a-no-look-ahead)), and the search for
 missing European results written up. The amended file must also be merged before the first test runs.
 
+**Backtest result, 29 Dec 2026: P1 to P4 pass.** Form and head-to-head stay out. P5 is checked in
+`ucl-pipeline`. Numbers: [results](../results.md#the-champions-league).
+
 **Deadline:** built and merged by 3 Jan 2027. The first match it can predict is on 19 Jan 2027.
 **Budget:** $0.
 
@@ -234,6 +237,29 @@ and `rho` are fitted on European matches only.
 - **No double counting.** Domestic matches enter only through the domestic rating, European matches
   only through this fit, and older seasons only through the starting guess.
 
+### 2.1a Details fixed before the first test
+
+Written on 29 Dec 2026 while building `ucl-model`, before any forecast was scored. Section 4's rules are
+unchanged; these are the details it left open.
+
+- **Domestic rating:** attack and defence minus the average of that league's clubs this season. The margin
+  of the European adjustment is the domestic fit's own standard error for that club, one for attack and one
+  for defence. It is not tuned. The rating is today's, also for matches up to three seasons old.
+- **From starting score to strength:** strength = b x log(1 + score) + c (only for leagues we don't cover) +
+  a league's own difference. The difference has the T1 margin (0.15 or 0.30). `b` and `c` are fitted with
+  everything else on the European matches in the window, with a weak prior (standard deviation 1). `c` is
+  the "own baseline" of section 2.2. A country with no matches in the starting seasons scores 0.
+- **A club of ours with no domestic rating** (a cup winner from a second division) starts as an average club
+  of its league, with the T1 margin for unrated clubs.
+- **Form and head-to-head:** "expected" goal difference comes from the plain model fitted as of the match
+  date. Weights are the European half-life's for head-to-head and 1 for each form match. The effect adds
+  size x input to the log of one side's expected goals and subtracts it from the other's.
+- **Size of the effect:** the value between -1 and 1 with the lowest log loss on the earlier tuning
+  seasons' matches, with the T1 settings.
+- **Base rates** count the group or league phase onwards, the matches being forecast, not qualifiers.
+- **Halves** are the first and second half of the matches in date order.
+- **Calibration (P4)** uses ten equal bins, as the leagues' match calibration does.
+
 ### 2.2 Clubs from leagues we don't cover
 
 They have no domestic rating, so they start at their league's strength with a wide margin, and only
@@ -361,6 +387,10 @@ uses a to e, then the alphabet. a to e already exist in our tiebreaker list; f t
 - **Draws** are fair coin flips within the pairs above, until the real ties are published. Then the
   real ones are used. Country protection is not applied: Article 19 sets none, though UEFA may change
   the conditions (19.06).
+- **Halves of the bracket.** The API lists ties, not bracket positions. Until the ties that show who is in
+  which half are listed, the simulator treats it as a coin flip, even if UEFA has already drawn it.
+- **Checked against real seasons (29 Dec 2026).** The code reproduces the official 2024-25 and 2025-26
+  tables, with no place settled by coin flip, and both brackets through to the winner.
 - **One strength per simulated season.** Each run draws a club's strength once and uses it from
   matchday 7 to the final.
 - **A withdrawn club** (Article 29.03) is not modelled. The run stops for a person to look.
@@ -372,7 +402,7 @@ uses a to e, then the alphabet. a to e already exist in our tiebreaker list; f t
 | Set | Seasons | Champions League matches |
 |---|---|---|
 | Tune | 2015-16 to 2018-19 | 500 |
-| Report | 2021-22 to 2025-26 | 753 (453 with at least one club from a league we don't cover) |
+| Report | 2021-22 to 2025-26 | 753 (442 with at least one club from a league we don't cover; first counted as 453, with Monaco wrongly among them) |
 | Neither, but still used as history | 2019-20 and 2020-21 | COVID: single-leg ties, neutral grounds, empty stadiums |
 
 - Forecasts are for **home win, draw or away win after 90 minutes**, from the group or league phase

@@ -7,6 +7,7 @@ Contents:
 - [The match model: validation](#the-match-model-validation)
 - [Results: does it work?](#results-does-it-work)
 - [The other four leagues](#the-other-four-leagues)
+- [The Champions League](#the-champions-league)
 
 [Back to the README](../README.md)
 
@@ -554,3 +555,54 @@ nothing" between −2% and 8%).
 - Ratings are fitted per league and **must not be compared across leagues**: a
   Bundesliga attack rating of +0.3 and a Premier League one of +0.3 are each
   relative to their own league's average.
+
+## The Champions League
+
+Backtested on 29 Dec 2026, before any forecast was published. The pass and fail rules were
+[written and merged first](design/champions-league.md#4-backtest-rules-fixed-before-any-test), and the
+report seasons were scored once. The raw numbers are in
+[reports/champions_league](../reports/champions_league/).
+
+**No look-ahead.** Every input is refitted for each match day from earlier days only. On 27 real match days
+(the first, middle and last of each season), deleting or falsifying all later results changed nothing.
+
+**Report seasons, 2021-22 to 2025-26, 90-minute results from the group or league phase on:**
+
+| | Matches | Model minus base rates, log loss | First half | Second half |
+|---|---|---|---|---|
+| All matches | 753 | **-0.123 ± 0.031** | -0.145 | -0.101 |
+| With a club from a league we don't rate | 442 | -0.148 ± 0.048 | -0.185 | -0.112 |
+
+The log loss is 0.906 for the model and 1.030 for base rates. The model is ahead in each of the five
+seasons (between -0.097 and -0.146). Calibration error is 0.019: on average its percentages are about two
+points away from what happened.
+
+| Rule | Needed | Result |
+|---|---|---|
+| P1 | Interval entirely below 0, both halves below 0 | Pass |
+| P2 | At least 0.04 better | Pass (0.123) |
+| P3 | Below 0 for matches with an unrated league's club | Pass |
+| P4 | Calibration error of 0.05 or less | Pass (0.019) |
+| P5 | Domestic forecasts unchanged | Checked when the nightly step is built |
+
+**Settings**, chosen on 2015-16 to 2018-19 (500 matches): European results lose half their weight in 365
+days, with margins of 0.15 for a league and 0.50 for an unrated club. The twelve combinations differ by at
+most 0.007 in log loss, so the choice matters little.
+
+**Form and head-to-head stay out.** Tested on 375 matches from 2016-17 to 2018-19:
+
+| Added input | Change in log loss | First half | Second half |
+|---|---|---|---|
+| Form | +0.0005 ± 0.0025 | +0.0009 | +0.0000 |
+| Head-to-head | -0.0053 ± 0.0199 | -0.0187 | +0.0082 |
+
+Neither shows a detectable difference. For head-to-head the test is weak, because few clubs had met in the
+three seasons before, so this means "not shown to help", not "shown not to matter".
+
+**What this doesn't show.**
+
+- Base rates are a low bar: they know nothing about the clubs. There are no free Champions League odds, so
+  there is no comparison with the betting market.
+- The chances of reaching a round or winning the competition are not validated. The new format has only two
+  finished seasons.
+- 2025-26 has no Europa or Conference League results to learn from after August 2025, as now.

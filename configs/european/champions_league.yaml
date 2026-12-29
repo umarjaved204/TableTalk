@@ -8,6 +8,13 @@ competition_code: CL   # football-data.org
 
 league_phase: {clubs: 36, matches_per_club: 8}
 
+# Chosen by rule T1 on 2015-16 to 2018-19 only (reports/champions_league/tuning.json).
+# Form and head-to-head were tested by rule T2 and stay out.
+model:
+  half_life_days: 365     # how fast European results fade
+  league_sd: 0.15         # margin around a league's expected strength
+  unrated_club_sd: 0.5    # margin for a club with no domestic rating
+
 # Which of our leagues a country's clubs play in.
 domestic_leagues:
   England: premier_league
