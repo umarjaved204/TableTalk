@@ -1,11 +1,11 @@
-# Live track record (2026-12-28T12:14:42Z)
+# Live track record (2026-12-29T08:49:19Z)
 
 Live since 2026-09-29T16:31:51Z. Lock log hash chain verified.
 Locks: 505 (1 voided, 0 invalid); missed: 0; scored: 504; awaiting a result: 0
 
 ## all (504 scored)
 - vs base rates: model better: -0.093 +/- 0.033 (n = 504; first half -0.114, second half -0.071)
-- vs market: model worse: +0.015 +/- 0.012 (n = 494; first half +0.014, second half +0.016)
+- vs market: model worse: +0.015 +/- 0.012 (n = 504; first half +0.015, second half +0.014)
 
 ## bundesliga (90 scored)
 - vs base rates: no detectable difference: -0.050 +/- 0.082 (n = 90; first half -0.092, second half -0.009)
@@ -26,8 +26,8 @@ Locks: 505 (1 voided, 0 invalid); missed: 0; scored: 504; awaiting a result: 0
 
 ## premier_league (120 scored)
 - vs base rates: model better: -0.062 +/- 0.052 (n = 120; first half -0.028, second half -0.096)
-- vs market: no detectable difference: -0.008 +/- 0.026 (n = 110; first half +0.032, second half -0.048)
-  the interval is wide: roughly 188 matches are needed to detect a gap the size the backtest found
+- vs market: no detectable difference: -0.007 +/- 0.025 (n = 120; first half +0.019, second half -0.034)
+  the interval is wide: roughly 190 matches are needed to detect a gap the size the backtest found
 
 ## serie_a (110 scored)
 - vs base rates: model better: -0.102 +/- 0.080 (n = 110; first half -0.135, second half -0.069)
