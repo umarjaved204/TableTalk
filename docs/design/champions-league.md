@@ -387,6 +387,10 @@ uses a to e, then the alphabet. a to e already exist in our tiebreaker list; f t
 - **Draws** are fair coin flips within the pairs above, until the real ties are published. Then the
   real ones are used. Country protection is not applied: Article 19 sets none, though UEFA may change
   the conditions (19.06).
+- **Halves of the bracket.** The API lists ties, not bracket positions. Until the ties that show who is in
+  which half are listed, the simulator treats it as a coin flip, even if UEFA has already drawn it.
+- **Checked against real seasons (29 Dec 2026).** The code reproduces the official 2024-25 and 2025-26
+  tables, with no place settled by coin flip, and both brackets through to the winner.
 - **One strength per simulated season.** Each run draws a club's strength once and uses it from
   matchday 7 to the final.
 - **A withdrawn club** (Article 29.03) is not modelled. The run stops for a person to look.

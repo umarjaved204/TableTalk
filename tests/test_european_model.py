@@ -93,6 +93,23 @@ def test_domestic_ratings_are_the_starting_point(history):
     assert fit.model.defence[i] == pytest.approx(0.2 + fit.league_strength["England"], abs=1e-4)
 
 
+def test_uncertainty_is_each_clubs_own_margin(history):
+    """A club with no matches keeps its margin exactly; one with only European evidence is wider than a rated one."""
+    domestic = _flat(CLUBS["England"] + CLUBS["Spain"])
+    domestic.loc["New", :] = [0.4, 0.2, 0.05, 0.07]
+    fixture = history.head(1).assign(home_team="New", home_country="England")
+    model = fit_european(history, domestic, fixture, season="2016-17", as_of=pd.Timestamp("2017-06-01"),
+                         settings=SETTINGS, rated_countries=RATED, compute_covariance=True).model
+    n = len(model.teams)
+
+    def variance(club):  # Attack minus defence: the league's strength cancels out.
+        i = model.team_index(club)
+        return model.covariance[i, i] + model.covariance[n + i, n + i] - 2 * model.covariance[i, n + i]
+
+    assert variance("New") == pytest.approx(0.05**2 + 0.07**2, rel=0.01)
+    assert variance("N0") > 3 * variance("E0")
+
+
 # ---------------------------------------------------------------------------
 # No look-ahead (design, section 4.1a)
 # ---------------------------------------------------------------------------

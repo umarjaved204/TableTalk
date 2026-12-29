@@ -96,7 +96,7 @@ src/tabletalk/
   simulation/
     table.py            # league tables and the config-driven tiebreaker engine
     league.py           # LeagueSimulator: 10,000 seasons, zone probabilities
-                        # (KnockoutSimulator arrives in Phase 3)
+    champions_league.py # league phase, tiebreakers, play-offs, bracket, extra time, penalties
     uncertainty.py      # rating uncertainty drawn per simulated season
   pipeline/
     update.py           # the nightly update, league by league

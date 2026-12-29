@@ -73,6 +73,7 @@ def fit_european(
     as_of: pd.Timestamp,
     settings: EuropeanSettings,
     rated_countries: set[str],
+    compute_covariance: bool = False,
 ) -> EuropeanFit:
     """Fit on European matches before ``as_of``.
 
@@ -82,6 +83,7 @@ def fit_european(
         fixtures: the matches to forecast. Only their clubs and countries are read, so
             that a club with no European match yet still gets a rating.
         rated_countries: the countries whose leagues we rate.
+        compute_covariance: also estimate how uncertain the ratings are, to simulate with.
     """
     train = european_window(history, season, as_of)
     both = pd.concat([train, fixtures])
@@ -147,11 +149,25 @@ def fit_european(
     )
     attack, defence = ratings(result.x)
     intercept, home_advantage, rho = result.x[size:]
+
+    covariance = None
+    if compute_covariance:
+        # As dixon_coles.parameter_covariance, then carried over from theta to the ratings, which are linear in it.
+        step = 1e-5 * np.eye(size + 3)
+        hessian = np.array([(objective(result.x + h)[1] - objective(result.x - h)[1]) / 2e-5 for h in step])
+        level = np.zeros((n, size + 3))
+        level[np.arange(n), 2 * n + league] = settings.league_sd
+        level[:, 2 * n + k], level[:, 2 * n + k + 1] = TREND_SD * trend[league], TREND_SD * unrated[league]
+        to_ratings = np.vstack((level, level, np.eye(size + 3)[size:]))
+        to_ratings[np.arange(2 * n), np.arange(2 * n)] += spread.ravel()
+        covariance = to_ratings @ np.linalg.inv((hessian + hessian.T) / 2) @ to_ratings.T
+
     model = FittedDixonColes(
         teams=tuple(clubs), attack=attack, defence=defence,
         intercept=float(intercept), home_advantage=float(home_advantage), rho=float(rho),
         division_offsets={}, base_division="european", as_of=as_of, half_life_days=settings.half_life_days,
         max_goals=10, n_matches=len(train), effective_matches=float(data.weights.sum()),
         objective=float(result.fun), converged=bool(result.success), optimiser_message=str(result.message),
+        covariance=covariance,
     )
     return EuropeanFit(model, pd.Series(strengths(result.x), index=countries), scores)
