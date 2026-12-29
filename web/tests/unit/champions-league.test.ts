@@ -18,13 +18,12 @@ describe("the switch", () => {
   });
   const load = async (dir: string, on: boolean) => {
     useDataDir(dir);
-    vi.stubEnv(SWITCH, on ? "1" : "");
+    vi.stubEnv(SWITCH, on ? "1" : "0");
     const data = await import("../../src/data/champions-league.ts");
     const { sitemapPaths } = await import("../../src/data/team-page.ts");
     return { data, paths: sitemapPaths([]) };
   };
 
-  // Changes with the release: RELEASED = true makes this one fail on purpose.
   it("off: nothing about it is built, even with its file published", async () => {
     const { data, paths } = await load(UCL, false);
     expect(data.championsLeague()).toBeNull();

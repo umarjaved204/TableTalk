@@ -89,6 +89,24 @@ def test_publish_runs_after_a_failed_update_but_not_after_a_cancelled_one():
     assert "!cancelled()" in condition and "needs.update.outputs.has_bundle == 'true'" in condition
 
 
+def test_the_champions_league_step_can_fail_or_hang_without_stopping_the_leagues():
+    steps = _load(DAILY)["jobs"]["update"]["steps"]
+    at = {step["id"]: i for i, step in enumerate(steps) if "id" in step}
+    ucl, bundle, last = steps[at["ucl"]], steps[at["bundle"]], steps[-1]
+    # After the leagues; before the raw-download record, the commit and the step that fails the job.
+    assert at["update"] < at["ucl"] < at["raw"] < at["bundle"] < len(steps) - 1
+    # Its own time limit, and an exit code that is kept instead of failing the step.
+    assert ucl["run"].startswith("set +e\ntimeout --kill-after=30s 8m python -m tabletalk update-ucl --out outputs $FLAGS\n")
+    assert 'echo "exit_code=$?"' in ucl["run"]
+    # The same --skip-if-updated-today and --last-try as the leagues' step.
+    assert ucl["env"]["FLAGS"] == "${{ steps.update.outputs.flags }}"
+    assert 'echo "flags=$skip $last" >> "$GITHUB_OUTPUT"' in steps[at["update"]]["run"]
+    # The job still fails afterwards, so a person is told.
+    assert last["env"]["UCL_CODE"] == "${{ steps.ucl.outputs.exit_code }}" and '"$UCL_CODE" != "0"' in last["run"]
+    # Half-written files never reach the data branch: its checks would refuse to delete them.
+    assert bundle["run"].index("find . -name '*.tmp' -type f -delete") < bundle["run"].index("git add -A")
+
+
 def _triggers(workflow: dict) -> dict:
     # PyYAML reads the key `on` as True.
     return workflow.get("on", workflow.get(True))

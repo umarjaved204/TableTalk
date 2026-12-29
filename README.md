@@ -122,7 +122,8 @@ ratings, backtests and charts in one place.
 | Nightly update, published data, locked predictions, live track record | ✅ running since 29 Sep 2026 |
 | Security hardening (exact library versions, split publish job, checked caches) | ✅ done |
 | Website: all five leagues, team pages, the live track record | ✅ live at [tabletalk.fyi](https://tabletalk.fyi) since 22 Oct 2026 |
-| European competitions | deferred until the domestic leagues are validated |
+| Champions League: nightly forecast and its own page | ✅ released with the 2026-27 league phase; match predictions backtested, round and winner chances not validated |
+| Other European competitions | not planned |
 
 ## Limitations, in short
 

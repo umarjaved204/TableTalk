@@ -1,10 +1,11 @@
 // The Champions League clubs from leagues we don't cover: a neutral badge
-// (badge.ts) in the club's colour with its three-letter code. Never a crest.
+// (badge.ts) in the club's colour with a short code. Never a crest.
 //
 // Apart from the club registry (clubs/) on purpose: that list drives the
 // crests, picker and team pages of the five leagues, and these clubs have
 // none. Codes and colours follow football-data.org (29 Dec 2026), except
-// Sabah's colours and Bodø/Glimt's code, which it doesn't have.
+// Sabah's colours and Bodø/Glimt's code, which it doesn't have, and LASK,
+// whose name is as short as a code (it says LIN).
 import { clubBadge, type Colours } from "./badge-shape.ts";
 
 const WHITE = "#ffffff";
@@ -21,7 +22,7 @@ export const EUROPEAN_CLUBS: Readonly<Record<string, ReturnType<typeof club>>> =
   fenerbahce: club("FEN", "#ffed00", "#163962", "#163962"),
   feyenoord: club("FEY", "#c8102e", WHITE, BLACK),
   galatasaray: club("GAL", "#9f0430", "#fdb912", "#fdb912"),
-  lask: club("LIN", BLACK, WHITE, "#8a8f96"),
+  lask: club("LASK", BLACK, WHITE, "#8a8f96"),
   porto: club("FCP", "#00428c", WHITE, "#7fb2e5"),
   psv: club("PSV", "#c8102e", WHITE, "#8c0b20"),
   sabah: club("SAB", "#1f4e9e", WHITE, "#8db4e8"),

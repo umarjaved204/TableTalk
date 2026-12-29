@@ -4,6 +4,17 @@ What changed and why, newest first. How things work today is in the
 [README](README.md) and [docs/](docs/); the detail of each change is in its
 commit and pull request.
 
+## 29 Dec 2026, later
+
+- **The Champions League is released** (branch `ucl-release`). The nightly run
+  updates it after the five leagues, as a separate step with its own 8-minute
+  limit: if it fails or hangs, the leagues are still published and the run is
+  then marked failed. Its page, menu entry and sections show from the first run
+  that publishes its file. How to take it down again:
+  [the runbook](docs/runbook.md#taking-it-off-the-site).
+- **Half-written files are never published.** The nightly run deletes any `*.tmp`
+  file before it commits.
+
 ## 29 Dec 2026
 
 - **The Champions League's daily step, not switched on yet** (branch

@@ -299,9 +299,10 @@ python -m tabletalk update          # the five leagues; also saves their ratings
 python -m tabletalk update-ucl      # the Champions League, from those ratings
 ```
 
-**Not in the nightly workflow yet:** it is run by hand until the release adds it.
-The website hides it until then too: see
-[web/README.md](../web/README.md#the-champions-league) for its switch.
+The nightly workflow runs it straight after the leagues' update, as a separate step
+with its own limit of 8 minutes. Every try passes it the same options as the leagues.
+It keeps its own "done today" record (`state/champions_league_run.json`), so a later
+try can redo it alone, and it runs again whenever the leagues have.
 
 It needs the same API key and makes one request. It refuses to run without
 ratings made the same day (UTC) by all five leagues, so it never mixes dates. It
@@ -321,8 +322,19 @@ stays, and `latest/champions_league_report.md` says why:
 - The leagues' own messages (*"Results not in yet"*, *"Score changed"* and so on)
   mean the same here.
 
+In the nightly run the leagues are published first and the job is then marked failed,
+so you get the email. The run's summary page shows the report. Exit code 124 or 137
+means the 8 minutes ran out; the report shown is then the previous run's.
+
 **The lock log is safe from it.** The step works on a copy of the lock store and
 puts it back only once the hash chain checks out and every old line is unchanged.
+
+### Taking it off the site
+
+Set `RELEASED` to `false` in `web/src/data/champions-league.ts` and merge that: the
+next deploy has no trace of it. To stop the update as well, remove the "Run the
+Champions League update" step from the workflow, and `UCL_CODE` from its last step.
+The files already on the `data` branch stay there: its checks forbid deletions.
 
 ### Entering a knockout draw by hand
 
@@ -773,6 +785,7 @@ The run's summary page shows the run report.
 | What fails                                                                                                | What visitors see                                                                               |
 | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | One league's update                                                                                       | The site is rebuilt; that league shows its previous numbers with "last night's update failed"   |
+| The Champions League update                                                                               | The leagues are published as usual; its page keeps its last good numbers; the run fails         |
 | A warning ("results may be late", results missing on the last try, "score changed", "result withdrawn")   | Everything is published; the run fails so you are told                                          |
 | The whole update, locking, the raw-download record, or the publish checks refusing the commit            | No build or deploy; yesterday's site stays up; after 30 hours each page shows the stale warning |
 | `npm run verify` (types, lint, unit tests, build check)                                                   | Nothing is deployed; the previous site stays up; the run fails                                  |
@@ -972,6 +985,12 @@ here (or move it into the changelog) once done.
   to `max-age=31536000` (see Routine tasks).
 - **Monthly:** the live Lighthouse check (see Routine tasks); next by
   late November 2026.
+- **Wed 20 Jan 2027: the first Champions League locks.** The first matches kick off
+  on 19 Jan at 17:45 UTC. Check the report counts their locks, and that the track
+  record scores them on 21 Jan.
+- **After the knockout draws (from 29 Jan 2027):** check football-data.org lists the
+  drawn ties and the page shows them. If it is slow,
+  [enter the draw by hand](#entering-a-knockout-draw-by-hand).
 - **Wed 6 Jan 2027: replace the Cloudflare token**, which expires on
   20 Jan 2027 (steps in Routine tasks).
 

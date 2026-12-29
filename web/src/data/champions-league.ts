@@ -16,10 +16,14 @@ import type { MatchView, ReadyLeague, UnavailableLeague, UnsupportedLeague, Zone
 
 /** THE SWITCH. false: no page, menu entry, section or text about the
  *  Champions League is built. true: they are, once its file is published. */
-const RELEASED = false;
+const RELEASED = true;
 
-/** The browser tests and review builds turn it on with TABLETALK_CHAMPIONS_LEAGUE=1. */
-const switchedOn = () => RELEASED || process.env["TABLETALK_CHAMPIONS_LEAGUE"] === "1";
+/** Tests set TABLETALK_CHAMPIONS_LEAGUE to 1 or 0, so they pass with the switch either way:
+ *  hiding the page must never be held up by a failing test. */
+const switchedOn = () => {
+  const forced = process.env["TABLETALK_CHAMPIONS_LEAGUE"];
+  return forced ? forced === "1" : RELEASED;
+};
 
 export const CHAMPIONS_LEAGUE: LeagueInfo = {
   id: "champions_league",
