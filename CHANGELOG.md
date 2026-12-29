@@ -4,6 +4,17 @@ What changed and why, newest first. How things work today is in the
 [README](README.md) and [docs/](docs/); the detail of each change is in its
 commit and pull request.
 
+## 29 Dec 2026, evening
+
+- **Known flaws fixed in four build and deploy tools** (branch `safe-updates`):
+  `cross-spawn` 7.1.2 (the critical one), `minimatch` 11.0.13, `semver` 7.8.6
+  and Wrangler 4.173.1, which brings the fixed `ws`. Each release is at least
+  14 days old. The built site is the same, byte for byte.
+- **Still open:** `domutils` and `css-what`, used by Astro's SVG tool and the
+  style checker. No compatible fix is out yet. They only read this repository's
+  own files, while building. Never run `npm audit fix --force` for them: it
+  would take Astro back from version 7 to 5.
+
 ## 29 Dec 2026, later
 
 - **The Champions League is released** (branch `ucl-release`). The nightly run
