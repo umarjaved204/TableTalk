@@ -5988,6 +5988,18 @@
    "recorded_at": "2026-11-30T10:33:53Z",
    "season": "2026-27"
   },
+  "premier_league|2026-27|Everton|Manchester City": {
+   "away_goals": 0,
+   "away_team": "Manchester City",
+   "competition": "premier_league",
+   "date": "2026-12-29",
+   "home_goals": 0,
+   "home_team": "Everton",
+   "kickoff_utc": "2026-12-29T20:15:00Z",
+   "match_id": "fdorg:560720",
+   "recorded_at": "2026-12-30T08:36:46Z",
+   "season": "2026-27"
+  },
   "premier_league|2026-27|Everton|Manchester United": {
    "away_goals": 2,
    "away_team": "Manchester United",
@@ -6166,6 +6178,18 @@
    "kickoff_utc": "2026-10-31T15:00:00Z",
    "match_id": "fdorg:560629",
    "recorded_at": "2026-11-01T08:07:09Z",
+   "season": "2026-27"
+  },
+  "premier_league|2026-27|Hull City|Leeds United": {
+   "away_goals": 5,
+   "away_team": "Leeds United",
+   "competition": "premier_league",
+   "date": "2026-12-29",
+   "home_goals": 0,
+   "home_team": "Hull City",
+   "kickoff_utc": "2026-12-29T19:30:00Z",
+   "match_id": "fdorg:560716",
+   "recorded_at": "2026-12-30T08:36:46Z",
    "season": "2026-27"
   },
   "premier_league|2026-27|Hull City|Liverpool": {
@@ -7054,6 +7078,18 @@
    "kickoff_utc": "2026-12-26T15:00:00Z",
    "match_id": "fdorg:560709",
    "recorded_at": "2026-12-27T07:45:25Z",
+   "season": "2026-27"
+  },
+  "premier_league|2026-27|Tottenham Hotspur|Brighton & Hove Albion": {
+   "away_goals": 1,
+   "away_team": "Brighton & Hove Albion",
+   "competition": "premier_league",
+   "date": "2026-12-29",
+   "home_goals": 1,
+   "home_team": "Tottenham Hotspur",
+   "kickoff_utc": "2026-12-29T19:30:00Z",
+   "match_id": "fdorg:560719",
+   "recorded_at": "2026-12-30T08:36:46Z",
    "season": "2026-27"
   },
   "premier_league|2026-27|Tottenham Hotspur|Coventry City": {
