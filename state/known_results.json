@@ -5256,6 +5256,18 @@
    "recorded_at": "2026-12-27T07:45:25Z",
    "season": "2026-27"
   },
+  "premier_league|2026-27|Aston Villa|Liverpool": {
+   "away_goals": 5,
+   "away_team": "Liverpool",
+   "competition": "premier_league",
+   "date": "2026-12-30",
+   "home_goals": 2,
+   "home_team": "Aston Villa",
+   "kickoff_utc": "2026-12-30T20:15:00Z",
+   "match_id": "fdorg:560714",
+   "recorded_at": "2026-12-31T08:34:33Z",
+   "season": "2026-27"
+  },
   "premier_league|2026-27|Aston Villa|Manchester City": {
    "away_goals": 1,
    "away_team": "Manchester City",
@@ -5724,6 +5736,18 @@
    "recorded_at": "2026-12-14T16:20:36Z",
    "season": "2026-27"
   },
+  "premier_league|2026-27|Coventry City|Brentford": {
+   "away_goals": 3,
+   "away_team": "Brentford",
+   "competition": "premier_league",
+   "date": "2026-12-30",
+   "home_goals": 1,
+   "home_team": "Coventry City",
+   "kickoff_utc": "2026-12-30T19:30:00Z",
+   "match_id": "fdorg:560713",
+   "recorded_at": "2026-12-31T08:34:33Z",
+   "season": "2026-27"
+  },
   "premier_league|2026-27|Coventry City|Brighton & Hove Albion": {
    "away_goals": 5,
    "away_team": "Brighton & Hove Albion",
@@ -5830,6 +5854,18 @@
    "kickoff_utc": "2026-12-27T19:00:00Z",
    "match_id": "fdorg:560704",
    "recorded_at": "2026-12-28T12:14:42Z",
+   "season": "2026-27"
+  },
+  "premier_league|2026-27|Crystal Palace|Bournemouth": {
+   "away_goals": 2,
+   "away_team": "Bournemouth",
+   "competition": "premier_league",
+   "date": "2026-12-30",
+   "home_goals": 0,
+   "home_team": "Crystal Palace",
+   "kickoff_utc": "2026-12-30T19:30:00Z",
+   "match_id": "fdorg:560721",
+   "recorded_at": "2026-12-31T08:34:33Z",
    "season": "2026-27"
   },
   "premier_league|2026-27|Crystal Palace|Hull City": {
@@ -6022,6 +6058,18 @@
    "kickoff_utc": "2026-12-26T15:00:00Z",
    "match_id": "fdorg:560705",
    "recorded_at": "2026-12-27T07:45:25Z",
+   "season": "2026-27"
+  },
+  "premier_league|2026-27|Fulham|Arsenal": {
+   "away_goals": 2,
+   "away_team": "Arsenal",
+   "competition": "premier_league",
+   "date": "2026-12-30",
+   "home_goals": 1,
+   "home_team": "Fulham",
+   "kickoff_utc": "2026-12-30T19:30:00Z",
+   "match_id": "fdorg:560712",
+   "recorded_at": "2026-12-31T08:34:33Z",
    "season": "2026-27"
   },
   "premier_league|2026-27|Fulham|Bournemouth": {
@@ -6274,6 +6322,18 @@
    "kickoff_utc": "2026-12-26T15:00:00Z",
    "match_id": "fdorg:560711",
    "recorded_at": "2026-12-27T07:45:25Z",
+   "season": "2026-27"
+  },
+  "premier_league|2026-27|Ipswich Town|Chelsea": {
+   "away_goals": 4,
+   "away_team": "Chelsea",
+   "competition": "premier_league",
+   "date": "2026-12-30",
+   "home_goals": 0,
+   "home_team": "Ipswich Town",
+   "kickoff_utc": "2026-12-30T20:15:00Z",
+   "match_id": "fdorg:560718",
+   "recorded_at": "2026-12-31T08:34:33Z",
    "season": "2026-27"
   },
   "premier_league|2026-27|Ipswich Town|Fulham": {
@@ -6732,6 +6792,18 @@
    "recorded_at": "2026-12-28T12:14:42Z",
    "season": "2026-27"
   },
+  "premier_league|2026-27|Manchester United|Sunderland": {
+   "away_goals": 0,
+   "away_team": "Sunderland",
+   "competition": "premier_league",
+   "date": "2026-12-30",
+   "home_goals": 2,
+   "home_team": "Manchester United",
+   "kickoff_utc": "2026-12-30T19:30:00Z",
+   "match_id": "fdorg:560717",
+   "recorded_at": "2026-12-31T08:34:33Z",
+   "season": "2026-27"
+  },
   "premier_league|2026-27|Manchester United|Tottenham Hotspur": {
    "away_goals": 1,
    "away_team": "Tottenham Hotspur",
@@ -6838,6 +6910,18 @@
    "kickoff_utc": "2026-12-02T20:15:00Z",
    "match_id": "fdorg:560670",
    "recorded_at": "2026-12-03T02:59:03Z",
+   "season": "2026-27"
+  },
+  "premier_league|2026-27|Newcastle United|Nottingham Forest": {
+   "away_goals": 2,
+   "away_team": "Nottingham Forest",
+   "competition": "premier_league",
+   "date": "2026-12-30",
+   "home_goals": 2,
+   "home_team": "Newcastle United",
+   "kickoff_utc": "2026-12-30T19:30:00Z",
+   "match_id": "fdorg:560715",
+   "recorded_at": "2026-12-31T08:34:33Z",
    "season": "2026-27"
   },
   "premier_league|2026-27|Newcastle United|Sunderland": {
