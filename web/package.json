@@ -41,7 +41,7 @@
     "eslint-plugin-astro": "3.2.1",
     "globals": "17.14.0",
     "json-schema-to-typescript": "16.0.0",
-    "lighthouse": "13.6.0",
+    "lighthouse": "13.9.1",
     "postcss-html": "2.0.0",
     "prettier": "3.10.1",
     "prettier-plugin-astro": "1.1.2",
