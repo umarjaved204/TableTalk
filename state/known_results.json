@@ -6432,6 +6432,18 @@
    "recorded_at": "2026-10-20T17:50:20Z",
    "season": "2026-27"
   },
+  "premier_league|2026-27|Leeds United|Everton": {
+   "away_goals": 1,
+   "away_team": "Everton",
+   "competition": "premier_league",
+   "date": "2027-01-01",
+   "home_goals": 3,
+   "home_team": "Leeds United",
+   "kickoff_utc": "2027-01-01T20:00:00Z",
+   "match_id": "fdorg:560724",
+   "recorded_at": "2027-01-02T08:28:13Z",
+   "season": "2026-27"
+  },
   "premier_league|2026-27|Leeds United|Fulham": {
    "away_goals": 0,
    "away_team": "Fulham",
